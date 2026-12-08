@@ -1,9 +1,7 @@
-# bot.py v3.1 — финальная чистая система под твои требования
-# Ключи: GEMINI_API_KEY=AQ.Ab8RN6L6JLN49WNICvNqa-HDBuwBctEi0ADVPv-7scVRyXwO1w
-#        TELEGRAM_BOT_TOKEN=9164881857:AAG_s1lENUOjntX3AV_6m-MTJzhactlvPl0
-# База: Turso free (TURSO_DB_URL/TURSO_DB_TOKEN) —24/7, моментально
-# Кнопки: ВНУТРИ пузыря (1 send_message с reply_markup), 1 кнопка в ряд
-# Команды: только /start /help /vopros /dir /andir /reset /aboutme /repley /promts /adm /autoai /spam /mute /unmute /users /broadcast /tech — остальные не слушает, просит подключиться
+# bot.py v3.1 — финальная чистая система (без хардкода ключей)
+# Ключи — только в Secrets GitHub (TELEGRAM_BOT_TOKEN, GEMINI_API_KEY, TURSO_DB_URL, TURSO_DB_TOKEN, MINIAPP_URL)
+# База: Turso free —24/7, моментально. Кнопки: ВНУТРИ пузыря (1 send_message с reply_markup), 1 кнопка в ряд.
+# Команды: только /start /help /vopros /dir /andir /reset /aboutme /repley /promts /adm /autoai /spam /mute /unmute /users /broadcast /tech
 # Архив: 40 диалогов ×200 сообщений, медиа только photo/video/voice/round/audio/file (поле md)
 # Mini App: старый index.html подключён к новой базе (#z=), архив скроллится, новый чат сразу появляется, удалённые — только удалённые
 
@@ -123,7 +121,6 @@ async def needs_connection(message: Message) -> bool:
         cmd = message.text.split()[0].lower().lstrip("/")
         if cmd in {c.lstrip("/") for c in OFFLINE_OK}:
             return False
-    # Инструкция ВНУТРИ пузыря (не отдельным сообщением)
     await message.answer(
         "🔌 <b>Как подключить</b>\n"
         "Пока аккаунт не подключён, я просто отвечаю на вопросы. "
@@ -247,7 +244,6 @@ async def on_business_connection(connection):
         )
     except Exception:
         pass
-    # уведомление сразу
     try:
         await connection.bot.send_message(
             chat_id=connection.user.id,
@@ -259,18 +255,7 @@ async def on_business_connection(connection):
     except Exception:
         pass
 
-# ---------- База: при подключении сразу пишет user_id+username, per-user таблица, ничего не перемешивает ----------
-# store.py v3: save_business_message пишет в messages (role, text, ts, connection_id, chat_id, author_id, author_username, media)
-# media — только photo/video/voice/round/audio/file, текст не пишется.
-# panel_cids/panel_connected — по базе, без живого API (24/7).
-# panel_archive(cids, 40, 200) — 40 диалогов ×200 сообщений, d.m.md — только медиа.
-
-# ---------- Mini App: старый index.html подключён к новой базе (#z=) ----------
-# В bot.py: panel_link собирает payload{c,s,d,st,mods,adm,own,sec} → base64+zlib → #z=.
-# В index.html (старый, но подключён): декодирует #z=, рендерит архив (скроллится), медиа (только md), удалённые (только x=1).
-# Новый чат появляется сразу: on_business_message → remember_business_message → store.save_business_message → panel_archive отдаёт свежий d.
-
-# ---------- Нейросеть знает о себе и создателе (ABOUT_TEXT из старой версии) ----------
+# ---------- ABOUT_TEXT / SYSTEM_PROMPT (нейросеть знает о себе и создателе) ----------
 ABOUT_TEXT = (
     "Факты о тебе, которые нужно помнить, но упоминать ТОЛЬКО если об этом спросили прямо: "
     "Тебя создал Zyza — главный создатель проекта, разработка — Laki Good. "
