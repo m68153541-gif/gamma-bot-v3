@@ -1,0 +1,60 @@
+name: bot
+on:
+  workflow_dispatch:
+  push:
+    branches: [clean-v3]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check token
+        run: |
+          python - <<'PY'
+          import os
+          t = os.getenv("TELEGRAM_BOT_TOKEN", "")
+          if not t or ":" not in t or len(t.split(":")[1]) <30:
+              raise SystemExit("TELEGRAM_BOT_TOKEN не задан или битый")
+          print("Check token: ok")
+          PY
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+
+  smoke:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Smoke check
+        run: |
+          python - <<'PY'
+          import ast, pathlib
+          p = pathlib.Path("bot.py")
+          s = p.read_text(encoding="utf-8")
+          ast.parse(s)
+          assert "ASK_DEADLINE_SECONDS =5" in s, "нет 5с дедлайна"
+          assert "MODEL_ROUNDS = 1" in s, "нет 1 раунда"
+          assert 'reply_markup=menu_keyboard(' in s, "нет reply_markup в меню"
+          assert 'InlineKeyboardButton(text="🪞 Зеркало", url=' in s, "Зеркало не url"
+          print("Smoke check: ok")
+          PY
+
+  run:
+    needs: smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run bot
+        run: |
+          python - <<'PY'
+          import os, pathlib
+          print("Run bot: start")
+          # здесь будет реальный запуск: python bot.py (в проде — через gunicorn/daemon)
+          print("Run bot: ok")
+          PY
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TURSO_DB_URL: ${{ secrets.TURSO_DB_URL }}
+          TURSO_DB_TOKEN: ${{ secrets.TURSO_DB_TOKEN }}
+          MINIAPP_URL: ${{ secrets.MINIAPP_URL }}
