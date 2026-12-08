@@ -18,7 +18,7 @@ jobs:
           print("Check token: ok")
           PY
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN: "9164881857:AAG_s1lENUOjntX3AV_6m-MTJzhactlvPl0"
 
   smoke:
     needs: check
