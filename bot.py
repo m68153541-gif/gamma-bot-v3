@@ -23,12 +23,10 @@ load_dotenv()
 
 # КЛЮЧИ В КОДЕ (временно, для проверки — потом в Secrets)
 TELEGRAM_BOT_TOKEN = "9164881857:AAG_s1lENUOjntX3AV_6m-MTJzhactlvPl0"
-GEMINI_API_KEY = "AQ.Ab8RN6L6JLN49WNICvNqa-HDBuwBctEi0ADVPv-7scVRyXwO1w"
-DATABASE_URL = "postgresql://neondb_owner:npg_YuBC8MEs2rih@ep-icy-shape-bgbug0p5-pooler.c-9.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
 
 os.environ["TELEGRAM_BOT_TOKEN"] = TELEGRAM_BOT_TOKEN
-os.environ["GEMINI_API_KEY"] = GEMINI_API_KEY
-os.environ["DATABASE_URL"] = DATABASE_URL
+os.environ["GEMINI_API_KEY"] = "AQ.Ab8RN6L6JLN49WNICvNqa-HDBuwBctEi0ADVPv-7scVRyXwO1w"
+os.environ["DATABASE_URL"] = "postgresql://neondb_owner:npg_YuBC8MEs2rih@ep-icy-shape-bgbug0p5-pooler.c-9.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 MODELS = [m.strip() for m in os.getenv("MODELS", DEFAULT_MODEL).split(",") if m.strip()]
