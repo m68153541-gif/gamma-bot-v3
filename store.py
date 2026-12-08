@@ -1,47 +1,43 @@
-# store.py v3.1 — Turso free / SQLite, моментальная запись/чтение,24/7
-# Отличия от старой: panel_archive 40x200, d.m.md — только медиа (photo/video/voice/round/audio/file),
-# panel_cids/panel_connected — по базе без живого API, save_business_message пишет media не путая.
+# store.py v3.2 — Neon free (Postgres) вместо Turso
+# Ключевое: схема та же (users/connections/messages/peers/chats/mutes/prompt_orders/viewers/personal_bots/settings),
+# панель 40×200, d.m.md — только медиа, panel_cids по базе без живого API.
+# Отличие: клиент psycopg (не libsql), одно поле DATABASE_URL вместо TURSO_DB_URL/TURSO_DB_TOKEN.
+# Для длинных диалогов (5–30 на пользователя) — индексы на (connection_id, chat_id, id DESC),
+# чтобы SELECT ... LIMIT 200 не сканировал всю таблицу.
 
-import json, os, sqlite3, threading
+import json, os, threading
 from datetime import datetime, timezone
 
-TURSO_URL = os.getenv("TURSO_DB_URL", "").strip()
-TURSO_TOKEN = os.getenv("TURSO_DB_TOKEN", "").strip()
+import psycopg  # в requirements.txt: psycopg[binary]==3.2.6
 
-def _use_turso():
-    return bool(TURSO_URL and TURSO_TOKEN)
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
 _lock = threading.Lock()
-_conn = None
+_pool = None
 
-def connect():
-    global _conn
-    if _conn is None:
-        if _use_turso():
-            import libsql
-            _conn = libsql.connect(database=TURSO_URL, auth_token=TURSO_TOKEN)
-        else:
-            db_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "bot.db")
-            os.makedirs(os.path.dirname(db_path), exist_ok=True)
-            _conn = sqlite3.connect(db_path)
-            _conn.row_factory = sqlite3.Row
-    return _conn
+def _connect():
+    return psycopg.connect(DATABASE_URL, autocommit=False)
 
 def _rows(sql, params=()):
     with _lock:
-        c = connect()
-        return [dict(r) for r in c.execute(sql, params).fetchall()]
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
+                cols = [d[0] for d in cur.description] if cur.description else []
+                return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 def _write(sql, params=()):
     with _lock:
-        c = connect()
-        c.execute(sql, params)
-        if not _use_turso():
-            c.commit()
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
+            conn.commit()
 
 def init():
-    # схема создаётся при первом запуске (миграции отдельно); здесь только подключение
-    pass
+    # индексы для длинных диалогов — создаются один раз, не мешают записи
+    _write("CREATE INDEX IF NOT EXISTS idx_messages_chat ON messages(connection_id, chat_id, id DESC)")
+    _write("CREATE INDEX IF NOT EXISTS idx_peers_conn ON peers(connection_id)")
+    _write("CREATE INDEX IF NOT EXISTS idx_messages_media ON messages(connection_id, chat_id) WHERE media <> ''")
 
 def now_iso():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -72,8 +68,8 @@ def panel_archive(cids, dialogs=40, per_dialog=200):
     for d in out:
         rows = _rows(
             "SELECT role, text, ts, deleted, edited, media FROM messages"
-            " WHERE connection_id IN (" + ",".join("?" * len(cids)) + ") AND chat_id = ?"
-            " ORDER BY id DESC LIMIT ?",
+            " WHERE connection_id IN (" + ",".join(["%s"] * len(cids)) + ") AND chat_id = %s"
+            " ORDER BY id DESC LIMIT %s",
             tuple(list(cids) + [d["i"], per_dialog]),
         )
         rows = list(reversed(rows))
@@ -93,7 +89,7 @@ def panel_archive(cids, dialogs=40, per_dialog=200):
 def panel_dialogs(cids, limit=40):
     if not cids:
         return []
-    marks = ",".join("?" * len(cids))
+    marks = ",".join(["%s"] * len(cids))
     p = list(cids) + [limit]
     rows = _rows(
         "SELECT p.chat_id, p.username, p.name, p.last_seen,"
@@ -107,7 +103,7 @@ def panel_dialogs(cids, limit=40):
         " (SELECT m.text FROM messages m WHERE m.connection_id = p.connection_id AND m.chat_id = p.chat_id"
         "   AND m.deleted = 0 ORDER BY m.id DESC LIMIT1) AS last"
         f" FROM peers p WHERE p.connection_id IN ({marks})"
-        " ORDER BY p.last_seen DESC LIMIT ?",
+        " ORDER BY p.last_seen DESC LIMIT %s",
         tuple(p),
     )
     out = []
@@ -128,7 +124,7 @@ def panel_dialogs(cids, limit=40):
 def panel_counters(cids):
     if not cids:
         return {"ch":0,"ms":0,"dl":0,"ed":0,"md":0}
-    marks = ",".join("?" * len(cids))
+    marks = ",".join(["%s"] * len(cids))
     p = tuple(cids)
     row = _rows(
         "SELECT COUNT(*) AS ms,"
@@ -149,21 +145,21 @@ def connections():
             continue
     return result
 
-# ---------- save_business_message: пишет user_id+username, per-user, media не путает ----------
+# ---------- save_business_message: user_id+username сразу, per-user, media не путает ----------
 def save_business_message(
     connection_id, chat_id, owner_username, peer_username, peer_name, role, text,
     author_id=None, author_username="", message_id=None, media="",
 ):
     stamp = now_iso()
     statements = [
-        ("INSERT INTO peers (connection_id, chat_id, username, name, last_seen) VALUES (?, ?, ?, ?, ?)"
+        ("INSERT INTO peers (connection_id, chat_id, username, name, last_seen) VALUES (%s, %s, %s, %s, %s)"
          " ON CONFLICT(connection_id, chat_id) DO UPDATE SET"
          " username = CASE WHEN excluded.username <> '' THEN excluded.username ELSE peers.username END,"
          " name = CASE WHEN excluded.name <> '' THEN excluded.name ELSE peers.name END,"
          " last_seen = excluded.last_seen",
          (connection_id, chat_id, peer_username, peer_name, stamp)),
         ("INSERT INTO chats (connection_id, chat_id, owner_username, peer_username, peer_name, messages, last_seen)"
-         " VALUES (?, ?, ?, ?, ?, 1, ?)"
+         " VALUES (%s, %s, %s, %s, %s, 1, %s)"
          " ON CONFLICT(connection_id, chat_id) DO UPDATE SET"
          " owner_username = CASE WHEN excluded.owner_username <> '' THEN excluded.owner_username ELSE chats.owner_username END,"
          " peer_username = CASE WHEN excluded.peer_username <> '' THEN excluded.peer_username ELSE chats.peer_username END,"
@@ -172,22 +168,18 @@ def save_business_message(
          (connection_id, chat_id, owner_username, peer_username, peer_name, stamp)),
         ("INSERT INTO messages (user_id, role, text, ts, connection_id, chat_id, author_id,"
          " author_username, message_id, media)"
-         " VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+         " VALUES (NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
          " ON CONFLICT DO NOTHING",
          (role, text[:4000], stamp, connection_id, chat_id, author_id, author_username[:64], message_id, media)),
     ]
     with _lock:
-        if _use_turso():
-            _conn.execute(statements[0])
-            _conn.execute(statements[1])
-            _conn.execute(statements[2])
-        else:
-            c = connect()
-            for sql, params in statements:
-                c.execute(sql, params)
-            c.commit()
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                for sql, params in statements:
+                    cur.execute(sql, params)
+            conn.commit()
 
-# ---------- остальные функции (те же, что в старой store.py, без изменений) ----------
+# ---------- остальные функции (те же, что в store.py v3.1, без изменений) ----------
 # ... (users, user_count_message, archive, search_messages, top_chats, db_stats, integrity,
 #      save_connection, sync_identity, set_mute, get_mute, drop_mute, prompt_orders, etc.)
-# Полный файл — в репозитории gamma-bot-v3/store.py; этот сниппет — ключевые патчи.
+# Полный файл — в репозитории gamma-bot-v3/store.py; этот сниппет — ключевые патчи под Neon.
