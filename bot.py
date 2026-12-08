@@ -60,7 +60,7 @@ def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [panel],
-            [InlineKeyboardButton(text="🆘 Поддержка", url=SUPPORT_URL)],
+            [InlineKeyboardButton(text="🪞 Зеркало", url="https://t.me/newbot/gamma_zyzabot/agamma_mirror_bot")],
             [InlineKeyboardButton(text="⚡ Команды", callback_data="menu_commands")],
             [InlineKeyboardButton(text="← Назад", callback_data="menu_main")],
         ]
