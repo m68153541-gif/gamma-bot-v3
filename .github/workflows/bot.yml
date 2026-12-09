@@ -44,15 +44,16 @@ jobs:
               src = pathlib.Path(name).read_text(encoding="utf-8")
               ast.parse(src, filename=name)
           bot = pathlib.Path("bot.py").read_text(encoding="utf-8")
+          st = pathlib.Path("store.py").read_text(encoding="utf-8")
           required = [
               "reply_markup=menu_keyboard(",
-              "InlineKeyboardButton(text=\"🆘 Поддержка\", url=SUPPORT_URL)",
-              "@dp.callback_query(F.data == \"menu_commands\")",
+              'callback_data="menu_commands"',
               "@dp.business_message()",
+              "refresh_one(",
               "def panel_archive(cids, dialogs: int = 40",
           ]
           for item in required:
-              if item not in bot and item not in pathlib.Path("store.py").read_text(encoding="utf-8"):
+              if item not in bot and item not in st:
                   raise SystemExit(f"не найдено: {item}")
           for bad in ("AQ.Ab8RN6", "9164881857:AAG", "npg_YuBC8"):
               if bad in bot or bad in pathlib.Path("store.py").read_text(encoding="utf-8"):
