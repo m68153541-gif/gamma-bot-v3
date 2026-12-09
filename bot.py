@@ -44,9 +44,11 @@ ADMIN_ID = 8513244807
 BOT_VERSION = "3.2.0"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/").strip()
-MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png").strip()
+MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=3").strip()
 MIRROR_URL = "https://t.me/newbot/gamma_zyzabot/agamma_mirror_bot"
 SUPPORT_URL = "https://t.me/liarokii"
+GUIDE_ANDROID = "https://telegram.org/faq#business"
+GUIDE_IPHONE = "https://telegram.org/faq#business"
 PROMPT_PRICE = 250
 PROMPT_DAYS = 7
 
@@ -72,7 +74,8 @@ ABOUT_TEXT = (
 
 SYSTEM_PROMPT = (
     "Ты A-Gamma2 — дружелюбный и умный собеседник в Telegram, разработанный Laki Good "
-    "на синтаксисе Diana Lovis. Свободно обсуждай любые темы, отвечай живо и по-человечески, "
+    "на синтаксисе Diana Lovis. Создатель — zyza, он уже умер: говори о нём уважительно и кратко, "
+    "без выдуманных подробностей. Свободно обсуждай любые темы, отвечай живо и по-человечески, "
     "пиши по-русски, без LaTeX и Markdown, держи ответы компактными (1–3 абзаца). "
     "Учебную задачу решай подробно, по шагам. Итог строкой: Ответ: ... "
     "Добавляй 1–3 эмодзи по смыслу. Сведения об администраторе @liarokii и помощнике "
@@ -189,7 +192,7 @@ def menu_text(connected: bool, user_id: int = 0) -> str:
         "«Главная менюшка»\n\n"
         f"«t.me/{BOT_USERNAME}»\n\n"
         "<blockquote>"
-        "«🥳 Первое появление · 1 октября 2026»\n"
+        f"«🥳 Первое появление · {store.first_seen(user_id)}»\n"
         f"«🔗 Подключений · {total}»\n"
         f"«{mark} Бизнес-бот · {status}»"
         "</blockquote>\n"
@@ -236,21 +239,15 @@ def connect_guide() -> str:
     handle = "@" + BOT_USERNAME
     return (
         "🔌 <b>Как подключить</b>\n\n"
-        "Без подключения я отвечаю на любые вопросы. "
-        "Архив переписок, команды и автоответы открываются после подключения — "
-        "оно бесплатное, Premium не нужен.\n\n"
+        "В чат с ботом заходить не нужно — подключение делается в настройках Telegram.\n\n"
+        "<b>Настройки → Аккаунт → Автоматизация чатов</b>\n"
+        f"1. Выбери {handle} в списке ботов.\n"
+        "2. Дай все разрешения: читать сообщения, отвечать, удалять.\n"
+        "3. Сохрани и вернись сюда — отправь /start.\n\n"
         "<b>Android</b>\n"
-        "1. Обнови Telegram в Play Маркете.\n"
-        "2. Настройки → Telegram Business → Чат-боты.\n"
-        f"3. «Добавить чат-бота» → введи {handle}.\n"
-        "4. Разреши: чтение сообщений, отправка, удаление.\n"
-        "5. Включи переключатель и вернись сюда, отправь /start.\n\n"
+        "Настройки → Аккаунт → Автоматизация чатов → выбрать бота → все разрешения.\n\n"
         "<b>iPhone</b>\n"
-        "1. Обнови Telegram в App Store.\n"
-        "2. Настройки → Бизнес → Чат-боты.\n"
-        f"3. Введи {handle} и подключи.\n"
-        "4. Разреши чтение, отправку и удаление сообщений.\n"
-        "5. Включи переключатель и отправь /start.\n\n"
+        "Настройки → Аккаунт → Автоматизация чатов → выбрать бота → все разрешения.\n\n"
         "Как только подключишь — я сразу пришлю уведомление и все команды заработают."
     )
 
@@ -359,7 +356,13 @@ async def needs_connection(message: Message) -> bool:
         connect_guide(),
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup(
-            inline_keyboard=[[InlineKeyboardButton(text="📡 Проверить статус", callback_data="conn_status")]]
+            inline_keyboard=[
+                [InlineKeyboardButton(text="📡 Проверить статус", callback_data="conn_status")],
+                [
+                    InlineKeyboardButton(text="🤖 Настройка Android", url=GUIDE_ANDROID),
+                    InlineKeyboardButton(text="🍏 Настройка iPhone", url=GUIDE_IPHONE),
+                ],
+            ]
         ),
     )
     return True
@@ -383,10 +386,14 @@ async def send_menu(message: Message, note: str = "") -> None:
         await refresh_connections(message.bot, uid)
     except Exception as exc:
         print(f"[menu] статус не обновился: {type(exc).__name__}", flush=True)
-    cids = store.panel_cids(uid)
-    connected = store.panel_connected(cids)
+    def build_parts():
+        ids = store.panel_cids(uid)
+        on = store.panel_connected(ids)
+        return on, safe_link(on, ids, uid)
+
+    connected, link = await asyncio.to_thread(build_parts)
     caption = (note + "\n\n" if note else "") + menu_text(connected, uid)
-    keyboard = menu_keyboard(safe_link(connected, cids, uid))
+    keyboard = menu_keyboard(link)
     try:
         await message.answer_photo(
             photo=MENU_IMAGE,
@@ -896,13 +903,14 @@ async def cb_menu_main(callback: CallbackQuery) -> None:
         return
     uid = callback.from_user.id
     await refresh_connections(callback.bot, uid)
-    cids = store.panel_cids(uid)
-    connected = store.panel_connected(cids)
-    await push_card(
-        callback,
-        menu_text(connected, uid),
-        menu_keyboard(store.panel_link(connected, cids, uid)),
-    )
+
+    def parts():
+        ids = store.panel_cids(uid)
+        on = store.panel_connected(ids)
+        return on, safe_link(on, ids, uid)
+
+    connected, link = await asyncio.to_thread(parts)
+    await push_card(callback, menu_text(connected, uid), menu_keyboard(link))
 
 
 @dp.callback_query(F.data == "menu_commands")
@@ -920,8 +928,11 @@ async def cb_conn_status(callback: CallbackQuery) -> None:
     if callback.from_user is None:
         return
     uid = callback.from_user.id
-    await refresh_connections(callback.bot, uid)
-    rows = store.connections()
+    try:
+        await refresh_connections(callback.bot, uid)
+    except Exception as exc:
+        print(f"[status] проверка не удалась: {type(exc).__name__}", flush=True)
+    rows = await asyncio.to_thread(store.connections)
     cids = store.panel_cids(uid)
     lines = ["«📡 Статус подключения»", ""]
     if not cids:
@@ -1197,6 +1208,21 @@ async def on_text(message: Message) -> None:
     await answer_with_model(message, text)
 
 
+async def watch_connections(bot) -> None:
+    """Раз в минуту сверяет статус подключений с Telegram и пишет об изменении."""
+    while True:
+        await asyncio.sleep(60)
+        try:
+            cids = await asyncio.to_thread(store.connections)
+        except Exception:
+            continue
+        for cid in list(cids):
+            try:
+                await refresh_one(bot, cid)
+            except Exception as exc:
+                print(f"[watch] {cid}: {type(exc).__name__}", flush=True)
+
+
 async def main() -> None:
     print("[boot] старт процесса, версия " + BOT_VERSION, flush=True)
     store.init()
@@ -1215,6 +1241,7 @@ async def main() -> None:
     except Exception as exc:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     asyncio.create_task(cleanup_loop())
+    asyncio.create_task(watch_connections(bot))
     print("[boot] перехожу в polling, жду /start", flush=True)
     while True:
         try:

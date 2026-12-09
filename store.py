@@ -4,6 +4,7 @@ import base64
 import json
 import os
 import threading
+import time
 import zlib
 from datetime import datetime, timezone
 
@@ -58,8 +59,10 @@ CREATE TABLE IF NOT EXISTS users(
     mode TEXT DEFAULT 'normal',
     context_cleared_at TEXT DEFAULT '',
     last_seen TEXT DEFAULT '',
-    messages INTEGER DEFAULT 0
+    messages INTEGER DEFAULT 0,
+    first_seen TEXT DEFAULT ''
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS first_seen TEXT DEFAULT '';
 CREATE TABLE IF NOT EXISTS connections(
     connection_id TEXT PRIMARY KEY,
     info TEXT DEFAULT '{}',
@@ -154,15 +157,16 @@ def now_iso() -> str:
 
 def touch_user(user_id, chat_id=None, username="", first_name="", last_name=""):
     _write(
-        "INSERT INTO users(user_id, username, first_name, last_name, chat_id, last_seen, messages)"
-        " VALUES (%s, %s, %s, %s, %s, %s, 0)"
+        "INSERT INTO users(user_id, username, first_name, last_name, chat_id, last_seen, messages, first_seen)"
+        " VALUES (%s, %s, %s, %s, %s, %s, 0, %s)"
         " ON CONFLICT(user_id) DO UPDATE SET"
         " username = CASE WHEN EXCLUDED.username <> '' THEN EXCLUDED.username ELSE users.username END,"
         " first_name = CASE WHEN EXCLUDED.first_name <> '' THEN EXCLUDED.first_name ELSE users.first_name END,"
         " last_name = CASE WHEN EXCLUDED.last_name <> '' THEN EXCLUDED.last_name ELSE users.last_name END,"
         " chat_id = COALESCE(EXCLUDED.chat_id, users.chat_id),"
-        " last_seen = EXCLUDED.last_seen",
-        (int(user_id), username or "", first_name or "", last_name or "", chat_id, now_iso()),
+        " last_seen = EXCLUDED.last_seen,"
+        " first_seen = CASE WHEN users.first_seen IS NULL OR users.first_seen = '' THEN EXCLUDED.first_seen ELSE users.first_seen END",
+        (int(user_id), username or "", first_name or "", last_name or "", chat_id, now_iso(), now_iso()),
     )
 
 
@@ -176,7 +180,7 @@ def users(limit: int = 200):
 
 def user_info(user_id: int) -> dict:
     row = _one(
-        "SELECT username, first_name, last_name FROM users WHERE user_id = %s",
+        "SELECT username, first_name, last_name, first_seen FROM users WHERE user_id = %s",
         (int(user_id),),
     )
     return row or {}
@@ -416,15 +420,25 @@ def panel_counters(cids) -> dict:
     }
 
 
+_LINK_CACHE = {}
+LINK_TTL = 20
+
+
 def panel_link(connected: bool, cids, user_id: int) -> str:
+    key = (int(user_id), bool(connected), tuple(sorted(str(c) for c in cids)))
+    hit = _LINK_CACHE.get(key)
+    now = time.time()
+    if hit and now - hit[0] < LINK_TTL:
+        return hit[1]
     st = settings_map(user_id)
+    info = user_info(user_id) or {}
     payload = {
         "c": 1 if connected else 0,
         "id": int(user_id),
-        "u": (user_info(user_id).get("username") or ""),
-        "n": (user_info(user_id).get("first_name") or ""),
+        "u": (info.get("username") or ""),
+        "n": (info.get("first_name") or ""),
         "s": panel_counters(cids),
-        "d": panel_archive(cids, 40, 200),
+        "d": panel_archive(cids, 12, 60),
         "st": {
             "ai": st.get("autoai", "0"),
             "afk": st.get("afk", "0"),
@@ -447,14 +461,18 @@ def panel_link(connected: bool, cids, user_id: int) -> str:
 
     base = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/"
     link = build(payload)
-    for dialogs, per in ((40, 200), (24, 120), (12, 60), (6, 30), (3, 15)):
-        if len(link) <= 3500:
-            break
-        payload["d"] = panel_archive(cids, dialogs, per)
+    while len(link) > 3500 and any(d.get("m") for d in payload["d"]):
+        for d in payload["d"]:
+            msgs = d.get("m") or []
+            d["m"] = msgs[len(msgs) // 2:]
         link = build(payload)
-    payload["d"] = []
     if len(link) > 3500:
+        payload["d"] = []
         link = build(payload)
+    _LINK_CACHE[key] = (now, link)
+    if len(_LINK_CACHE) > 200:
+        for old_key in list(_LINK_CACHE)[:50]:
+            _LINK_CACHE.pop(old_key, None)
     return link
 
 
@@ -572,3 +590,24 @@ def db_stats() -> dict:
         "chats": int(chats_row.get("c") or 0),
         "peers": int(peers_row.get("c") or 0),
     }
+
+
+_MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня",
+           "июля", "августа", "сентября", "октября", "ноября", "декабря"]
+
+
+def first_seen(user_id: int) -> str:
+    try:
+        row = _one("SELECT first_seen, last_seen FROM users WHERE user_id = %s", (int(user_id),))
+    except Exception:
+        row = None
+    stamp = ""
+    if row:
+        stamp = row.get("first_seen") or row.get("last_seen") or ""
+    if not stamp:
+        return "сегодня"
+    try:
+        d = datetime.fromisoformat(stamp[:19])
+    except Exception:
+        return "сегодня"
+    return f"{d.day} {_MONTHS[d.month - 1]} {d.year}"

@@ -210,5 +210,23 @@ jobs:
               print("notify probe FAILED", flush=True)
               traceback.print_exc()
 
+          print("=== MENU TIMING ===", flush=True)
+          try:
+              import time as _t
+              import store as st2
+              uid = 8513244807
+              cids = st2.panel_cids(uid)
+              t0 = _t.monotonic()
+              link = st2.panel_link(True, cids, uid)
+              t1 = _t.monotonic()
+              link2 = st2.panel_link(True, cids, uid)
+              t2 = _t.monotonic()
+              print("cids:", len(cids), "link len:", len(link), flush=True)
+              print("first build: %.2fs, cached: %.3fs" % (t1 - t0, t2 - t1), flush=True)
+              print("first seen:", st2.first_seen(uid), flush=True)
+          except Exception:
+              print("menu timing FAILED", flush=True)
+              traceback.print_exc()
+
           print("=== DONE ===", flush=True)
           PY
