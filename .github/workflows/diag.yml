@@ -171,5 +171,44 @@ jobs:
               print("dispatch probe FAILED", flush=True)
               traceback.print_exc()
 
+          print("=== NOTIFY ===", flush=True)
+          try:
+              import bot as bm
+              import store
+              real_conns = store.connections
+              real_save = store.save_connection
+              store.connections = lambda: {"probe": {"enabled": False, "user_id": 8513244807}}
+              store.save_connection = lambda *a, **k: None
+
+              class Conn:
+                  is_enabled = True
+                  can_reply = True
+                  rights = None
+
+                  class user:
+                      id = 8513244807
+                      username = "liarokii"
+                      full_name = "Probe"
+
+              class StubBot:
+                  def __init__(self):
+                      self.sent = []
+
+                  async def get_business_connection(self, **kw):
+                      return Conn()
+
+                  async def send_message(self, chat_id, text=None, **kw):
+                      self.sent.append((chat_id, (text or "")[:40]))
+                      return None
+
+              stub = StubBot()
+              asyncio.run(bm.refresh_one(stub, "probe"))
+              print("notify sent:", stub.sent, flush=True)
+              store.connections = real_conns
+              store.save_connection = real_save
+          except Exception:
+              print("notify probe FAILED", flush=True)
+              traceback.print_exc()
+
           print("=== DONE ===", flush=True)
           PY

@@ -413,16 +413,26 @@ const HOW = {
 };
 
 const MODULES = [
-  {id:'autoai', ico:'🤖', n:'ИИ-ответчик', d:'Отвечает вместо вас в бизнес-чатах.', cmd:'/autoai on'},
-  {id:'sales', ico:'💰', n:'Продажи', d:'Ведёт к сделке без давления.', cmd:'напиши @ник «текст»'},
-  {id:'support', ico:'🛟', n:'Поддержка', d:'Сначала решение, потом вопрос.', cmd:'/vopros'},
-  {id:'digest', ico:'🧾', n:'Пересказ переписки', d:'Диалог в пять пунктов.', cmd:'/promt'},
-  {id:'kin', ico:'👪', n:'Родство', d:'Кто кому и кем приходится.', cmd:'/repley'},
-  {id:'brief', ico:'✂️', n:'Кратко', d:'Не больше двух предложений.', cmd:'/andir'},
-  {id:'strict', ico:'🎩', n:'Строгий тон', d:'Официально и сухо.', cmd:'/dir'},
-  {id:'humor', ico:'😄', n:'Юмор', d:'Лёгкая ирония по делу.', cmd:'просто напиши'},
-  {id:'translate', ico:'🌍', n:'Переводчик', d:'Переводит, сохраняя тон.', cmd:'переведи на английский'},
-  {id:'remind', ico:'🔔', n:'Напоминания', d:'С кем переписка затихла.', cmd:'/autoai on'}
+  {id:'autoai', ico:'🤖', n:'ИИ-ответчик', d:'Отвечает вместо вас в бизнес-чатах.',
+   how:'Отвечает вместо вас, пока вас нет: заготовка в режиме AFK или нейросеть. Включается командой /autoai on, выключается /autoai off.', cmd:'/autoai on'},
+  {id:'sales', ico:'💰', n:'Продажи', d:'Ведёт к сделке без давления.',
+   how:'Подсказывает, как вести диалог к сделке. Пример: «напиши @ник «текст»».', cmd:'напиши @ник «текст»'},
+  {id:'support', ico:'🛟', n:'Поддержка', d:'Сначала решение, потом вопрос.',
+   how:'Помогает отвечать клиентам: сначала решение, потом уточняющие вопросы.', cmd:'/vopros'},
+  {id:'digest', ico:'🧾', n:'Пересказ переписки', d:'Диалог в пять пунктов.',
+   how:'Собирает переписку в пять коротких пунктов. Ввод — /promt.', cmd:'/promt'},
+  {id:'kin', ico:'👪', n:'Родство', d:'Кто кому и кем приходится.',
+   how:'Разбирает, кто кому кем приходится в переписке. Ввод — /repley.', cmd:'/repley'},
+  {id:'brief', ico:'✂️', n:'Кратко', d:'Не больше двух предложений.',
+   how:'Отвечает предельно коротко, не больше двух предложений. Ввод — /andir.', cmd:'/andir'},
+  {id:'strict', ico:'🎩', n:'Строгий тон', d:'Официально и сухо.',
+   how:'Пишет официально и сухо. Ввод — /dir.', cmd:'/dir'},
+  {id:'humor', ico:'😄', n:'Юмор', d:'Лёгкая ирония по делу.',
+   how:'Добавляет лёгкую иронию по делу. Работает без команды — просто напишите сообщение.', cmd:'просто напиши'},
+  {id:'translate', ico:'🌍', n:'Переводчик', d:'Переводит, сохраняя тон.',
+   how:'Переводит, сохраняя тон и обращение. Пример: «переведи на английский».', cmd:'переведи на английский'},
+  {id:'remind', ico:'🔔', n:'Напоминания', d:'С кем переписка затихла.',
+   how:'Показывает, с кем переписка затихла и когда вы отвечали в последний раз.', cmd:'/autoai on'}
 ];
 
 const state = {cfg:null, filter:'all', query:'', mfilter:'all', cfilter:'gen', page:'archive',
@@ -486,8 +496,22 @@ function openBot(payload){
   try { if (tg) tg.openTelegramLink(url); else location.href = url; } catch(e) { location.href = url; }
 }
 
-function copy(text, msg){
-  try { navigator.clipboard.writeText(text); toast(msg || 'Скопировано'); } catch(e) { toast('Не удалось скопировать'); }
+async function copy(text, msg){
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch(e) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch(e2) { ok = false; }
+  }
+  toast(ok ? (msg || 'Скопировано') : ('Команда: ' + text));
   haptic();
 }
 
@@ -523,10 +547,35 @@ function dialogCard(d){
     '<div class="tm">' + esc(d.t || '') + '</div></div>';
 }
 
+function mediaFeed(){
+  const kinds = {photo:'🖼 Фото', voice:'🎤 Голосовое', video_note:'⭕ Кружок'};
+  const out = [];
+  DATA.d.forEach(d => (d.m || []).forEach(m => {
+    if (kinds[m.md]) out.push({d: d, m: m, kind: kinds[m.md]});
+  }));
+  return out;
+}
+
 function renderArchive(){
   const q = state.query.toLowerCase();
+  if (state.filter === 'media') {
+    const feed = mediaFeed().filter(x => !q ||
+      (x.d.n + ' ' + x.d.u + ' ' + (x.m.t || '') + ' ' + x.kind).toLowerCase().includes(q));
+    $('#archCount').textContent = feed.length;
+    if (!feed.length) {
+      $('#archList').innerHTML = '<div class="empty"><div class="big">📷</div><h3>Медиа нет</h3>' +
+        '<p>Здесь только кружки, голосовые и фото из переписок.</p></div>';
+      return;
+    }
+    $('#archList').innerHTML = feed.map(x => '<div class="dlg" data-dlg="' + esc(x.d.i) + '">' +
+      avatar(x.d.n, x.d.u, 'av') +
+      '<div class="grow"><div class="nm">' + esc(x.d.n) + ' <span class="badge m">' + x.kind + '</span></div>' +
+      '<div class="pv">' + esc(x.m.t || 'без подписи') + '</div></div>' +
+      '<div class="tm">' + esc(x.m.s || '') + '</div></div>').join('');
+    return;
+  }
   const list = DATA.d.filter(d =>
-    (state.filter === 'media' ? d.md > 0 : state.filter === 'del' ? d.dl > 0 : state.filter === 'edit' ? d.ed > 0 : true) &&
+    (state.filter === 'del' ? d.dl > 0 : state.filter === 'edit' ? d.ed > 0 : true) &&
     (!q || (d.n + ' ' + d.u + ' ' + d.l).toLowerCase().includes(q)));
   $('#archCount').textContent = list.length;
   if (!DATA.c && !DATA.d.length) {
@@ -608,16 +657,39 @@ function renderModules(){
     if (!installed) {
       actions = p > 0 && p < 100
         ? '<div class="bar"><i style="width:' + p + '%"></i></div>'
-        : '<button class="btn primary" data-install="' + m.id + '">Установить</button>';
+        : '<div class="btnrow"><button class="btn primary" data-install="' + m.id + '">Установить</button>' +
+          '<button class="btn ghost" data-mod-open="' + m.id + '">Что делает</button></div>';
     } else {
       actions = '<div class="btnrow"><button class="btn danger" data-remove="' + m.id + '">Удалить</button>' +
-                '<button class="btn ghost" data-copy="' + esc(m.cmd) + '">Команда</button></div>';
+                '<button class="btn ghost" data-copy="' + esc(m.cmd) + '">Команда</button>' +
+                '<button class="btn ghost" data-mod-open="' + m.id + '">Что делает</button></div>';
     }
     return '<div class="card"><div class="row"><div class="ico">' + m.ico +
       '</div><div class="grow"><h3>' + esc(m.n) +
       (installed ? ' <span class="badge ok">включён</span>' : '') + '</h3><p>' + esc(m.d) + '</p></div></div>' +
       actions + '</div>';
   }).join('');
+}
+
+function showModule(id){
+  const m = MODULES.find(x => x.id === id);
+  const box = $('#modDetail');
+  if (!m || !box) return;
+  const installed = !!state.installed[id];
+  box.innerHTML = '<div class="card" style="background:var(--card2);margin-top:10px">' +
+    '<div class="row"><div class="ico">' + m.ico + '</div><div class="grow"><h3>' + esc(m.n) +
+    (installed ? ' <span class="badge ok">включён</span>' : '') + '</h3><p>' + esc(m.d) + '</p></div></div>' +
+    '<p style="font-size:12.5px;line-height:1.55;margin-top:8px">' + esc(m.how) + '</p>' +
+    '<div class="cmd"><div class="grow"><span class="code">' + esc(m.cmd) + '</span>' +
+    '<div class="d">Команда, которую понимает бот</div></div>' +
+    '<button class="cp" data-copy="' + esc(m.cmd) + '">⧉</button></div>' +
+    (installed
+      ? '<div class="btnrow"><button class="btn danger" data-remove="' + id + '">Удалить</button>' +
+        '<button class="btn ghost" data-copy="' + esc(m.cmd) + '">Скопировать команду</button></div>'
+      : '<button class="btn primary" data-install="' + id + '">Установить</button>') +
+    '</div>';
+  box.classList.remove('hide');
+  haptic();
 }
 
 function renderCommands(q){
@@ -780,6 +852,9 @@ function bind(){
 
     const ins = e.target.closest('[data-install]');
     if (ins) { installModule(ins.dataset.install); return; }
+
+    const mo = e.target.closest('[data-mod-open]');
+    if (mo) { showModule(mo.dataset.modOpen); return; }
 
     const rem = e.target.closest('[data-remove]');
     if (rem) { const id = rem.dataset.remove; delete state.installed[id];
