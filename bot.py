@@ -1845,6 +1845,12 @@ async def on_business_connection(connection) -> None:
 
 async def _save_connection_event(connection) -> None:
     print(f"[business] connection {connection.id} user={connection.user.id} @{connection.user.username} enabled={connection.is_enabled}", flush=True)
+    try:
+        store.log_event("conn_" + ("on" if connection.is_enabled else "off")
+                        + "_reply_" + ("1" if getattr(connection, "can_reply", False) else "0"),
+                        connection.id)
+    except Exception:
+        pass
     info = {
         "user_id": connection.user.id,
         "username": connection.user.username or "",
