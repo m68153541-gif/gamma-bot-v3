@@ -294,6 +294,10 @@ def known_conn(cid: str) -> dict | None:
 async def refresh_one(bot, cid: str) -> dict | None:
     """Спросить у Telegram статус одного подключения."""
     try:
+        before = store.connections().get(cid) or {}
+    except Exception:
+        before = {}
+    try:
         conn = await asyncio.wait_for(
             bot.get_business_connection(business_connection_id=cid), timeout=5
         )
@@ -307,6 +311,19 @@ async def refresh_one(bot, cid: str) -> dict | None:
         "can_reply": conn.can_reply,
         "rights": conn.rights.model_dump() if conn.rights else {},
     }
+    was = bool(before.get("enabled"))
+    now = bool(fresh["enabled"])
+    cache_conn(cid, fresh)
+    if was != now:
+        head = (
+            "🟢 «Аккаунт подключён»\n«Теперь читаю бизнес-чаты и вижу переписку»."
+            if now
+            else "🔴 «Аккаунт отключён»\n«Бизнес-чаты больше не читаю»."
+        )
+        try:
+            await bot.send_message(fresh["user_id"], head)
+        except Exception as exc:
+            print(f"[conn] не смог предупредить {fresh['user_id']}: {type(exc).__name__}", flush=True)
     try:
         store.save_connection(cid, fresh)
     except Exception:
@@ -348,13 +365,28 @@ async def needs_connection(message: Message) -> bool:
     return True
 
 
+def safe_link(connected: bool, cids, uid: int) -> str:
+    try:
+        link = store.panel_link(connected, cids, uid)
+        if link and len(link) <= 4000:
+            return link
+        print(f"[menu] ссылка длинная: {len(link) if link else 0}", flush=True)
+    except Exception as exc:
+        print(f"[menu] ссылка не собралась: {type(exc).__name__}: {exc}", flush=True)
+    return MINIAPP_URL
+
+
 async def send_menu(message: Message, note: str = "") -> None:
     uid = message.from_user.id
-    await refresh_connections(message.bot, uid)
+    print(f"[menu] меню для {uid}, заметка: {note or '-'}", flush=True)
+    try:
+        await refresh_connections(message.bot, uid)
+    except Exception as exc:
+        print(f"[menu] статус не обновился: {type(exc).__name__}", flush=True)
     cids = store.panel_cids(uid)
     connected = store.panel_connected(cids)
     caption = (note + "\n\n" if note else "") + menu_text(connected, uid)
-    keyboard = menu_keyboard(store.panel_link(connected, cids, uid))
+    keyboard = menu_keyboard(safe_link(connected, cids, uid))
     try:
         await message.answer_photo(
             photo=MENU_IMAGE,
@@ -362,10 +394,12 @@ async def send_menu(message: Message, note: str = "") -> None:
             parse_mode="HTML",
             reply_markup=keyboard,
         )
+        print("[menu] ушло фото с кнопками", flush=True)
         return
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[menu] фото не ушло: {type(exc).__name__}: {exc}", flush=True)
     await message.answer(caption, parse_mode="HTML", reply_markup=keyboard)
+    print("[menu] ушло текстом с кнопками", flush=True)
 
 
 def ask_model(parts, past, instruction: str) -> str:
@@ -564,6 +598,13 @@ async def cmd_start_action(message: Message) -> None:
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
+    print("[cmd] /start пришёл", flush=True)
+    await send_menu(message)
+
+
+@dp.message(Command("menu"))
+async def cmd_menu(message: Message) -> None:
+    print("[cmd] /menu пришёл", flush=True)
     await send_menu(message)
 
 
@@ -1175,13 +1216,13 @@ async def main() -> None:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     asyncio.create_task(cleanup_loop())
     print("[boot] перехожу в polling, жду /start", flush=True)
-    try:
-        await dp.start_polling(bot, allowed_updates=ALLOWED_UPDATES)
-    except Exception as exc:
-        print(f"[boot] polling упал: {type(exc).__name__}: {exc}", flush=True)
-        raise
-    finally:
-        await bot.session.close()
+    while True:
+        try:
+            await dp.start_polling(bot, allowed_updates=ALLOWED_UPDATES)
+            break
+        except Exception as exc:
+            print(f"[boot] polling упал: {type(exc).__name__}: {exc}; перезапуск через 5 с", flush=True)
+            await asyncio.sleep(5)
 
 
 if __name__ == "__main__":

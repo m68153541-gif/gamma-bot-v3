@@ -128,25 +128,5 @@ jobs:
               print("import bot FAILED", flush=True)
               traceback.print_exc()
 
-          print("=== UPDATES ===", flush=True)
-          try:
-              from aiogram import Bot
-              b2 = Bot(token=os.environ["TELEGRAM_BOT_TOKEN"])
-
-              async def peek():
-                  try:
-                      ups = await b2.get_updates(limit=10, timeout=0)
-                      print("pending updates:", len(ups), flush=True)
-                      for u in ups[:10]:
-                          kind = u.event_type if hasattr(u, "event_type") else "?"
-                          print("   type:", kind, flush=True)
-                  except Exception as exc:
-                      print("get_updates error:", type(exc).__name__, str(exc)[:200], flush=True)
-                  await b2.session.close()
-
-              asyncio.run(peek())
-          except Exception:
-              traceback.print_exc()
-
           print("=== DONE ===", flush=True)
           PY
