@@ -468,15 +468,14 @@ async def maybe_auto_reply(message: Message) -> None:
     owner_id = info.get("user_id")
     if owner_id and int(message.from_user.id) == int(owner_id):
         return
-    text = (message.text or message.caption or "").strip()
-    if not text:
-        return
+    text = (message.text or message.caption or "").strip() or placeholder(message)
     try:
         st = store.settings_map(int(owner_id)) if owner_id else {}
     except Exception:
         return
     afk_on = st.get("afk") == "1"
     ai_on = st.get("autoai") == "1"
+    print(f"[afk] cid={cid} chat={message.chat.id} afk={afk_on} ai={ai_on}", flush=True)
     if not afk_on and not ai_on:
         return
     now = time.monotonic()
@@ -506,8 +505,9 @@ async def maybe_auto_reply(message: Message) -> None:
             business_connection_id=cid,
             reply_to_message_id=message.message_id,
         )
-    except Exception:
-        pass
+        print(f"[afk] ответ отправлен в {message.chat.id}", flush=True)
+    except Exception as exc:
+        print(f"[afk] отправка не удалась: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
 
 
 async def cleanup_loop() -> None:
