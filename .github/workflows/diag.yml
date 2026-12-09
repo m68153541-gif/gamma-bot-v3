@@ -1,0 +1,95 @@
+name: diag
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip >/dev/null
+          pip install -r requirements.txt >/dev/null
+      - name: Diagnose
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python -u - <<'PY'
+          import os, traceback, asyncio
+
+          print("=== DB ===", flush=True)
+          try:
+              import psycopg
+              with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+                  with conn.cursor() as cur:
+                      cur.execute("SELECT version()")
+                      print("DB ok:", cur.fetchone()[0][:40], flush=True)
+                      cur.execute("CREATE TABLE IF NOT EXISTS diag_probe(id integer)")
+                      cur.execute("INSERT INTO diag_probe VALUES (1)")
+                      cur.execute("SELECT COUNT(*) FROM diag_probe")
+                      print("DB write/read ok:", cur.fetchone()[0], flush=True)
+                      cur.execute("DROP TABLE diag_probe")
+                      print("DB cleanup ok", flush=True)
+          except Exception:
+              print("DB FAILED", flush=True)
+              traceback.print_exc()
+
+          print("=== schema ===", flush=True)
+          try:
+              import store
+              store.init()
+              print("schema ok, tables:", flush=True)
+              with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+                  with conn.cursor() as cur:
+                      cur.execute("SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY 1")
+                      print([r[0] for r in cur.fetchall()], flush=True)
+          except Exception:
+              print("schema FAILED", flush=True)
+              traceback.print_exc()
+
+          print("=== BOT ===", flush=True)
+          try:
+              from aiogram import Bot
+              async def check():
+                  bot = Bot(token=os.environ["TELEGRAM_BOT_TOKEN"])
+                  me = await bot.get_me()
+                  print("bot ok:", me.username, me.id, flush=True)
+                  await bot.session.close()
+              asyncio.run(check())
+          except Exception:
+              print("bot FAILED", flush=True)
+              traceback.print_exc()
+
+          print("=== GEMINI ===", flush=True)
+          try:
+              from google import genai
+              from google.genai import types
+              client = genai.Client(api_key=os.environ["GEMINI_API_KEY"],
+                                    http_options=types.HttpOptions(timeout=30000))
+              ok = []
+              for model in ("gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-1.5-flash"):
+                  try:
+                      r = client.models.generate_content(
+                          model=model,
+                          contents=[types.Content(role="user", parts=[types.Part.from_text(text="скажи одно слово: работает")])],
+                          config=types.GenerateContentConfig(max_output_tokens=20),
+                      )
+                      print(f"model {model} ok:", (r.text or "").strip()[:40], flush=True)
+                      ok.append(model)
+                  except Exception as exc:
+                      print(f"model {model} failed:", type(exc).__name__, str(exc)[:120], flush=True)
+              print("working models:", ok, flush=True)
+          except Exception:
+              print("gemini FAILED", flush=True)
+              traceback.print_exc()
+
+          print("=== DONE ===", flush=True)
+          PY
