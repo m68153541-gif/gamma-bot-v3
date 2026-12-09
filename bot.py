@@ -220,6 +220,8 @@ def commands_text(connected: bool) -> str:
         "«/aboutme» — что знаю о тебе\n"
         "«/repley» — диалоги и кто кем приходится\n"
         "«/promts» — промты за звёзды\n"
+        "«/promt код» — получить купленный промт\n"
+        "«/personal» — личный бот\n"
         "«/adm» — инструкция подключения\n"
         "«/status» — «проверить подключение»\n\n"
         "<b>«Слежка»</b>\n"
@@ -851,6 +853,74 @@ async def cmd_unmute(message: Message) -> None:
     await message.answer(
         "🔊 Размут: кнопка в личке с ботом или «/unmute» в том же бизнес-чате.",
         reply_markup=back_keyboard(),
+    )
+
+
+PROMPT_TEXTS = {
+    "dossier": "Собери досье на человека по переписке: характер, интересы, манера речи, что важно и как с ним общаться.",
+    "stats": "Покажи статистику базы: сообщений, чатов, людей и период.",
+    "top": "Назови самые активные диалоги по числу сообщений.",
+    "tech": "Кратко опиши техническое состояние бота.",
+    "poet": "Отвечай стихами, сохраняя смысл.",
+    "mentor": "Объясняй по шагам, как учитель, с примерами.",
+    "digest": "Сожми переписку в пять пунктов: о чём договорились, что осталось.",
+    "brief": "Отвечай не больше двух предложений.",
+    "strict": "Пиши официально и сухо, без смайликов.",
+    "translate": "Переводи на язык собеседника, сохраняя тон.",
+    "sales": "Веди к сделке мягко: выгода, ответ на возражение, следующий шаг.",
+    "support": "Сначала решение, потом уточняющий вопрос, вежливо.",
+}
+
+
+@dp.message(Command("promt"))
+async def cmd_promt(message: Message) -> None:
+    if message.from_user is None:
+        return
+    uid = message.from_user.id
+    parts = (message.text or "").split(maxsplit=1)
+    key = parts[1].strip().lower() if len(parts) > 1 else ""
+    if not key:
+        await message.answer(
+            "🧪 «/promt <код>» — получить купленный промт.\n"
+            "Коды: " + ", ".join(PROMPT_TEXTS) + "\n"
+            "Купить: «/promts» или в Панельке → вкладка «Промты».",
+            reply_markup=back_keyboard(),
+        )
+        return
+    if key not in PROMPT_TEXTS:
+        await message.answer("«⚠️ Такого промта нет. Список — «/promts».»")
+        return
+    active = store.prompt_active(uid, key)
+    if not active and uid != ADMIN_ID:
+        await message.answer(
+            "«💳 Промт не куплен. Открой «/promts» или Панельку → «Промты».»"
+        )
+        return
+    if active:
+        store.mark_prompt_issued(uid, key)
+        tail = f"\nДействует до: {str(active['expires_at'])[:10]}"
+    else:
+        tail = "\n👑 Админу без срока"
+    await message.answer(
+        f"🧪 <b>{PROMPTS[key][0]}</b>\n\n<code>{PROMPT_TEXTS[key]}</code>{tail}\n\n"
+        "Вставь этот текст первым сообщением после «/reset».",
+        parse_mode="HTML",
+        reply_markup=back_keyboard(),
+    )
+
+
+@dp.message(Command("personal"))
+async def cmd_personal(message: Message) -> None:
+    await message.answer(
+        "🪞 <b>Личный бот</b>\n\n"
+        "Ботов создаёт только @BotFather — программа этого сделать не может.\n"
+        "Схема: пришли токен нового бота из @BotFather в этот чат, я проверю его "
+        "через Telegram и подниму копию: своя @username, та же модель и ответы.\n\n"
+        "Токен нигде не публикуется и хранится в базе.",
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text="🪞 Создать бота", callback_data="mirror")]]
+        ),
     )
 
 
