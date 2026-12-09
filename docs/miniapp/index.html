@@ -801,7 +801,9 @@ function bind(){
     if (tr) {
       const k = tr.dataset.toggle;
       if (k === 'autoai' || k === 'afk') {
-        copy('/autoai ' + (DATA.st[k === 'autoai' ? 'ai' : 'afk'] === '1' ? 'off' : 'on'), 'Команда скопирована');
+        const on = DATA.st[k === 'autoai' ? 'ai' : 'afk'] === '1';
+        openBot((k === 'autoai' ? 'ai_' : 'afk_') + (on ? 'off' : 'on'));
+        haptic();
         return;
       }
       state.cfg[k] = !state.cfg[k]; saveCfg(); applyToggles(); haptic(); beep(); return;
@@ -826,7 +828,8 @@ function bind(){
   $('#archSearch').addEventListener('input', e => { state.query = e.target.value; renderArchive(); });
   $('#cmdSearch').addEventListener('input', e => renderCommands(e.target.value));
   $('#autoFormat').addEventListener('change', e => {
-    DATA.st.fmt = e.target.value; toast('Формат меняется в боте: /autoai on');
+    DATA.st.fmt = e.target.value;
+    openBot('fmt_' + e.target.value);
   });
 }
 
