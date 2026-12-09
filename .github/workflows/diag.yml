@@ -91,5 +91,31 @@ jobs:
               print("gemini FAILED", flush=True)
               traceback.print_exc()
 
+          print("=== CONNECTIONS ===", flush=True)
+          try:
+              import store
+              from aiogram import Bot
+              rows = store.connections()
+              print("в базе подключений:", len(rows), flush=True)
+              bot = Bot(token=os.environ["TELEGRAM_BOT_TOKEN"])
+
+              async def check_conns():
+                  if not rows:
+                      print("база пустая: события business_connection не приходили", flush=True)
+                  for cid, info in rows.items():
+                      print(" cid:", cid[:14], "db_enabled:", info.get("enabled"),
+                            "user:", info.get("user_id"), flush=True)
+                      try:
+                          c = await bot.get_business_connection(business_connection_id=cid)
+                          print("   telegram enabled:", c.is_enabled,
+                                "user:", c.user.id, "@" + (c.user.username or ""), flush=True)
+                      except Exception as exc:
+                          print("   telegram error:", type(exc).__name__, str(exc)[:140], flush=True)
+                  await bot.session.close()
+
+              asyncio.run(check_conns())
+          except Exception:
+              traceback.print_exc()
+
           print("=== DONE ===", flush=True)
           PY

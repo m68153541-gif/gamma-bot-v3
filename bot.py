@@ -44,6 +44,7 @@ ADMIN_ID = 8513244807
 BOT_VERSION = "3.2.0"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/").strip()
+MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png").strip()
 MIRROR_URL = "https://t.me/newbot/gamma_zyzabot/agamma_mirror_bot"
 SUPPORT_URL = "https://t.me/liarokii"
 PROMPT_PRICE = 250
@@ -267,6 +268,29 @@ def connected_for(user_id: int) -> bool:
         return False
 
 
+CONN_CACHE: dict = {}
+CONN_TTL = 300
+
+
+def cache_conn(cid: str, info: dict) -> None:
+    CONN_CACHE[cid] = (time.monotonic(), info)
+
+
+def known_conn(cid: str) -> dict | None:
+    hit = CONN_CACHE.get(cid)
+    now = time.monotonic()
+    if hit and now - hit[0] < CONN_TTL:
+        return hit[1]
+    info = None
+    try:
+        info = store.connections().get(cid)
+    except Exception:
+        info = None
+    if info:
+        cache_conn(cid, info)
+    return info
+
+
 async def refresh_one(bot, cid: str) -> dict | None:
     """Спросить у Telegram статус одного подключения."""
     try:
@@ -329,12 +353,19 @@ async def send_menu(message: Message, note: str = "") -> None:
     await refresh_connections(message.bot, uid)
     cids = store.panel_cids(uid)
     connected = store.panel_connected(cids)
-    text = (note + "\n\n" if note else "") + menu_text(connected)
-    await message.answer(
-        text,
-        parse_mode="HTML",
-        reply_markup=menu_keyboard(store.panel_link(connected, cids, uid)),
-    )
+    caption = (note + "\n\n" if note else "") + menu_text(connected, uid)
+    keyboard = menu_keyboard(store.panel_link(connected, cids, uid))
+    try:
+        await message.answer_photo(
+            photo=MENU_IMAGE,
+            caption=caption[:1024],
+            parse_mode="HTML",
+            reply_markup=keyboard,
+        )
+        return
+    except Exception:
+        pass
+    await message.answer(caption, parse_mode="HTML", reply_markup=keyboard)
 
 
 def ask_model(parts, past, instruction: str) -> str:
@@ -788,21 +819,31 @@ async def show_status(message: Message) -> None:
 
 
 async def push_card(callback: CallbackQuery, text: str, keyboard=None) -> None:
-    """Меняет текст того же сообщения вместо отправки нового."""
-    if callback.message is None:
+    """Правит то же сообщение: подпись у фото или текст."""
+    m = callback.message
+    if m is None:
         return
+    if getattr(m, "photo", None):
+        try:
+            await m.edit_caption(caption=text[:1024], parse_mode="HTML", reply_markup=keyboard)
+            return
+        except TelegramBadRequest:
+            pass
+        except Exception:
+            pass
+    else:
+        try:
+            await m.edit_text(text, parse_mode="HTML", reply_markup=keyboard)
+            return
+        except TelegramBadRequest:
+            pass
+        except Exception:
+            pass
     try:
-        await callback.message.edit_text(text, parse_mode="HTML", reply_markup=keyboard)
-        return
-    except TelegramBadRequest:
-        pass
-    except Exception:
-        pass
-    try:
-        await callback.message.edit_reply_markup(reply_markup=keyboard)
+        await m.edit_reply_markup(reply_markup=keyboard)
     except Exception:
         try:
-            await callback.message.answer(text, parse_mode="HTML", reply_markup=keyboard)
+            await m.answer(text, parse_mode="HTML", reply_markup=keyboard)
         except Exception:
             pass
 
@@ -948,6 +989,7 @@ def placeholder(message: Message) -> str:
 
 @dp.business_connection()
 async def on_business_connection(connection) -> None:
+    print(f"[business] connection {connection.id} user={connection.user.id} @{connection.user.username} enabled={connection.is_enabled}", flush=True)
     info = {
         "user_id": connection.user.id,
         "username": connection.user.username or "",
@@ -989,6 +1031,7 @@ async def on_business_message(message: Message) -> None:
     cid = message.business_connection_id
     if not cid:
         return
+    print(f"[business] message cid={cid} chat={message.chat.id} media={media_kind(message)}", flush=True)
     text = (message.text or message.caption or "").strip() or placeholder(message)
     sender = message.from_user
     owner = ""
