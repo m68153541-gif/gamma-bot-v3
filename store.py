@@ -353,7 +353,7 @@ def peer_messages(connection_id: str, chat_id: int, limit: int = 60):
 
 # ---------------- панель ----------------
 
-def panel_dialogs(cids, limit: int = 40):
+def panel_dialogs(cids, limit: int = 200):
     if not cids:
         return []
     marks = ",".join(["%s"] * len(cids))
@@ -384,7 +384,7 @@ def panel_dialogs(cids, limit: int = 40):
     return out
 
 
-def panel_archive(cids, dialogs: int = 40, per_dialog: int = 200):
+def panel_archive(cids, dialogs: int = 200, per_dialog: int = 100):
     out = panel_dialogs(cids, dialogs)
     for d in out:
         rows = _rows(
@@ -433,7 +433,7 @@ def panel_counters(cids) -> dict:
 
 
 _LINK_CACHE = {}
-LINK_TTL = 20
+LINK_TTL = 0
 
 
 def panel_link(connected: bool, cids, user_id: int) -> str:
@@ -450,7 +450,7 @@ def panel_link(connected: bool, cids, user_id: int) -> str:
         "u": (info.get("username") or ""),
         "n": (info.get("first_name") or ""),
         "s": panel_counters(cids),
-        "d": panel_archive(cids, 12, 60),
+        "d": panel_archive(cids, 60, 40),
         "st": {
             "ai": st.get("autoai", "0"),
             "afk": st.get("afk", "0"),
