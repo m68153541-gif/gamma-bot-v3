@@ -671,6 +671,9 @@ async def cmd_start_action(message: Message) -> None:
     elif arg.startswith("media_"):
         await send_media_by_id(message, arg[6:])
         return
+    elif arg == "afktext":
+        AFK_TEXT_WAIT[uid] = True
+        note = "«✍️ Пришли текст заготовки одним сообщением»"
     elif arg == "mirror":
         note = "«🪞 Пришли токен бота из @BotFather в этот чат»"
     await send_menu(message, note)
@@ -929,6 +932,7 @@ RELATION_RULES = (
 
 REPLEY_WAIT: dict = {}
 DIALOG_WAIT: dict = {}
+AFK_TEXT_WAIT: dict = {}
 
 
 def cids_for_username(username: str) -> list:
@@ -1997,6 +2001,11 @@ async def on_text(message: Message) -> None:
     if await needs_connection(message):
         return
     uid = message.from_user.id
+    if AFK_TEXT_WAIT.pop(uid, False):
+        store.set_setting(uid, "afk_text", text[:200])
+        await message.answer(f"«✍️ Заготовка сохранена: {text[:200]}»\n"
+                             "Бот ответит ею, когда включён AFK.")
+        return
     if DIALOG_WAIT.pop(uid, False):
         names = re.findall(r"@?([A-Za-z0-9_]{3,64})", text)
         if len(names) < 2:
