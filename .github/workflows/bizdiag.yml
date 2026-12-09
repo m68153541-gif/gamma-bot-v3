@@ -61,6 +61,10 @@ jobs:
 
           asyncio.run(main())
           store.init()
+          try:
+              store._write("DELETE FROM connections WHERE connection_id LIKE 'testcid%'")
+          except Exception:
+              pass
           print("connections:", store.connections(), flush=True)
           print("events:", store.last_events(10), flush=True)
           import traceback, aiogram
@@ -89,7 +93,7 @@ jobs:
               })
               asyncio.run(botmod._save_connection_event(obj))
               print("handler ok, connections:", list(store.connections()), flush=True)
-              store._write("DELETE FROM connections WHERE connection_id='testcid2'")
+              store._write("DELETE FROM connections WHERE connection_id LIKE 'testcid%'")
           except Exception:
               print("HANDLER FAILED", flush=True)
               traceback.print_exc()
