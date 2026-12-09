@@ -1187,20 +1187,104 @@ async def biz_spam(message: Message) -> None:
         await asyncio.sleep(0.6)
 
 
+async def do_mute(message: Message, username: str = "") -> None:
+    uid = message.from_user.id
+    target = (username or "").strip().lstrip("@")
+    if target:
+        found = resolve_target(uid, target)
+        if not found:
+            await message.answer(f"«⚠️ Чата с @{target} нет в архиве — напиши ему первым.»")
+            return
+        cid, chat_id = found
+    else:
+        await message.answer(
+            "Напиши так: «/mute @username» в личке с ботом или «/mute» прямо в бизнес-чате."
+        )
+        return
+    try:
+        store.set_mute(cid, chat_id, target, uid)
+    except Exception as exc:
+        print(f"[mute] база: {type(exc).__name__}", flush=True)
+        await message.answer("«⚠️ Не смог сохранить мут.»")
+        return
+    await message.answer(
+        f"🔇 «@{target} заглушён: его сообщения будут удаляться, пока не снимешь мут.»"
+    )
+
+
+async def do_unmute(message: Message, username: str = "") -> None:
+    uid = message.from_user.id
+    target = (username or "").strip().lstrip("@")
+    if target:
+        found = resolve_target(uid, target)
+        if not found:
+            await message.answer(f"«⚠️ Чата с @{target} нет в архиве.»")
+            return
+        cid, chat_id = found
+    else:
+        await message.answer("Напиши так: «/unmute @username».")
+        return
+    try:
+        store.drop_mute(cid, chat_id)
+    except Exception:
+        pass
+    await message.answer(f"🔊 «Мут с @{target} снят — снова может писать.»")
+
+
 @dp.message(Command("mute"))
 async def cmd_mute(message: Message) -> None:
-    await message.answer(
-        "🔇 Мут работает в бизнес-чате: открой чат с человеком и напиши там «/mute».",
-        reply_markup=back_keyboard(),
-    )
+    parts = (message.text or "").split(maxsplit=1)
+    await do_mute(message, parts[1] if len(parts) > 1 else "")
 
 
 @dp.message(Command("unmute"))
 async def cmd_unmute(message: Message) -> None:
-    await message.answer(
-        "🔊 Размут: кнопка в личке с ботом или «/unmute» в том же бизнес-чате.",
-        reply_markup=back_keyboard(),
-    )
+    parts = (message.text or "").split(maxsplit=1)
+    await do_unmute(message, parts[1] if len(parts) > 1 else "")
+
+
+@dp.business_message(Command("mute"))
+async def biz_mute(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    info = store.connections().get(cid) or {}
+    peer = getattr(message.chat, "username", "") or str(message.chat.id)
+    try:
+        store.set_mute(cid, message.chat.id, peer, message.from_user.id if message.from_user else 0)
+    except Exception:
+        pass
+    try:
+        await message.bot.delete_business_messages(
+            business_connection_id=cid, message_ids=[message.message_id]
+        )
+    except Exception:
+        pass
+    try:
+        await message.bot.send_message(
+            message.chat.id, "🔇 Чат заглушён. Напиши /unmute, чтобы вернуть.",
+            business_connection_id=cid,
+        )
+    except Exception:
+        pass
+
+
+@dp.business_message(Command("unmute"))
+async def biz_unmute(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    try:
+        store.drop_mute(cid, message.chat.id)
+    except Exception:
+        pass
+    try:
+        await message.bot.send_message(
+            message.chat.id, "🔊 Мут снят. Можешь писать.",
+            business_connection_id=cid,
+        )
+    except Exception:
+        pass
 
 
 PROMPT_TEXTS = {
@@ -1809,6 +1893,20 @@ async def on_business_message(message: Message) -> None:
         chat = message.chat
         peer_username = getattr(chat, "username", "") or ""
         peer_name = getattr(chat, "full_name", "") or ""
+    muted = None
+    try:
+        muted = store.get_mute(cid, message.chat.id)
+    except Exception:
+        muted = None
+    if muted and not from_me:
+        try:
+            await message.bot.delete_business_messages(
+                business_connection_id=cid, message_ids=[message.message_id]
+            )
+            print(f"[mute] сообщение от {message.chat.id} удалено", flush=True)
+        except Exception as exc:
+            print(f"[mute] удалить не удалось: {type(exc).__name__}", flush=True)
+        return
     if info and info.get("enabled") is False:
         print(f"[business] архив заморожен для {cid}, сообщение не сохранено", flush=True)
         return
