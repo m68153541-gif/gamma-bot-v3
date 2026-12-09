@@ -570,8 +570,9 @@ function renderArchive(){
     $('#archList').innerHTML = feed.map(x => '<div class="dlg" data-dlg="' + esc(x.d.i) + '">' +
       avatar(x.d.n, x.d.u, 'av') +
       '<div class="grow"><div class="nm">' + esc(x.d.n) + ' <span class="badge m">' + x.kind + '</span></div>' +
-      '<div class="pv">' + esc(x.m.t || 'без подписи') + '</div></div>' +
-      '<div class="tm">' + esc(x.m.s || '') + '</div></div>').join('');
+      '<div class="pv">' + esc(x.m.t || 'без подписи') + '</div>' +
+      (x.m.id ? '<button class="btn ghost" style="margin-top:6px" data-media="' + x.m.id + '">▶ Открыть</button>' : '') +
+      '</div><div class="tm">' + esc(x.m.s || '') + '</div></div>').join('');
     return;
   }
   const list = DATA.d.filter(d =>
@@ -698,7 +699,7 @@ function renderCommands(q){
     (!q || (c.c + ' ' + c.t + ' ' + c.d).toLowerCase().includes(q.toLowerCase())));
   $('#cmdList').innerHTML = list.map(c =>
     '<div class="cmd"><div class="grow"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-      '<span class="code">' + esc(c.c) + '</span><span class="t">' + esc(c.t) + '</span></div>' +
+      '<span class="code">«' + esc(c.c) + '»</span><span class="t">«' + esc(c.t) + '»</span></div>' +
       '<div class="d">' + esc(c.d) + '</div></div>' +
       '<button class="cp" data-copy="' + esc(c.c) + '">⧉</button></div>').join('')
     || '<div class="empty"><h3>Ничего не найдено</h3><p>Другое слово или раздел.</p></div>';
@@ -852,6 +853,14 @@ function bind(){
 
     const ins = e.target.closest('[data-install]');
     if (ins) { installModule(ins.dataset.install); return; }
+
+    const md = e.target.closest('[data-media]');
+    if (md) {
+      const url = 'https://t.me/' + (DATA.b || 'gamma_valtbot') + '?start=media_' + md.dataset.media;
+      if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else location.href = url;
+      haptic();
+      return;
+    }
 
     const mo = e.target.closest('[data-mod-open]');
     if (mo) { showModule(mo.dataset.modOpen); return; }

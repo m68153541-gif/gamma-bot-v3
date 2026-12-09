@@ -74,6 +74,27 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+      - name: Set bot description
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os, urllib.parse, urllib.request
+          tok = os.environ["TELEGRAM_BOT_TOKEN"]
+          text = ("A-Gamma 2 — нейросеть в Telegram: отвечает на вопросы, разбирает фото, "
+                  "ведёт архив бизнес-переписок и отвечает за вас, пока вас нет. "
+                  "Подключите Telegram Business — и команды откроются.")
+          short = "Нейросеть и архив бизнес-переписок в Telegram"
+          for method, field, value in (("setMyDescription", "description", text),
+                                       ("setMyShortDescription", "short_description", short)):
+              data = urllib.parse.urlencode({field: value}).encode()
+              try:
+                  with urllib.request.urlopen("https://api.telegram.org/bot" + tok + "/" + method, data, timeout=20) as r:
+                      print(method, r.status)
+              except Exception as exc:
+                  print(method, "failed", type(exc).__name__)
+          PY
+
       - name: Run bot
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

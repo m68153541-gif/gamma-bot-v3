@@ -228,5 +228,21 @@ jobs:
               print("menu timing FAILED", flush=True)
               traceback.print_exc()
 
+          print("=== PAYLOAD KEYS ===", flush=True)
+          try:
+              import json, base64, zlib
+              import store as st3
+              link = st3.panel_link(True, st3.panel_cids(8513244807), 8513244807)
+              blob = link.split("#z=")[-1]
+              data = json.loads(zlib.decompress(base64.urlsafe_b64decode(blob + "=" * (-len(blob) % 4))))
+              msg = (data.get("d") or [{}])[0].get("m") or [{}]
+              print("bot field:", data.get("b"), flush=True)
+              print("msg keys:", sorted(msg[0].keys()) if msg else [], flush=True)
+              media_msgs = [m for d in data.get("d", []) for m in (d.get("m") or []) if m.get("md")]
+              print("media messages:", len(media_msgs), "with file:", sum(1 for m in media_msgs if m.get("f")), flush=True)
+          except Exception:
+              print("payload probe FAILED", flush=True)
+              traceback.print_exc()
+
           print("=== DONE ===", flush=True)
           PY

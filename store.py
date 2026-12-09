@@ -98,9 +98,11 @@ CREATE TABLE IF NOT EXISTS messages(
     author_username TEXT DEFAULT '',
     message_id BIGINT,
     media TEXT DEFAULT '',
+    file_id TEXT DEFAULT '',
     deleted INTEGER DEFAULT 0,
     edited INTEGER DEFAULT 0
 );
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS file_id TEXT DEFAULT '';
 CREATE TABLE IF NOT EXISTS mutes(
     connection_id TEXT,
     chat_id BIGINT,
@@ -250,6 +252,7 @@ def panel_connected(cids) -> bool:
 def save_business_message(
     connection_id, chat_id, owner_username, peer_username, peer_name,
     role, text, author_id=None, author_username="", message_id=None, media="",
+    file_id="",
 ):
     stamp = now_iso()
     _write(
@@ -273,11 +276,12 @@ def save_business_message(
     )
     _write(
         "INSERT INTO messages(user_id, role, text, ts, connection_id, chat_id, author_id,"
-        " author_username, message_id, media)"
-        " VALUES (NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        " author_username, message_id, media, file_id)"
+        " VALUES (NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
         (
             role, (text or "")[:4000], stamp, connection_id, int(chat_id),
             author_id, (author_username or "")[:64], message_id, media or "",
+            file_id or "",
         ),
     )
 
@@ -378,7 +382,7 @@ def panel_archive(cids, dialogs: int = 40, per_dialog: int = 200):
     out = panel_dialogs(cids, dialogs)
     for d in out:
         rows = _rows(
-            "SELECT role, text, ts, deleted, edited, media, author_username FROM messages"
+            "SELECT id, role, text, ts, deleted, edited, media, file_id, author_username FROM messages"
             " WHERE connection_id = %s AND chat_id = %s ORDER BY id DESC LIMIT %s",
             (d["cid"], d["i"], per_dialog),
         )
@@ -390,6 +394,8 @@ def panel_archive(cids, dialogs: int = 40, per_dialog: int = 200):
                 "x": int(r["deleted"] or 0),
                 "e": int(r["edited"] or 0),
                 "md": r["media"] or "",
+                "f": r["file_id"] or "",
+                "id": int(r["id"]),
                 "a": (r["author_username"] or "")[:32],
             }
             for r in reversed(rows)
@@ -446,6 +452,7 @@ def panel_link(connected: bool, cids, user_id: int) -> str:
             "pr": st.get("prompt", "")[:60],
             "mods": [m for m in (st.get("modules", "") or "").split(",") if m],
         },
+        "b": os.getenv("BOT_USERNAME") or "gamma_valtbot",
         "adm": 1 if int(user_id) == 8513244807 else 0,
         "own": {
             k: [row.get("expires_at") or "", int(row.get("issued") or 0)]
@@ -611,3 +618,11 @@ def first_seen(user_id: int) -> str:
     except Exception:
         return "сегодня"
     return f"{d.day} {_MONTHS[d.month - 1]} {d.year}"
+
+
+def message_media(msg_id: int):
+    row = _one(
+        "SELECT id, media, file_id, text, chat_id FROM messages WHERE id = %s",
+        (int(msg_id),),
+    )
+    return row or {}

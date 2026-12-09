@@ -564,6 +564,36 @@ def parse_action(arg: str) -> str:
     return arg
 
 
+async def send_media_by_id(message: Message, raw: str) -> None:
+    """Присылает владельцу конкретное фото, голосовое или кружок из архива."""
+    try:
+        row = store.message_media(int(raw))
+    except Exception as exc:
+        print(f"[media] нет записи {raw}: {type(exc).__name__}", flush=True)
+        row = {}
+    kind = (row.get("media") or "").strip()
+    fid = (row.get("file_id") or "").strip()
+    if not fid:
+        await message.answer("«⚠️ Медиа не сохранилось. Оно придёт в архив со следующими сообщениями.»")
+        return
+    try:
+        if kind == "photo":
+            await message.answer_photo(fid)
+        elif kind == "voice":
+            await message.answer_voice(fid)
+        elif kind == "round":
+            await message.answer_video_note(fid)
+        elif kind == "video":
+            await message.answer_video(fid)
+        elif kind == "audio":
+            await message.answer_audio(fid)
+        else:
+            await message.answer_document(fid)
+    except Exception as exc:
+        print(f"[media] отправка не удалась: {type(exc).__name__}", flush=True)
+        await message.answer("«⚠️ Не смог открыть файл, попробуй позже.»")
+
+
 @dp.message(CommandStart(deep_link=True))
 async def cmd_start_action(message: Message) -> None:
     if message.from_user is None:
@@ -598,6 +628,9 @@ async def cmd_start_action(message: Message) -> None:
                 mods.append(mid)
             save_modules(uid, mods)
             note = f"«🧩 Модуль {MODULES[mid][0]} установлен»"
+    elif arg.startswith("media_"):
+        await send_media_by_id(message, arg[6:])
+        return
     elif arg == "mirror":
         note = "«🪞 Пришли токен бота из @BotFather в этот чат»"
     await send_menu(message, note)
@@ -1023,6 +1056,16 @@ def media_kind(message: Message) -> str:
     return ""
 
 
+def file_of(message: Message) -> str:
+    if message.photo:
+        return message.photo[-1].file_id
+    for name in ("video", "voice", "video_note", "audio", "document"):
+        item = getattr(message, name, None)
+        if item is not None:
+            return item.file_id
+    return ""
+
+
 def placeholder(message: Message) -> str:
     if message.photo:
         return "[фото]"
@@ -1132,6 +1175,7 @@ async def on_business_message(message: Message) -> None:
             (owner if from_me else peer_username),
             message.message_id,
             media_kind(message),
+            file_of(message),
         )
     except Exception:
         pass
