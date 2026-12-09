@@ -201,6 +201,9 @@ def menu_text(connected: bool, user_id: int = 0, business_off: bool = False) -> 
         "«Входящие, удалённые и отредактированные сообщения сохраняются автоматически.»"
         + ("\n\n«⚙️ Business Mode у бота выключен: @BotFather → /mybots → бот → Bot Settings → Business Mode.»"
            if business_off else "")
+        + ("" if connected or business_off else
+           "\n\n«⚪ Статус не пришёл? Удали бота из Автоматизации чатов и добавь заново:"
+           " Telegram присылает подключение только в момент, когда оно создаётся.»")
     )
 
 
