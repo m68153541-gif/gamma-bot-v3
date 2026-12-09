@@ -155,7 +155,7 @@ last_request = {}
 
 # ---------------- клавиатуры ----------------
 
-def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
+def menu_keyboard(link: str | None = None, business_off: bool = False) -> InlineKeyboardMarkup:
     url = link or MINIAPP_URL
     panel = (
         InlineKeyboardButton(text="🐸 Панелька", web_app=WebAppInfo(url=url))
@@ -170,6 +170,8 @@ def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
                 InlineKeyboardButton(text="🆘 Помощь", url=SUPPORT_URL),
             ],
         ]
+        + ([[InlineKeyboardButton(text="⚙️ Включить Business Mode", url="https://t.me/BotFather")]]
+           if business_off else [])
     )
 
 
@@ -179,7 +181,7 @@ def back_keyboard() -> InlineKeyboardMarkup:
     )
 
 
-def menu_text(connected: bool, user_id: int = 0) -> str:
+def menu_text(connected: bool, user_id: int = 0, business_off: bool = False) -> str:
     try:
         total = len(store.connections()) if int(user_id) == ADMIN_ID else len(store.panel_cids(user_id))
     except Exception:
@@ -197,6 +199,8 @@ def menu_text(connected: bool, user_id: int = 0) -> str:
         f"«{mark} Бизнес-бот · {status}»"
         "</blockquote>\n"
         "«Входящие, удалённые и отредактированные сообщения сохраняются автоматически.»"
+        + ("\n\n«⚙️ Business Mode у бота выключен: @BotFather → /mybots → бот → Bot Settings → Business Mode.»"
+           if business_off else "")
     )
 
 
@@ -408,8 +412,14 @@ async def send_menu(message: Message, note: str = "") -> None:
         return on, safe_link(on, ids, uid)
 
     connected, link = await asyncio.to_thread(build_parts)
-    caption = (note + "\n\n" if note else "") + menu_text(connected, uid)
-    keyboard = menu_keyboard(link)
+    business_off = False
+    try:
+        me = await asyncio.wait_for(message.bot.get_me(), timeout=3)
+        business_off = getattr(me, "can_connect_to_business", None) is False
+    except Exception:
+        business_off = False
+    caption = (note + "\n\n" if note else "") + menu_text(connected, uid, business_off)
+    keyboard = menu_keyboard(link, business_off)
     try:
         await message.answer_photo(
             photo=MENU_IMAGE,
