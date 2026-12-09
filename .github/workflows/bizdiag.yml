@@ -32,6 +32,15 @@ jobs:
               print("can_join_groups:", getattr(me, "can_join_groups", None), flush=True)
               updates = await bot.get_updates(limit=1, timeout=1, allowed_updates=["business_connection"])
               print("getUpdates(ok):", len(updates), flush=True)
+              import store as st
+              st.init()
+              for cid in st.connections():
+                  try:
+                      c = await bot.get_business_connection(business_connection_id=cid)
+                      print("TG", cid, "enabled=", c.is_enabled, "can_reply=", c.can_reply,
+                            "user=", c.user.id, flush=True)
+                  except Exception as e:
+                      print("TG", cid, "error:", str(e)[:160], flush=True)
               await bot.session.close()
 
           asyncio.run(main())
