@@ -1209,41 +1209,217 @@ PROMPT_TEXTS = {
 }
 
 
+PROMPT_CODES = {key: ("AGM-" + key.upper() + "-27429875") for key in PROMPT_TEXTS}
+CODE_TO_KEY = {code.upper(): key for key, code in PROMPT_CODES.items()}
+PROMT_NEEDS = {
+    "archive": "pair",
+    "summary": "pair",
+    "balance": "pair",
+    "words": "pair",
+    "mood": "pair",
+    "export": "pair",
+    "dossier": "one",
+    "search": "text",
+}
+PROMT_WAIT: dict = {}
+
+
+def find_pair(uid: int, first: str, second: str):
+    want = {first.strip().lstrip("@").lower(), second.strip().lstrip("@").lower()}
+    for cid in store.panel_cids(uid) or []:
+        try:
+            peers = store.peers(cid) or {}
+        except Exception:
+            continue
+        for chat_id, info in peers.items():
+            if (info.get("username") or "").lower() in want:
+                other = want - {(info.get("username") or "").lower()}
+                if other:
+                    mate = other.pop()
+                    if any((i.get("username") or "").lower() == mate for i in peers.values()):
+                        return cid, chat_id
+    return None
+
+
+def chat_lines(cid: str, chat_id: int, limit: int = 100) -> list:
+    try:
+        rows = store.peer_messages(cid, chat_id, limit)
+    except Exception:
+        return []
+    out = []
+    for row in rows:
+        text = (row.get("text") or "").strip()
+        if not text:
+            continue
+        who = row.get("author_username") or ("владелец" if row.get("role") in {"me", "assistant"} else "собеседник")
+        out.append(f"@{who}: {text}")
+    return out[-limit:]
+
+
+def chunks(lines: list, size: int = 3800):
+    buf = ""
+    for line in lines:
+        if len(buf) + len(line) + 1 > size:
+            yield buf
+            buf = ""
+        buf += line + "\n"
+    if buf:
+        yield buf
+
+
+async def run_prompt(message: Message, key: str, args: list) -> None:
+    uid = message.from_user.id
+    if key in {"stats", "top", "tech"}:
+        try:
+            stats = store.db_stats()
+        except Exception:
+            stats = {}
+        if key == "stats":
+            await message.answer("📊 <b>База</b>\n" + "\n".join(f"{k}: {v}" for k, v in stats.items()))
+        elif key == "tech":
+            await message.answer(f"🧩 Версия {BOT_VERSION}. Модели: {', '.join(MODELS)}")
+        else:
+            lines = ["🏆 <b>Топ диалогов</b>"]
+            for cid in store.panel_cids(uid) or []:
+                for chat_id, info in (store.peers(cid) or {}).items():
+                    n = len(store.peer_messages(cid, chat_id, 500))
+                    lines.append(f"• @{info.get('username') or info.get('name') or chat_id} — {n}")
+            await message.answer("\n".join(lines[:25]))
+        return
+    if key == "search":
+        query = (args[0] if args else "").strip()
+        if not query:
+            await message.answer("«⚠️ Пустой запрос.»")
+            return
+        hits = []
+        for cid in store.panel_cids(uid) or []:
+            for chat_id, info in (store.peers(cid) or {}).items():
+                for line in chat_lines(cid, chat_id, 200):
+                    if query.lower() in line.lower():
+                        hits.append(f"@{info.get('username') or chat_id}: {line[:200]}")
+                        break
+        await message.answer("🔎 <b>Поиск</b>\n" + ("\n".join(hits[:20]) or "ничего не найдено"))
+        return
+    if key == "dossier":
+        found = find_peer(uid, args[0]) if args else None
+        if not found:
+            await message.answer("«⚠️ Этот человек не найден в архиве.»")
+            return
+        cid, chat_id, info = found
+        data = transcript(cid, chat_id)
+        if not data:
+            await message.answer("«⚠️ Сообщений нет.»")
+            return
+        text = await asyncio.to_thread(db_ask, PERSON_RULES, data)
+        await message.answer(f"👤 <b>@{info.get('username') or chat_id}</b>\n\n{text}")
+        return
+    if key in {"archive", "summary", "balance", "words", "mood", "export"}:
+        pair = find_pair(uid, args[0], args[1]) if len(args) >= 2 else None
+        if not pair:
+            await message.answer("«⚠️ Не нашёл диалог этих двух людей в базе.»")
+            return
+        cid, chat_id = pair
+        lines = chat_lines(cid, chat_id, 100)
+        if not lines:
+            await message.answer("«⚠️ В этом диалоге нет сообщений.»")
+            return
+        if key == "archive":
+            head = f"🗂 <b>@{args[0].lstrip('@')} ↔ @{args[1].lstrip('@')}</b> — последние {len(lines)} сообщений:"
+            await message.answer(head)
+            for part in chunks(lines):
+                await message.answer(part)
+            return
+        if key == "balance":
+            owners = {}
+            for line in lines:
+                who = line.split(":", 1)[0]
+                owners[who] = owners.get(who, 0) + 1
+            total = sum(owners.values()) or 1
+            body = "\n".join(f"• {who}: {n} ({round(n * 100 / total)}%)" for who, n in sorted(owners.items(), key=lambda x: -x[1]))
+            await message.answer("⚖️ <b>Кто больше пишет</b>\n" + body)
+            return
+        if key == "words":
+            import collections
+            counter = collections.Counter()
+            for line in lines:
+                for word in re.findall(r"[A-Za-zА-Яа-яЁё]{4,}", line):
+                    counter[word.lower()] += 1
+            body = ", ".join(f"{w} ({n})" for w, n in counter.most_common(25))
+            await message.answer("🔤 <b>Частые слова</b>\n" + (body or "мало данных"))
+            return
+        instruction = ME_RULES if key == "mood" else CHAT_RULES
+        text = await asyncio.to_thread(db_ask, instruction, "\n".join(lines))
+        await message.answer(f"🧠 <b>{PROMPTS[key][0]}</b>\n\n{text}")
+        return
+    await message.answer("«⚠️ Этот промт ещё не подключён.»")
+
+
 @dp.message(Command("promt"))
 async def cmd_promt(message: Message) -> None:
     if message.from_user is None:
         return
     uid = message.from_user.id
     parts = (message.text or "").split(maxsplit=1)
-    key = parts[1].strip().lower() if len(parts) > 1 else ""
-    if not key:
+    raw = parts[1].strip() if len(parts) > 1 else ""
+    if not raw:
+        PROMT_WAIT[uid] = {"step": "code"}
         await message.answer(
-            "🧪 «/promt <код>» — получить купленный промт.\n"
-            "Коды: " + ", ".join(PROMPT_TEXTS) + "\n"
-            "Купить: «/promts» или в Панельке → вкладка «Промты».",
-            reply_markup=back_keyboard(),
+            "🧪 Пришли код промта одним сообщением.\n"
+            "Выйти — «/reset».",
         )
         return
-    if key not in PROMPT_TEXTS:
-        await message.answer("«⚠️ Такого промта нет. Список — «/promts».»")
+    await promt_accept(message, uid, raw)
+
+
+async def promt_accept(message: Message, uid: int, raw: str) -> None:
+    key = CODE_TO_KEY.get(raw.strip().upper()) or (raw.strip().lower() if raw.strip().lower() in PROMPT_TEXTS else None)
+    if not key:
+        await message.answer("«⚠️ Промт неверный. Попробуй ещё раз или /reset.»")
         return
     active = store.prompt_active(uid, key)
     if not active and uid != ADMIN_ID:
-        await message.answer(
-            "«💳 Промт не куплен. Открой «/promts» или Панельку → «Промты».»"
-        )
+        PROMT_WAIT.pop(uid, None)
+        await message.answer("«💳 Промт не куплен. Купи: «/promts».»")
         return
-    if active:
-        store.mark_prompt_issued(uid, key)
-        tail = f"\nДействует до: {str(active['expires_at'])[:10]}"
+    need = PROMT_NEEDS.get(key)
+    if not need:
+        PROMT_WAIT.pop(uid, None)
+        await run_prompt(message, key, [])
+        return
+    PROMT_WAIT[uid] = {"step": need, "key": key}
+    if need == "pair":
+        await message.answer("Промт принят. Пришли два юзернейма через пробел: @ник1 @ник2")
+    elif need == "one":
+        await message.answer("Промт принят. Пришли один юзернейм: @ник")
     else:
-        tail = "\n👑 Админу без срока"
-    await message.answer(
-        f"🧪 <b>{PROMPTS[key][0]}</b>\n\n<code>{PROMPT_TEXTS[key]}</code>{tail}\n\n"
-        "Вставь этот текст первым сообщением после «/reset».",
-        parse_mode="HTML",
-        reply_markup=back_keyboard(),
-    )
+        await message.answer("Промт принят. Пришли слово или фразу для поиска.")
+
+
+async def promt_step(message: Message, text: str, state: dict) -> None:
+    uid = message.from_user.id
+    step = state.get("step")
+    if step == "code":
+        await promt_accept(message, uid, text)
+        return
+    key = state.get("key")
+    if step == "pair":
+        names = re.findall(r"@?([A-Za-z0-9_]{3,64})", text)
+        if len(names) < 2:
+            await message.answer("Нужно два юзернейма: @ник1 @ник2")
+            return
+        PROMT_WAIT.pop(uid, None)
+        await run_prompt(message, key, names[:2])
+        return
+    if step == "one":
+        match = re.search(r"@?([A-Za-z0-9_]{3,64})", text)
+        if not match:
+            await message.answer("Не понял юзернейм. Напиши так: @username")
+            return
+        PROMT_WAIT.pop(uid, None)
+        await run_prompt(message, key, [match.group(1)])
+        return
+    PROMT_WAIT.pop(uid, None)
+    await run_prompt(message, key, [text.strip()])
 
 
 @dp.message(Command("personal"))
@@ -1694,6 +1870,10 @@ async def on_text(message: Message) -> None:
     if text.startswith("/"):
         return
     if await needs_connection(message):
+        return
+    promt_state = PROMT_WAIT.get(message.from_user.id)
+    if promt_state:
+        await promt_step(message, text, promt_state)
         return
     if REPLEY_WAIT.pop(message.from_user.id, False):
         match = re.search(r"@?([A-Za-z0-9_]{3,64})", text)
