@@ -908,14 +908,115 @@ async def cmd_chat(message: Message) -> None:
     await message.answer(f"💬 <b>{who}</b>\n\n{text}", parse_mode="HTML", reply_markup=back_keyboard())
 
 
+RELATION_RULES = (
+    "Ты разбираешь переписки аккаунта Telegram. По фрагментам чатов определи, кем приходится каждый собеседник: "
+    "«друзья», «товарищи», «коллеги», «родственник», «возможная будущая пара», «напряжённые отношения», "
+    "«враги», «опасный человек». Формат ответа — по одной строке на человека:\n"
+    "• @username — метка — оценка N/10 (насколько близко и доверительно) — одна фраза обоснования.\n"
+    "Опирайся только на реплики из фрагментов, догадки помечай словом «похоже», фактов не выдумывай. "
+    "Пиши по-русски, живо и коротко."
+)
+
+REPLEY_WAIT: dict = {}
+
+
+def cids_for_username(username: str) -> list:
+    target = (username or "").strip().lstrip("@").lower()
+    if not target:
+        return []
+    out = []
+    try:
+        rows = store.connections()
+    except Exception:
+        return []
+    for cid, info in rows.items():
+        if (info.get("username") or "").lower() == target:
+            out.append((cid, info))
+    return out
+
+
+def digest_line(row: dict, owner: str, peer: str) -> str:
+    name = (row.get("author_username") or "").strip()
+    if not name:
+        name = owner if row.get("role") in {"me", "assistant"} else peer
+    text = (row.get("text") or "").replace("\n", " ").strip()
+    if not text:
+        return ""
+    return f"@{name}: {text[:300]}" if name else f"собеседник: {text[:300]}"
+
+
+def relation_blocks(cid: str, owner: str, max_peers: int = 8) -> list:
+    try:
+        peers = store.peers(cid) or {}
+    except Exception:
+        return []
+    ranked = []
+    for chat_id, info in peers.items():
+        try:
+            rows = store.peer_messages(cid, chat_id, 200)
+        except Exception:
+            continue
+        ranked.append((len(rows), chat_id, info, rows))
+    ranked.sort(key=lambda item: item[0], reverse=True)
+    blocks = []
+    for total, chat_id, info, rows in ranked[:max_peers]:
+        peer = info.get("username") or info.get("name") or str(chat_id)
+        lines = [digest_line(r, owner, peer) for r in rows[-30:]]
+        lines = [line for line in lines if line]
+        if len(lines) < 3:
+            continue
+        blocks.append(f"=== @{peer} ({total} сообщ.) ===\n" + "\n".join(lines))
+    return blocks
+
+
+async def reply_report(message: Message, username: str) -> None:
+    uid = message.from_user.id
+    found = [item for item in cids_for_username(username) if item[0] in (store.panel_cids(uid) or [])]
+    if found and uid != ADMIN_ID:
+        pass
+    if not found:
+        await message.answer(
+            f"«⚠️ Аккаунта @{username.lstrip('@')} нет среди подключённых — его переписки я не видел.»\n"
+            "Проверь написание или подключи через «/adm».",
+            reply_markup=back_keyboard(),
+        )
+        return
+    blocks = []
+    for cid, info in found:
+        owner = (info.get("username") or "").lstrip("@")
+        blocks += relation_blocks(cid, owner)
+    if not blocks:
+        await message.answer(f"«У @{username.lstrip('@')} пока нет переписок с достаточным числом сообщений.»")
+        return
+    payload = "\n\n".join(blocks)[:12000]
+    wait = await message.reply("🧠 «Разбираю диалоги, кто кому приходится…»")
+    try:
+        text = await asyncio.to_thread(db_ask, RELATION_RULES, payload)
+    except Exception as exc:
+        print(f"[repley] модель: {type(exc).__name__}", flush=True)
+        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
+        return
+    try:
+        await wait.delete()
+    except Exception:
+        pass
+    await message.answer(f"🕵️ <b>Кто кому приходится</b>\n\n{text}", parse_mode="HTML", reply_markup=back_keyboard())
+
+
 @dp.message(Command("repley"))
 async def cmd_repley(message: Message) -> None:
     if await needs_connection(message):
         return
-    await message.answer(
-        "Разбор диалогов доступен в Панельке: вкладка «Архив» — выбирай собеседника.",
-        reply_markup=back_keyboard(),
-    )
+    parts = (message.text or "").split(maxsplit=1)
+    query = parts[1].strip() if len(parts) > 1 else ""
+    if not query:
+        REPLEY_WAIT[message.from_user.id] = True
+        await message.answer(
+            "Напиши юзернейм аккаунта (например @username) — покажу все его диалоги "
+            "и предположу, кто кем ему приходится.",
+        )
+        return
+    await reply_report(message, query)
 
 
 @dp.message(Command("promts"))
@@ -984,16 +1085,96 @@ async def cmd_afk(message: Message) -> None:
     )
 
 
+def resolve_target(user_id: int, username: str):
+    target = (username or "").strip().lstrip("@").lower()
+    if not target:
+        return None
+    for cid in store.panel_cids(user_id) or []:
+        try:
+            peers = store.peers(cid) or {}
+        except Exception:
+            continue
+        for chat_id, info in peers.items():
+            if (info.get("username") or "").lower() == target:
+                return cid, chat_id
+    return None
+
+
 @dp.message(Command("spam"))
 async def cmd_spam(message: Message) -> None:
+    if message.from_user is None:
+        return
+    parts = (message.text or "").split(None, 3)
+    username = ""
+    rest = parts[1:]
+    if rest and rest[0].startswith("@"):
+        username = rest[0]
+        rest = rest[1:]
+    if not rest or not rest[0].isdigit() or len(rest) < 2:
+        await message.answer(
+            "Напиши так:\n«/spam 5 текст» — в бизнес-чате собеседнику.\n"
+            "«/spam @user 5 текст» — в личке с ботом, от имени подключённого аккаунта."
+        )
+        return
+    count = max(2, min(10, int(rest[0])))
+    body = " ".join(rest[1:]).strip()
+    if not body:
+        return
+    if username:
+        found = resolve_target(message.from_user.id, username)
+        if not found:
+            await message.answer(
+                f"«⚠️ Чата с @{username.lstrip('@')} нет в архиве — напиши ему первым.»"
+            )
+            return
+        cid, chat_id = found
+        for _ in range(count):
+            try:
+                await message.bot.send_message(
+                    chat_id=chat_id, text=body, business_connection_id=cid
+                )
+            except Exception as exc:
+                print(f"[spam] отправка: {type(exc).__name__}", flush=True)
+                break
+            await asyncio.sleep(0.6)
+        await message.answer(f"«📨 Отправлено {count} раз от твоего имени.»")
+        return
+    for _ in range(count):
+        await message.answer(body)
+        await asyncio.sleep(0.4)
+
+
+@dp.business_message(Command("spam"))
+async def biz_spam(message: Message) -> None:
+    cid = message.business_connection_id
     parts = (message.text or "").split(None, 2)
-    if len(parts) < 3 or not parts[1].isdigit():
-        await message.answer("Напиши так: /spam 5 ваш текст (от 2 до 10 повторов)")
+    if not cid or len(parts) < 3 or not parts[1].isdigit():
+        if cid:
+            await message.bot.send_message(
+                message.chat.id,
+                "Напиши так: /spam 5 ваш текст (от 2 до 10 повторов)",
+                business_connection_id=cid,
+            )
         return
     count = max(2, min(10, int(parts[1])))
+    body = parts[2].strip()
+    if not body:
+        return
+    try:
+        await message.bot.delete_business_messages(
+            business_connection_id=cid, message_ids=[message.message_id]
+        )
+    except Exception:
+        pass
     for _ in range(count):
-        await message.answer(parts[2])
-        await asyncio.sleep(0.4)
+        try:
+            await message.bot.send_message(
+                chat_id=message.chat.id, text=body, business_connection_id=cid
+            )
+        except Exception as exc:
+            print(f"[spam] бизнес: {type(exc).__name__}", flush=True)
+            break
+        await asyncio.sleep(0.6)
 
 
 @dp.message(Command("mute"))
@@ -1513,6 +1694,13 @@ async def on_text(message: Message) -> None:
     if text.startswith("/"):
         return
     if await needs_connection(message):
+        return
+    if REPLEY_WAIT.pop(message.from_user.id, False):
+        match = re.search(r"@?([A-Za-z0-9_]{3,64})", text)
+        if not match:
+            await message.answer("Не понял юзернейм. Напиши так: @username")
+            return
+        await reply_report(message, match.group(1))
         return
     if len(text) > 6000:
         await message.answer("Слишком длинное сообщение, сократи до 6000 символов.")
