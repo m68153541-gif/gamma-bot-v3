@@ -125,9 +125,11 @@ def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
     )
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [panel],
-            [InlineKeyboardButton(text="🆘 Поддержка", url=SUPPORT_URL)],
-            [InlineKeyboardButton(text="⚡ Команды", callback_data="menu_commands")],
+            [panel, InlineKeyboardButton(text="⚡ Команды", callback_data="menu_commands")],
+            [
+                InlineKeyboardButton(text="📡 Статус", callback_data="conn_status"),
+                InlineKeyboardButton(text="🆘 Помощь", url=SUPPORT_URL),
+            ],
         ]
     )
 
@@ -141,15 +143,20 @@ def back_keyboard() -> InlineKeyboardMarkup:
 def menu_text(connected: bool) -> str:
     status = "«✅ Подключено»" if connected else "«⚪ Не подключён»"
     return (
-        "«👑 A-Gamma 2»\n"
-        "«нейросеть в Telegram»\n\n"
+        "«👑 Главное меню»\n\n"
+        "«A-Gamma 2»\n"
+        "«нейросеть в Telegram»\n"
+        f"«t.me/{BOT_USERNAME}»\n\n"
         "<blockquote>"
-        "«⚡ Подключений: 16 тыс+»\n"
+        "«Профиль:»\n"
+        "«⚡ Первое появление: 1 октября»\n"
+        "«📈 Подключений: 16 тыс+»\n"
         f"«🤖 Бизнес-бот: {status.strip('«»')}»"
         "</blockquote>\n"
-        "«🐸 Панелька» — всё в одном месте\n"
+        "«🐸 Панелька» — архив, медиа, модули\n"
         "«⚡ Команды» — список команд\n"
-        "«🆘 Поддержка» — @liarokii"
+        "«📡 Статус» — проверить подключение\n"
+        "«🆘 Помощь» — @liarokii"
     )
 
 
@@ -217,6 +224,43 @@ def connected_for(user_id: int) -> bool:
         return False
 
 
+async def refresh_one(bot, cid: str) -> dict | None:
+    """Спросить у Telegram статус одного подключения."""
+    try:
+        conn = await asyncio.wait_for(
+            bot.get_business_connection(business_connection_id=cid), timeout=5
+        )
+    except Exception:
+        return None
+    fresh = {
+        "user_id": conn.user.id,
+        "username": conn.user.username or "",
+        "name": conn.user.full_name,
+        "enabled": conn.is_enabled,
+        "can_reply": conn.can_reply,
+        "rights": conn.rights.model_dump() if conn.rights else {},
+    }
+    try:
+        store.save_connection(cid, fresh)
+    except Exception:
+        pass
+    return fresh
+
+
+async def refresh_connections(bot, user_id: int) -> bool:
+    """Спросить у Telegram актуальный статус подключений и записать в базу."""
+    try:
+        rows = store.connections()
+    except Exception:
+        return False
+    for cid, info in list(rows.items()):
+        owner = int(info.get("user_id") or 0)
+        if owner != int(user_id) and int(user_id) != ADMIN_ID:
+            continue
+        await refresh_one(bot, cid)
+    return connected_for(user_id)
+
+
 async def needs_connection(message: Message) -> bool:
     if message.from_user is None:
         return False
@@ -239,6 +283,7 @@ async def needs_connection(message: Message) -> bool:
 
 async def send_menu(message: Message, note: str = "") -> None:
     uid = message.from_user.id
+    await refresh_connections(message.bot, uid)
     cids = store.panel_cids(uid)
     connected = store.panel_connected(cids)
     text = (note + "\n\n" if note else "") + menu_text(connected)
@@ -541,6 +586,7 @@ async def cmd_tech(message: Message) -> None:
 
 async def show_status(message: Message) -> None:
     uid = message.from_user.id
+    await refresh_connections(message.bot, uid)
     cids = store.panel_cids(uid)
     rows = store.connections()
     lines = ["📡 <b>Статус подключения</b>", ""]
@@ -564,6 +610,7 @@ async def cb_menu_main(callback: CallbackQuery) -> None:
     if callback.message is None or callback.from_user is None:
         return
     uid = callback.from_user.id
+    await refresh_connections(callback.bot, uid)
     cids = store.panel_cids(uid)
     connected = store.panel_connected(cids)
     await callback.message.answer(
@@ -734,11 +781,28 @@ async def on_business_message(message: Message) -> None:
     owner = ""
     owner_id = None
     try:
-        info = store.connections().get(cid) or {}
-        owner = info.get("username") or ""
-        owner_id = info.get("user_id")
+        info = (store.connections().get(cid) or {})
     except Exception:
-        pass
+        info = {}
+    if not info or not info.get("enabled"):
+        fresh = await refresh_one(message.bot, cid)
+        if fresh:
+            info = fresh
+        elif not info:
+            info = {
+                "user_id": sender.id if sender else None,
+                "username": (sender.username if sender else "") or "",
+                "name": (sender.full_name if sender else "") or "подключённый аккаунт",
+                "enabled": True,
+                "can_reply": True,
+                "rights": {},
+            }
+            try:
+                store.save_connection(cid, info)
+            except Exception:
+                pass
+    owner = info.get("username") or ""
+    owner_id = info.get("user_id")
     from_me = sender is not None and owner_id is not None and int(sender.id) == int(owner_id)
     peer_username = "" if from_me else (sender.username if sender else "")
     peer_name = "" if from_me else (sender.full_name if sender else "")

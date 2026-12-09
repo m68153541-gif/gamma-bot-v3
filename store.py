@@ -411,6 +411,7 @@ def panel_link(connected: bool, cids, user_id: int) -> str:
     st = settings_map(user_id)
     payload = {
         "c": 1 if connected else 0,
+        "id": int(user_id),
         "s": panel_counters(cids),
         "d": panel_archive(cids, 40, 200),
         "st": {
