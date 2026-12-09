@@ -589,6 +589,13 @@ class EventLog(BaseMiddleware):
         try:
             kind = getattr(event, "event_type", type(event).__name__)
             cid = getattr(event, "business_connection_id", "") or ""
+            if not cid:
+                for attr in ("business_message", "edited_business_message", "business_connection"):
+                    inner = getattr(event, attr, None)
+                    if inner is not None:
+                        cid = (getattr(inner, "business_connection_id", "")
+                               or getattr(inner, "id", "")) or ""
+                        break
             if kind == "business_connection":
                 inner = getattr(event, "business_connection", None)
                 cid = (getattr(inner, "id", "") if inner is not None
