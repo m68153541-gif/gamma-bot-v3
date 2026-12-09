@@ -220,6 +220,8 @@ def commands_text(connected: bool) -> str:
         "«/aboutme» — что знаю о тебе\n"
         "«/repley» — диалоги и кто кем приходится\n"
         "«/promts» — промты за звёзды\n"
+        "«/person @user» — досье на человека из архива\n"
+        "«/chat @user» — пересказ переписки\n"
         "«/promt код» — получить купленный промт\n"
         "«/personal» — личный бот\n"
         "«/adm» — инструкция подключения\n"
@@ -745,11 +747,165 @@ async def cmd_status(message: Message) -> None:
 
 @dp.message(Command("aboutme"))
 async def cmd_aboutme(message: Message) -> None:
-    await message.answer(
-        "Я помню твои сообщения в этом чате и веду архив бизнес-переписок, "
-        "когда аккаунт подключён. Спроси «обо мне» — и я соберу короткий портрет.",
-        reply_markup=back_keyboard(),
-    )
+    uid = message.from_user.id
+    data = await asyncio.to_thread(own_corpus, uid)
+    if not data:
+        await message.answer(
+            "«Я пока ничего о тебе не знаю: напиши что-нибудь или подключи бизнес-чат.»",
+            reply_markup=back_keyboard(),
+        )
+        return
+    await message.bot.send_chat_action(message.chat.id, "typing")
+    try:
+        text = await asyncio.to_thread(db_ask, ME_RULES, data)
+    except Exception as exc:
+        print(f"[aboutme] модель: {type(exc).__name__}", flush=True)
+        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
+        return
+    await message.answer(f"👤 <b>О тебе</b>\n\n{text}", parse_mode="HTML", reply_markup=back_keyboard())
+
+
+def find_peer(user_id: int, query: str):
+    q = (query or "").strip().lstrip("@").lower()
+    if not q:
+        return None
+    for cid in store.panel_cids(user_id) or []:
+        try:
+            peers = store.peers(cid) or {}
+        except Exception:
+            continue
+        for chat_id, info in peers.items():
+            uname = (info.get("username") or "").lower()
+            name = (info.get("name") or "").lower()
+            if uname and (uname == q or q in uname):
+                return cid, chat_id, info
+            if name and q in name:
+                return cid, chat_id, info
+    return None
+
+
+def transcript(connection_id: str, chat_id: int, limit: int = 120) -> str:
+    try:
+        rows = store.peer_messages(connection_id, chat_id, limit)
+    except Exception:
+        return ""
+    lines = []
+    for row in rows:
+        text = (row.get("text") or "").strip()
+        if not text:
+            continue
+        who = row.get("author_username") or ("собеседник" if row.get("role") == "user" else "владелец")
+        lines.append(f"{who}: {text[:400]}")
+    return "\n".join(lines[-150:])
+
+
+def own_corpus(user_id: int, limit: int = 200) -> str:
+    try:
+        rows = store._rows(
+            "SELECT role, text, ts FROM messages WHERE user_id = %s OR author_id = %s"
+            " ORDER BY id DESC LIMIT %s",
+            (int(user_id), int(user_id), int(limit)),
+        )
+    except Exception:
+        return ""
+    seen, lines = set(), []
+    for row in reversed(rows):
+        text = (row.get("text") or "").strip()
+        if not text or text in seen:
+            continue
+        seen.add(text)
+        lines.append(f"- {text[:300]}")
+    return "\n".join(lines[-120:])
+
+
+def db_ask(instruction: str, data: str) -> str:
+    parts = [types.Part(text="Данные из архива:\n" + data[:12000])]
+    return ask_model(parts, [], instruction)
+
+
+PERSON_RULES = (
+    "Ты собираешь досье по переписке строго из предоставленных сообщений. "
+    "Ничего не выдумывай: если данных нет, так и напиши. "
+    "Догадки помечай словами «похоже», «судя по». "
+    "Структура: кто это, о чём общаетесь, характер и манера речи, интересы и темы, "
+    "как с ним общаться, что важно не забыть. До 12 строк."
+)
+
+CHAT_RULES = (
+    "Ты пересказываешь переписку строго по предоставленным сообщениям. "
+    "Ничего не добавляй от себя. Структура: о чём говорили, к чему пришли, "
+    "что осталось нерешённым, кто кому что должен. До 12 строк."
+)
+
+ME_RULES = (
+    "Ты описываешь владельца аккаунта строго по его сообщениям из архива. "
+    "Без выдумок; догадки помечай словами «похоже». Структура: чем занимается, "
+    "о чём говорит чаще всего, стиль речи, привычки, интересы. До 12 строк."
+)
+
+
+@dp.message(Command("person"))
+async def cmd_person(message: Message) -> None:
+    if await needs_connection(message):
+        return
+    parts = (message.text or "").split(maxsplit=1)
+    query = parts[1].strip() if len(parts) > 1 else ""
+    if not query:
+        await message.answer(
+            "Напиши так: «/person @username» — соберу досье по переписке.",
+            reply_markup=back_keyboard(),
+        )
+        return
+    found = find_peer(message.from_user.id, query)
+    if not found:
+        await message.answer("«⚠️ Такого собеседника нет в архиве. Проверь юзернейм.»")
+        return
+    cid, chat_id, info = found
+    data = transcript(cid, chat_id)
+    if not data:
+        await message.answer("«⚠️ Сообщений с этим человеком в архиве пока нет.»")
+        return
+    await message.bot.send_chat_action(message.chat.id, "typing")
+    try:
+        text = await asyncio.to_thread(db_ask, PERSON_RULES, data)
+    except Exception as exc:
+        print(f"[person] модель: {type(exc).__name__}", flush=True)
+        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
+        return
+    who = info.get("name") or ("@" + info.get("username") if info.get("username") else "собеседник")
+    await message.answer(f"👤 <b>{who}</b>\n\n{text}", parse_mode="HTML", reply_markup=back_keyboard())
+
+
+@dp.message(Command("chat"))
+async def cmd_chat(message: Message) -> None:
+    if await needs_connection(message):
+        return
+    parts = (message.text or "").split(maxsplit=1)
+    query = parts[1].strip() if len(parts) > 1 else ""
+    if not query:
+        await message.answer(
+            "Напиши так: «/chat @username» — перескажу переписку.",
+            reply_markup=back_keyboard(),
+        )
+        return
+    found = find_peer(message.from_user.id, query)
+    if not found:
+        await message.answer("«⚠️ Такого чата нет в архиве. Проверь юзернейм.»")
+        return
+    cid, chat_id, info = found
+    data = transcript(cid, chat_id)
+    if not data:
+        await message.answer("«⚠️ Сообщений в этом чате пока нет.»")
+        return
+    await message.bot.send_chat_action(message.chat.id, "typing")
+    try:
+        text = await asyncio.to_thread(db_ask, CHAT_RULES, data)
+    except Exception as exc:
+        print(f"[chat] модель: {type(exc).__name__}", flush=True)
+        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
+        return
+    who = info.get("name") or ("@" + info.get("username") if info.get("username") else "собеседник")
+    await message.answer(f"💬 <b>{who}</b>\n\n{text}", parse_mode="HTML", reply_markup=back_keyboard())
 
 
 @dp.message(Command("repley"))
