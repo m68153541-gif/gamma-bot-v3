@@ -1,4 +1,4 @@
-﻿"""bot.py — A-Gamma 2. Ключи только из окружения (Secrets), в коде их нет."""
+"""bot.py — A-Gamma 2. Ключи только из окружения (Secrets), в коде их нет."""
 
 import asyncio
 import io
