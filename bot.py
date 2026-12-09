@@ -928,6 +928,7 @@ RELATION_RULES = (
 )
 
 REPLEY_WAIT: dict = {}
+DIALOG_WAIT: dict = {}
 
 
 def cids_for_username(username: str) -> list:
@@ -1994,6 +1995,61 @@ async def on_text(message: Message) -> None:
     if text.startswith("/"):
         return
     if await needs_connection(message):
+        return
+    uid = message.from_user.id
+    if DIALOG_WAIT.pop(uid, False):
+        names = re.findall(r"@?([A-Za-z0-9_]{3,64})", text)
+        if len(names) < 2:
+            DIALOG_WAIT[uid] = True
+            await message.answer("Нужно два юзернейма: @ник1 @ник2")
+            return
+        pair = find_pair(uid, names[0], names[1])
+        if not pair:
+            await message.answer(f"«В базе нет диалога @{names[0]} и @{names[1]}.»")
+            return
+        cid, chat_id = pair
+        data = transcript(cid, chat_id)
+        if not data:
+            await message.answer("«В базе нет сообщений этого диалога.»")
+            return
+        await message.bot.send_chat_action(message.chat.id, "typing")
+        try:
+            text_out = await asyncio.to_thread(db_ask, CHAT_RULES, data)
+        except Exception:
+            await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
+            return
+        await message.answer(
+            f"💬 <b>Диалог @{names[0].lstrip('@')} ↔ @{names[1].lstrip('@')}</b>\n\n{text_out}",
+            parse_mode="HTML",
+        )
+        return
+    if re.search(r"(?i)обо мне|про меня|мой профиль", text):
+        await cmd_aboutme(message)
+        return
+    if re.search(r"(?i)расскажи.*диалог", text):
+        DIALOG_WAIT[uid] = True
+        await message.answer("Пришли два юзернейма: @ник1 @ник2 — посмотрю их диалог в базе.")
+        return
+    about = re.search(r"(?i)расскажи(?:\s+мне)?\s+(?:о|про)\s+@?([A-Za-z0-9_]{3,64})", text)
+    if about:
+        name = about.group(1)
+        found = find_peer(uid, name)
+        if not found:
+            await message.answer(f"«В базе нет @{name} — я не видел переписки с ним.»")
+            return
+        cid, chat_id, info = found
+        data = transcript(cid, chat_id)
+        if not data:
+            await message.answer(f"«В базе нет сообщений с @{name}.»")
+            return
+        await message.bot.send_chat_action(message.chat.id, "typing")
+        try:
+            text_out = await asyncio.to_thread(db_ask, PERSON_RULES, data)
+        except Exception:
+            await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
+            return
+        who = info.get("name") or ("@" + (info.get("username") or name))
+        await message.answer(f"👤 <b>{who}</b>\n\n{text_out}", parse_mode="HTML")
         return
     promt_state = PROMT_WAIT.get(message.from_user.id)
     if promt_state:
