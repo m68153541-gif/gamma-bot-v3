@@ -17,10 +17,9 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python - <<'PY'
-          import asyncio, os
+          import asyncio, os, traceback
           from aiogram import Bot
           import store
 
@@ -29,55 +28,18 @@ jobs:
               me = await bot.get_me()
               print("user:", me.username, me.id, flush=True)
               print("can_connect_to_business:", getattr(me, "can_connect_to_business", "нет поля"), flush=True)
-              print("can_join_groups:", getattr(me, "can_join_groups", None), flush=True)
-              updates = await bot.get_updates(limit=1, timeout=1, allowed_updates=["business_connection"])
-              print("getUpdates(ok):", len(updates), flush=True)
-              import store as st
-              st.init()
-              for cid in st.connections():
+              store.init()
+              for cid in store.connections():
                   try:
                       c = await bot.get_business_connection(business_connection_id=cid)
                       print("TG", cid, "enabled=", c.is_enabled, "can_reply=", c.can_reply,
                             "user=", c.user.id, flush=True)
                   except Exception as e:
                       print("TG", cid, "error:", str(e)[:160], flush=True)
-              for cid in ["RJOdI63J0UhdIwAA46qrsQKeJFc"]:
-                  try:
-                      c = await bot.get_business_connection(business_connection_id=cid)
-                      info = {
-                          "user_id": c.user.id,
-                          "username": c.user.username or "",
-                          "name": c.user.full_name,
-                          "enabled": c.is_enabled,
-                          "can_reply": c.can_reply,
-                          "rights": {},
-                      }
-                      st.save_connection(cid, info)
-                      print("SAVE OK", cid, st.connections().get(cid), flush=True)
-                  except Exception:
-                      print("SAVE TRACE", cid, flush=True)
-                      traceback.print_exc()
               await bot.session.close()
 
           asyncio.run(main())
-          store.init()
-          try:
-              store._write("DELETE FROM connections WHERE connection_id LIKE 'testcid%'")
-          except Exception:
-              pass
           print("connections:", store.connections(), flush=True)
-          print("events:", store.last_events(40), flush=True)
+          print("events:", store.last_events(25), flush=True)
           print("stats:", store.db_stats(), flush=True)
-          import traceback, aiogram
-          from aiogram.types import BusinessConnection
-          print("aiogram:", aiogram.__version__, flush=True)
-          print("BusinessConnection fields:", sorted(BusinessConnection.model_fields), flush=True)
-          try:
-              store.save_connection("testcid", {"user_id": 1, "username": "x", "name": "X",
-                                                "enabled": True, "can_reply": True, "rights": {}})
-              print("save ok:", list(store.connections()), flush=True)
-              store._write("DELETE FROM connections WHERE connection_id='testcid'")
-          except Exception:
-              print("SAVE FAILED", flush=True)
-              traceback.print_exc()
-PY
+          PY
