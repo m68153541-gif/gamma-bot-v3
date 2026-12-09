@@ -244,5 +244,57 @@ jobs:
               print("payload probe FAILED", flush=True)
               traceback.print_exc()
 
+          print("=== BACK BUTTON ===", flush=True)
+          try:
+              import bot as bm
+              from aiogram.types import User
+
+              class Msg:
+                  photo = None
+
+                  def __init__(self):
+                      self.log = []
+
+                  async def edit_text(self, text, **kw):
+                      self.log.append("edit_text " + text[:40])
+                      return None
+
+                  async def edit_caption(self, caption, **kw):
+                      self.log.append("edit_caption " + caption[:40])
+                      return None
+
+                  async def edit_reply_markup(self, **kw):
+                      self.log.append("markup")
+                      return None
+
+                  async def answer(self, text, **kw):
+                      self.log.append("answer " + text[:40])
+                      return None
+
+              class StubBot2:
+                  async def get_business_connection(self, **kw):
+                      raise RuntimeError("offline")
+
+              class Cb:
+                  def __init__(self):
+                      self.message = Msg()
+                      self.from_user = User(id=8513244807, is_bot=False, first_name="probe")
+                      self.data = "menu_main"
+                      self.bot = StubBot2()
+
+                  async def answer(self, *a, **k):
+                      return None
+
+              cb = Cb()
+
+              async def run_back():
+                  await bm.cb_menu_main(cb)
+
+              asyncio.run(run_back())
+              print("back ok:", cb.message.log, flush=True)
+          except Exception:
+              print("back FAILED", flush=True)
+              traceback.print_exc()
+
           print("=== DONE ===", flush=True)
           PY
