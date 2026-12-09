@@ -1150,6 +1150,12 @@ async def on_business_message(message: Message) -> None:
     if not cid:
         return
     print(f"[business] message cid={cid} chat={message.chat.id} media={media_kind(message)}", flush=True)
+    if known_conn(cid) is None:
+        try:
+            fresh = await refresh_one(message.bot, cid)
+            print(f"[business] новое подключение найдено: {cid} -> {bool(fresh)}", flush=True)
+        except Exception as exc:
+            print(f"[business] подключение не определилось: {type(exc).__name__}", flush=True)
     text = (message.text or message.caption or "").strip() or placeholder(message)
     sender = message.from_user
     owner = ""
