@@ -1734,9 +1734,12 @@ async def on_business_connection(connection) -> None:
         pass
 
     head = (
-        "🔌 <b>Аккаунт подключён</b>\nЧитаю бизнес-чаты, архив и команды открыты.\n\n"
+        "🔌 <b>Аккаунт подключён</b>\n"
+        "Начал сохранять диалоги в архив. Команды слежки и Панелька открыты.\n\n"
         if connection.is_enabled
-        else "⚪ <b>Подключение выключено</b>\nБизнес-чаты больше не читаю.\n\n"
+        else "⚪ <b>Аккаунт отключён</b>\n"
+             "Новые сообщения не сохраняю, архив по этому аккаунту сохранён и заморожен.\n"
+             "Подключишь снова — продолжу с того же места.\n\n"
     )
     try:
         cids = store.panel_cids(connection.user.id)
@@ -1796,6 +1799,9 @@ async def on_business_message(message: Message) -> None:
         chat = message.chat
         peer_username = getattr(chat, "username", "") or ""
         peer_name = getattr(chat, "full_name", "") or ""
+    if info and info.get("enabled") is False:
+        print(f"[business] архив заморожен для {cid}, сообщение не сохранено", flush=True)
+        return
     try:
         await asyncio.to_thread(
             store.save_business_message,

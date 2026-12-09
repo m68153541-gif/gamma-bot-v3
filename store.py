@@ -24,16 +24,40 @@ def _use_db() -> bool:
 def connect():
     global _conn
     if _conn is None or getattr(_conn, "closed", False):
-        _conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, autocommit=True)
+        _conn = psycopg.connect(
+            DATABASE_URL,
+            row_factory=dict_row,
+            autocommit=True,
+            connect_timeout=10,
+            keepalives=1,
+            keepalives_idle=30,
+            keepalives_interval=10,
+            keepalives_count=5,
+            application_name="gamma-bot",
+        )
     return _conn
+
+
+def _reset_conn():
+    global _conn
+    try:
+        if _conn is not None:
+            _conn.close()
+    except Exception:
+        pass
+    _conn = None
 
 
 def _rows(sql, params=()):
     with _lock:
         conn = connect()
-        with conn.cursor() as cur:
-            cur.execute(sql, params)
-            return cur.fetchall() or []
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
+                return cur.fetchall() or []
+        except Exception:
+            _reset_conn()
+            raise
 
 
 def _one(sql, params=()):
@@ -44,8 +68,12 @@ def _one(sql, params=()):
 def _write(sql, params=()):
     with _lock:
         conn = connect()
-        with conn.cursor() as cur:
-            cur.execute(sql, params)
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
+        except Exception:
+            _reset_conn()
+            raise
     return True
 
 
@@ -142,6 +170,9 @@ INDEXES = [
     "CREATE INDEX IF NOT EXISTS idx_messages_user ON messages(user_id, id DESC)",
     "CREATE INDEX IF NOT EXISTS idx_peers_conn ON peers(connection_id)",
     "CREATE INDEX IF NOT EXISTS idx_messages_media ON messages(connection_id, chat_id) WHERE media <> ''",
+    "CREATE INDEX IF NOT EXISTS idx_peers_seen ON peers(connection_id, last_seen DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_messages_ts ON messages(ts DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_messages_author ON messages(author_id)",
 ]
 
 
