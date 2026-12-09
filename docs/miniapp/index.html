@@ -515,13 +515,30 @@ async function copy(text, msg){
   haptic();
 }
 
+function pendGet(k){
+  try { return localStorage.getItem('pend_' + k); } catch(e) { return null; }
+}
+function pendSet(k, v){
+  try { if (v === null) localStorage.removeItem('pend_' + k); else localStorage.setItem('pend_' + k, v); } catch(e) {}
+}
+function serverToggle(k){
+  return (k === 'autoai' ? DATA.st.ai : DATA.st.afk) === '1';
+}
+function shownToggle(k){
+  const p = pendGet(k);
+  const server = serverToggle(k);
+  if (p === null) return server;
+  if ((p === '1') === server) { pendSet(k, null); return server; }
+  return p === '1';
+}
+
 function applyToggles(){
   const c = state.cfg;
   $$('.sw[data-sw="haptic"]').forEach(s => s.classList.toggle('on', !!c.haptic));
   $$('.sw[data-sw="sound"]').forEach(s => s.classList.toggle('on', !!c.sound));
   $$('.sw[data-sw="compact"]').forEach(s => s.classList.toggle('on', !!c.compact));
-  $$('.sw[data-sw="autoai"]').forEach(s => s.classList.toggle('on', DATA.st.ai === '1'));
-  $$('.sw[data-sw="afk"]').forEach(s => s.classList.toggle('on', DATA.st.afk === '1'));
+  $$('.sw[data-sw="autoai"]').forEach(s => s.classList.toggle('on', shownToggle('autoai')));
+  $$('.sw[data-sw="afk"]').forEach(s => s.classList.toggle('on', shownToggle('afk')));
   document.body.classList.toggle('compact', !!c.compact);
   const sel = $('#autoFormat'); if (sel) sel.value = DATA.st.fmt || 'text';
   const pr = $('#autoPrompt'); if (pr) pr.value = DATA.st.pr || '';
@@ -885,8 +902,11 @@ function bind(){
     if (tr) {
       const k = tr.dataset.toggle;
       if (k === 'autoai' || k === 'afk') {
-        const on = DATA.st[k === 'autoai' ? 'ai' : 'afk'] === '1';
+        const on = shownToggle(k);
+        pendSet(k, on ? '0' : '1');
+        applyToggles();
         openBot((k === 'autoai' ? 'ai_' : 'afk_') + (on ? 'off' : 'on'));
+        toast(on ? 'Выключится в боте — подтверди там' : 'Включится в боте — подтверди там');
         haptic();
         return;
       }
