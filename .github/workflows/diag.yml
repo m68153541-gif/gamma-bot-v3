@@ -296,5 +296,36 @@ jobs:
               print("back FAILED", flush=True)
               traceback.print_exc()
 
+          print("=== DB CHECK ===", flush=True)
+          try:
+              import store as st4
+              with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+                  with conn.cursor() as cur:
+                      for table in ("messages", "connections", "users", "peers"):
+                          cur.execute("SELECT column_name FROM information_schema.columns WHERE table_name=%s ORDER BY ordinal_position", (table,))
+                          print(table, ":", [r[0] for r in cur.fetchall()], flush=True)
+                      cur.execute("SELECT COUNT(*), MAX(ts) FROM messages")
+                      print("messages:", cur.fetchone(), flush=True)
+                      cur.execute("SELECT COUNT(*) FROM connections")
+                      print("connections:", cur.fetchone(), flush=True)
+                      cur.execute("SELECT connection_id, user_id, enabled FROM connections")
+                      print("conn rows:", cur.fetchall(), flush=True)
+                      cur.execute("SELECT COUNT(*) FROM messages WHERE ts > now()::text")
+                      print("recent:", cur.fetchone(), flush=True)
+              try:
+                  st4.save_business_message("probe", 1, "probe", "probe", "probe", "peer", "тест", None, "", 1, "photo", "AgAC-test")
+                  print("insert with file_id: ok", flush=True)
+                  with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+                      with conn.cursor() as cur:
+                          cur.execute("DELETE FROM messages WHERE connection_id='probe'")
+                          cur.execute("DELETE FROM peers WHERE connection_id='probe'")
+                          cur.execute("DELETE FROM chats WHERE connection_id='probe'")
+                  print("cleanup ok", flush=True)
+              except Exception as exc:
+                  print("insert FAILED:", type(exc).__name__, str(exc)[:200], flush=True)
+          except Exception:
+              print("db check FAILED", flush=True)
+              traceback.print_exc()
+
           print("=== DONE ===", flush=True)
           PY
