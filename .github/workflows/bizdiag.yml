@@ -37,4 +37,16 @@ jobs:
           store.init()
           print("connections:", store.connections(), flush=True)
           print("events:", store.last_events(10), flush=True)
+          import traceback, aiogram
+          from aiogram.types import BusinessConnection
+          print("aiogram:", aiogram.__version__, flush=True)
+          print("BusinessConnection fields:", sorted(BusinessConnection.model_fields), flush=True)
+          try:
+              store.save_connection("testcid", {"user_id": 1, "username": "x", "name": "X",
+                                                "enabled": True, "can_reply": True, "rights": {}})
+              print("save ok:", list(store.connections()), flush=True)
+              store._write("DELETE FROM connections WHERE connection_id='testcid'")
+          except Exception:
+              print("SAVE FAILED", flush=True)
+              traceback.print_exc()
           PY
