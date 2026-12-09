@@ -97,10 +97,19 @@ PROMPTS = {
 }
 
 OFFLINE_OK = {
-    "/start", "/help", "/vopros", "/reset", "/adm", "/biz", "/users",
-    "/broadcast", "/tech", "/dir", "/andir", "/aboutme", "/repley", "/promts",
-    "/autoai", "/spam", "/mute", "/unmute", "/status",
+    "/start", "/help", "/vopros", "/dir", "/andir", "/reset", "/adm", "/biz", "/status",
 }
+
+ALLOWED_UPDATES = [
+    "message",
+    "callback_query",
+    "pre_checkout_query",
+    "business_connection",
+    "business_message",
+    "edited_business_message",
+    "deleted_business_messages",
+    "my_chat_member",
+]
 
 last_request = {}
 
@@ -130,41 +139,42 @@ def back_keyboard() -> InlineKeyboardMarkup:
 
 
 def menu_text(connected: bool) -> str:
-    status = "✅ Подключено" if connected else "⚪ Не подключён"
+    status = "«✅ Подключено»" if connected else "«⚪ Не подключён»"
     return (
-        "👑 <b>A-Gamma 2</b>\n"
-        "<i>нейросеть в Telegram</i>\n\n"
+        "«👑 A-Gamma 2»\n"
+        "«нейросеть в Telegram»\n\n"
         "<blockquote>"
-        "⚡ Подключений: <b>16 тыс+</b>\n"
-        f"🤖 Бизнес-бот: <b>{status}</b>"
-        "</blockquote>"
+        "«⚡ Подключений: 16 тыс+»\n"
+        f"«🤖 Бизнес-бот: {status.strip('«»')}»"
+        "</blockquote>\n"
+        "«🐸 Панелька» — всё в одном месте\n"
+        "«⚡ Команды» — список команд\n"
+        "«🆘 Поддержка» — @liarokii"
     )
 
 
 def commands_text(connected: bool) -> str:
-    status = "✅ Подключено" if connected else "⚪ Не подключён"
+    status = "«✅ Подключено»" if connected else "«⚪ Не подключён»"
+    tail = (
+        "Все остальные функции — в Мини Аппс, кнопка «🐸 Панелька»."
+        if connected
+        else "Остальные команды откроются после подключения. Инструкция — «/adm»."
+    )
     return (
-        "⚡ <b>Команды A-Gamma 2</b>\n\n"
-        f"Статус подключения: <b>{status}</b>\n\n"
-        "<b>Режимы</b>\n"
-        "«/dir» — злой режим\n"
-        "«/andir» — стандартный режим\n\n"
-        "<b>Основное</b>\n"
+        "⚡ <b>Команды</b>\n\n"
+        f"<blockquote>Бизнес-бот: {status}</blockquote>\n"
+        "<b>Меню</b>\n"
         "«/start» — главное меню\n"
         "«/help» — как пользоваться\n"
-        "«/vopros» — что я умею\n"
-        "«/reset» — очистить контекст\n"
-        "«/aboutme» — что я знаю о тебе\n\n"
-        "<b>Подключение Telegram Business</b>\n"
+        "«/vopros» — что я умею\n\n"
+        "<b>Режимы</b>\n"
+        "«/dir» — злой режим\n"
+        "«/andir» — стандартный режим\n"
+        "«/reset» — очистить контекст\n\n"
+        "<b>Подключение</b>\n"
         "«/adm» — инструкция для iPhone и Android\n"
         "«/status» — проверить подключение\n\n"
-        "<b>Промты и работа</b>\n"
-        "«/promts» — промты за звёзды\n"
-        "«/repley» — диалоги и кто кем приходится\n"
-        "«/autoai on» — автоответы\n"
-        "«/mute» и «/unmute» — мут в бизнес-чате\n"
-        "«/spam 5 текст» — повторить сообщение\n\n"
-        "Скрытые функции (промты, модули, настройки) живут в Панельке."
+        f"{tail}"
     )
 
 
@@ -832,7 +842,7 @@ async def main() -> None:
     BOT_USERNAME = me.username or BOT_USERNAME
     print(f"Бот запущен: @{me.username} ({me.id}), версия {BOT_VERSION}", flush=True)
     try:
-        await dp.start_polling(bot)
+        await dp.start_polling(bot, allowed_updates=ALLOWED_UPDATES)
     finally:
         await bot.session.close()
 
