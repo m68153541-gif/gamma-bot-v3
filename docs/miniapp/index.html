@@ -548,7 +548,7 @@ function dialogCard(d){
 }
 
 function mediaFeed(){
-  const kinds = {photo:'🖼 Фото', voice:'🎤 Голосовое', video_note:'⭕ Кружок'};
+  const kinds = {photo:'🖼 Фото', voice:'🎤 Голосовое', round:'⭕ Кружок', video_note:'⭕ Кружок'};
   const out = [];
   DATA.d.forEach(d => (d.m || []).forEach(m => {
     if (kinds[m.md]) out.push({d: d, m: m, kind: kinds[m.md]});
