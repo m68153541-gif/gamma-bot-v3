@@ -240,6 +240,7 @@ def commands_text(connected: bool) -> str:
     )
 
 
+BOT = None
 BOT_USERNAME = "gamma_valtbot"
 
 
@@ -326,7 +327,8 @@ async def refresh_one(bot, cid: str) -> dict | None:
         "name": conn.user.full_name,
         "enabled": conn.is_enabled,
         "can_reply": conn.can_reply,
-        "rights": conn.rights.model_dump() if conn.rights else {},
+        "rights": (getattr(conn, "rights", None).model_dump()
+                   if getattr(conn, "rights", None) else {}),
     }
     was = bool(before.get("enabled"))
     now = bool(fresh["enabled"])
@@ -585,7 +587,9 @@ class EventLog(BaseMiddleware):
             kind = getattr(event, "event_type", type(event).__name__)
             cid = getattr(event, "business_connection_id", "") or ""
             if kind == "business_connection":
-                cid = getattr(event, "id", "") or cid
+                inner = getattr(event, "business_connection", None)
+                cid = (getattr(inner, "id", "") if inner is not None
+                       else getattr(event, "id", "")) or cid
             await asyncio.to_thread(store.log_event, str(kind), str(cid))
         except Exception:
             pass
@@ -1835,7 +1839,8 @@ async def on_business_connection(connection) -> None:
         "name": connection.user.full_name,
         "enabled": connection.is_enabled,
         "can_reply": connection.can_reply,
-        "rights": connection.rights.model_dump() if connection.rights else {},
+        "rights": (getattr(connection, "rights", None).model_dump()
+                     if getattr(connection, "rights", None) else {}),
     }
     try:
         store.save_connection(connection.id, info)
@@ -1858,7 +1863,10 @@ async def on_business_connection(connection) -> None:
     )
     try:
         cids = store.panel_cids(connection.user.id)
-        await connection.bot.send_message(
+        sender = BOT if BOT is not None else getattr(connection, "bot", None)
+        if sender is None:
+            return
+        await sender.send_message(
             chat_id=connection.user.id,
             text=head + menu_text(store.panel_connected(cids)),
             parse_mode="HTML",
@@ -2112,9 +2120,10 @@ async def main() -> None:
     print("[boot] старт процесса, версия " + BOT_VERSION, flush=True)
     store.init()
     print("[boot] база готова", flush=True)
-    bot = Bot(token=TELEGRAM_BOT_TOKEN, default=DefaultBotProperties(parse_mode=None))
+    global BOT, BOT_USERNAME
+    BOT = Bot(token=TELEGRAM_BOT_TOKEN, default=DefaultBotProperties(parse_mode=None))
+    bot = BOT
     me = await bot.get_me()
-    global BOT_USERNAME
     BOT_USERNAME = me.username or BOT_USERNAME
     print(f"Бот запущен: @{me.username} ({me.id}), версия {BOT_VERSION}", flush=True)
     try:
