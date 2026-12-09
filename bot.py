@@ -1881,16 +1881,38 @@ async def _save_connection_event(connection) -> None:
         "rights": (getattr(connection, "rights", None).model_dump()
                      if getattr(connection, "rights", None) else {}),
     }
-    try:
-        store.save_connection(connection.id, info)
-        store.sync_identity(
-            connection.user.id,
-            connection.user.username or "",
-            connection.user.first_name or "",
-            connection.user.last_name or "",
-        )
-    except Exception:
-        pass
+    saved = False
+    for attempt in range(2):
+        try:
+            store.save_connection(connection.id, info)
+            saved = True
+            break
+        except Exception as exc:
+            print(f"[business] сохранение не удалось (попытка {attempt + 1}): "
+                  f"{type(exc).__name__}: {str(exc)[:160]}", flush=True)
+            try:
+                store.log_event("conn_save_error_" + type(exc).__name__, connection.id)
+            except Exception:
+                pass
+            try:
+                store._reset_conn()
+            except Exception:
+                pass
+            await asyncio.sleep(0.5)
+    if saved:
+        try:
+            store.log_event("conn_saved", connection.id)
+        except Exception:
+            pass
+        try:
+            store.sync_identity(
+                connection.user.id,
+                connection.user.username or "",
+                connection.user.first_name or "",
+                connection.user.last_name or "",
+            )
+        except Exception:
+            pass
 
     head = (
         "🔌 <b>Аккаунт подключён</b>\n"
