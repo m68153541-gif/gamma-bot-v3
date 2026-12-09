@@ -1593,19 +1593,29 @@ async def cb_conn_status(callback: CallbackQuery) -> None:
     if callback.from_user is None:
         return
     uid = callback.from_user.id
+    try:
+        await asyncio.wait_for(refresh_connections(callback.bot, uid), timeout=8)
+    except Exception as exc:
+        print(f"[status] проверка: {type(exc).__name__}", flush=True)
     rows = await asyncio.to_thread(store.connections)
     cids = store.panel_cids(uid)
-    asyncio.create_task(refresh_connections(callback.bot, uid))
     lines = ["«📡 Статус подключения»", ""]
     if not cids:
-        lines.append("«⚪ Не подключён» — аккаунт Telegram Business не привязан.")
-        lines.append("Инструкция — «/adm».")
+        lines.append("«⚪ Не подключён» — в базе нет ни одного подключения.")
+        lines.append("Подключи бота в Telegram: Настройки → Аккаунт → Автоматизация чатов.")
+        lines.append("После подключения нажми «🔄 Обновить».")
     for cid in cids:
         info = rows.get(cid) or {}
-        state = "«✅ включено»" if info.get("enabled") else "«⚪ выключено»"
+        state = "«✅ активно»" if info.get("enabled") else "«⚪ отключено, архив заморожен»"
         name = info.get("username") or info.get("name") or "аккаунт"
         lines.append(f"«@{name}» — {state}")
-    await push_card(callback, "\n".join(lines), back_keyboard())
+    keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🔄 Обновить", callback_data="conn_status")],
+            [InlineKeyboardButton(text="← В главное меню", callback_data="menu_main")],
+        ]
+    )
+    await push_card(callback, "\n".join(lines), keyboard)
 
 
 @dp.callback_query(F.data == "conn_help")
