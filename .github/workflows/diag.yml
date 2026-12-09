@@ -128,5 +128,47 @@ jobs:
               print("import bot FAILED", flush=True)
               traceback.print_exc()
 
+          print("=== DISPATCH ===", flush=True)
+          try:
+              import bot as bm
+              from datetime import datetime
+              from aiogram.types import Update, Message, Chat, User
+
+              async def probe():
+                  bot = bm.bot
+                  sent = []
+
+                  async def fake_send(chat_id, text=None, **kw):
+                      sent.append(("text", str(chat_id), (text or "")[:50], "kb" if kw.get("reply_markup") else "no-kb"))
+                      return None
+
+                  async def fake_photo(chat_id, photo=None, **kw):
+                      sent.append(("photo", str(chat_id), str(photo)[:60], "kb" if kw.get("reply_markup") else "no-kb"))
+                      return None
+
+                  async def fake_conn(business_connection_id=None, **kw):
+                      raise RuntimeError("offline probe")
+
+                  bot.send_message = fake_send
+                  bot.send_photo = fake_photo
+                  bot.get_business_connection = fake_conn
+                  upd = Update(update_id=1, message=Message(
+                      message_id=1, date=datetime.now(),
+                      chat=Chat(id=8513244807, type="private"),
+                      from_user=User(id=8513244807, is_bot=False, first_name="probe"),
+                      text="/start",
+                  ))
+                  try:
+                      await bm.dp.feed_update(bot, upd)
+                      print("dispatch /start ok:", sent, flush=True)
+                  except Exception:
+                      print("dispatch /start FAILED", flush=True)
+                      traceback.print_exc()
+
+              asyncio.run(probe())
+          except Exception:
+              print("dispatch probe FAILED", flush=True)
+              traceback.print_exc()
+
           print("=== DONE ===", flush=True)
           PY
