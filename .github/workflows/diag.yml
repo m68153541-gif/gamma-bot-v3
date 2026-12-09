@@ -135,7 +135,8 @@ jobs:
               from aiogram.types import Update, Message, Chat, User
 
               async def probe():
-                  bot = bm.bot
+                  from aiogram import Bot as RealBot
+                  bot = RealBot(token=os.environ["TELEGRAM_BOT_TOKEN"])
                   sent = []
 
                   async def fake_send(chat_id, text=None, **kw):
