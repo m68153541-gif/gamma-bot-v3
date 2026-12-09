@@ -97,6 +97,40 @@ PROMPTS = {
     "mentor": ("Наставник", "Объясняет по шагам, как учитель."),
 }
 
+MODULES = {
+    "autoai": ("ИИ-ответчик", "Отвечай вместо владельца коротко и по делу.", "/autoai on"),
+    "afk": ("Режим AFK", "Отвечай заготовкой, пока владельца нет.", "/afk on"),
+    "sales": ("Продажи", "Веди к сделке мягко: выгода, ответ на возражение.", "/autoai on"),
+    "support": ("Поддержка", "Вежливо: сначала решение, потом уточнение.", "/vopros"),
+    "digest": ("Пересказ переписки", "Сжимай диалог в пять пунктов.", "/promts"),
+    "brief": ("Кратко", "Не больше двух предложений.", "/andir"),
+    "strict": ("Строгий тон", "Официально, сухо, без смайликов.", "/dir"),
+    "translate": ("Переводчик", "Переводи на язык собеседника, сохраняя тон.", "пришли текст"),
+    "remind": ("Напоминания", "Подсказывай, с кем переписка затихла.", "/autoai on"),
+}
+
+
+def installed_modules(uid: int) -> list:
+    raw = store.get_setting(uid, "modules", "") or ""
+    return [m for m in raw.split(",") if m in MODULES]
+
+
+def save_modules(uid: int, mods) -> None:
+    uniq = [m for m in MODULES if m in set(mods)]
+    store.set_setting(uid, "modules", ",".join(uniq))
+
+
+def module_instruction(uid: int) -> str:
+    mods = installed_modules(uid)
+    if not mods:
+        return ""
+    return "Дополнительно: " + " ".join(MODULES[m][1] for m in mods)
+
+
+def afk_text(uid: int) -> str:
+    return store.get_setting(uid, "afk_text", "") or "«Отошёл, отвечу позже»"
+
+
 OFFLINE_OK = {
     "/start", "/help", "/vopros", "/dir", "/andir", "/reset", "/adm", "/biz", "/status",
 }
@@ -165,24 +199,31 @@ def menu_text(connected: bool, user_id: int = 0) -> str:
 def commands_text(connected: bool) -> str:
     status = "«✅ Подключено»" if connected else "«⚪ Не подключён»"
     tail = (
-        "Все остальные функции — в Мини Аппс, кнопка «🐸 Панелька»."
+        "«Остальные функции и модули — в Мини Аппс, кнопка Панелька.»"
         if connected
-        else "Остальные команды откроются после подключения. Инструкция — «/adm»."
+        else "«Команды слежки и мини-аппс откроются после подключения. Инструкция — /adm.»"
     )
     return (
-        "⚡ <b>Команды</b>\n\n"
-        f"<blockquote>Бизнес-бот: {status}</blockquote>\n"
-        "<b>Меню</b>\n"
-        "«/start» — главное меню\n"
-        "«/help» — как пользоваться\n"
-        "«/vopros» — что я умею\n\n"
-        "<b>Режимы</b>\n"
-        "«/dir» — злой режим\n"
-        "«/andir» — стандартный режим\n"
-        "«/reset» — очистить контекст\n\n"
-        "<b>Подключение</b>\n"
-        "«/adm» — инструкция для iPhone и Android\n"
-        "«/status» — проверить подключение\n\n"
+        "«⚡ Команды»\n\n"
+        f"<blockquote>«Бизнес-бот: {status.strip('«»')}»</blockquote>\n"
+        "<b>«Все команды»</b>\n"
+        "«/start» — «главное меню»\n"
+        "«/help» — «как пользоваться»\n"
+        "«/vopros» — «что умею»\n"
+        "«/dir» — «злой режим»\n"
+        "«/andir» — «стандартный режим»\n"
+        "«/reset» — «очистить контекст»\n"
+        "«/aboutme» — «что знаю о тебе»\n"
+        "«/repley» — «диалоги и кто кем приходится»\n"
+        "«/promts» — «промты за звёзды»\n"
+        "«/adm» — «инструкция подключения»\n"
+        "«/status» — «проверить подключение»\n\n"
+        "<b>«Слежка»</b>\n"
+        "«/mute» — «заглушить собеседника»\n"
+        "«/unmute» — «снять мут»\n"
+        "«/spam 5 текст» — «повторить сообщение»\n"
+        "«/autoai on» — «автоответы нейросетью»\n"
+        "«/afk on» — «отвечать заготовкой»\n\n"
         f"{tail}"
     )
 
@@ -323,6 +364,75 @@ def ask_model(parts, past, instruction: str) -> str:
     raise last_error or RuntimeError("Модель не ответила")
 
 
+AUTO_LAST: dict = {}
+AUTO_GAP = 15
+
+
+async def maybe_auto_reply(message: Message) -> None:
+    """Отвечает за владельца, пока его нет: заготовкой (AFK) или нейросетью."""
+    cid = message.business_connection_id
+    if not cid or message.from_user is None:
+        return
+    try:
+        info = store.connections().get(cid) or {}
+    except Exception:
+        return
+    owner_id = info.get("user_id")
+    if owner_id and int(message.from_user.id) == int(owner_id):
+        return
+    text = (message.text or message.caption or "").strip()
+    if not text:
+        return
+    try:
+        st = store.settings_map(int(owner_id)) if owner_id else {}
+    except Exception:
+        return
+    afk_on = st.get("afk") == "1"
+    ai_on = st.get("autoai") == "1"
+    if not afk_on and not ai_on:
+        return
+    now = time.monotonic()
+    if now - AUTO_LAST.get(message.chat.id, 0) < AUTO_GAP:
+        return
+    AUTO_LAST[message.chat.id] = now
+
+    if afk_on and not ai_on:
+        reply = afk_text(int(owner_id))
+    else:
+        fmt_hint = {
+            "short": "Ответь максимально коротко, одно-два предложения.",
+            "formal": "Ответь официально, без смайликов.",
+        }.get(st.get("format", "text"), "")
+        extra = " ".join(x for x in (module_instruction(int(owner_id)), fmt_hint, st.get("prompt", "")) if x)
+        instruction = SYSTEM_PROMPT + ("\n" + extra if extra else "")
+        try:
+            reply = await asyncio.to_thread(
+                ask_model, [types.Part.from_text(text=text)], [], instruction
+            )
+        except Exception:
+            return
+    try:
+        await message.bot.send_message(
+            chat_id=message.chat.id,
+            text=reply,
+            business_connection_id=cid,
+            reply_to_message_id=message.message_id,
+        )
+    except Exception:
+        pass
+
+
+async def cleanup_loop() -> None:
+    while True:
+        await asyncio.sleep(3600)
+        try:
+            removed = await asyncio.to_thread(store.cleanup_old, 72)
+            if removed:
+                print(f"Очистка базы: удалено {removed} сообщений старше 72 ч", flush=True)
+        except Exception:
+            pass
+
+
 async def answer_with_model(message: Message, text: str) -> None:
     uid = message.from_user.id
     now = time.monotonic()
@@ -375,6 +485,51 @@ dp.message.middleware(UserTracker())
 
 
 # ---------------- команды ----------------
+
+def parse_action(arg: str) -> str:
+    """Применяет настройку из Мини Аппса и возвращает подпись."""
+    uid = None
+    return arg
+
+
+@dp.message(CommandStart(deep_link=True))
+async def cmd_start_action(message: Message) -> None:
+    if message.from_user is None:
+        return
+    uid = message.from_user.id
+    arg = ""
+    parts = (message.text or "").split(maxsplit=1)
+    if len(parts) > 1:
+        arg = parts[1].split("@")[0].strip().lower()
+    note = ""
+    if arg in {"ai_on", "ai_off"}:
+        store.set_setting(uid, "autoai", "1" if arg == "ai_on" else "0")
+        note = "«🤖 ИИ-автоответ включён»" if arg == "ai_on" else "«🤖 ИИ-автоответ выключен»"
+    elif arg in {"afk_on", "afk_off"}:
+        store.set_setting(uid, "afk", "1" if arg == "afk_on" else "0")
+        note = "«🌙 Режим AFK включён»" if arg == "afk_on" else "«🌙 Режим AFK выключен»"
+    elif arg.startswith("fmt_"):
+        value = arg[4:]
+        if value in {"text", "short", "formal"}:
+            store.set_setting(uid, "format", value)
+            note = f"«✍️ Формат ответа: {value}»"
+    elif arg.startswith("moff_"):
+        mid = arg[5:]
+        if mid in MODULES:
+            save_modules(uid, [m for m in installed_modules(uid) if m != mid])
+            note = f"«🧩 Модуль {MODULES[mid][0]} удалён»"
+    elif arg.startswith("mod_"):
+        mid = arg[4:]
+        if mid in MODULES:
+            mods = installed_modules(uid)
+            if mid not in mods:
+                mods.append(mid)
+            save_modules(uid, mods)
+            note = f"«🧩 Модуль {MODULES[mid][0]} установлен»"
+    elif arg == "mirror":
+        note = "«🪞 Пришли токен бота из @BotFather в этот чат»"
+    await send_menu(message, note)
+
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
@@ -505,6 +660,32 @@ async def cmd_autoai(message: Message) -> None:
             ("🤖 ИИ-автоответ включён." if current == "1" else "🤖 ИИ-автоответ выключен.")
             + "\nВключить: /autoai on\nВыключить: /autoai off"
         )
+
+
+@dp.message(Command("afk"))
+async def cmd_afk(message: Message) -> None:
+    if message.from_user is None:
+        return
+    uid = message.from_user.id
+    parts = (message.text or "").split(maxsplit=1)
+    value = parts[1].strip() if len(parts) > 1 else ""
+    if value.lower() in {"on", "вкл"}:
+        store.set_setting(uid, "afk", "1")
+        await message.answer("«🌙 Режим AFK включён» — пока тебя нет, отвечаю заготовкой.")
+        return
+    if value.lower() in {"off", "выкл"}:
+        store.set_setting(uid, "afk", "0")
+        await message.answer("«🌙 Режим AFK выключен».")
+        return
+    if value:
+        store.set_setting(uid, "afk_text", value[:200])
+        await message.answer("«✍️ Заготовка сохранена»")
+        return
+    current = store.get_setting(uid, "afk", "0")
+    await message.answer(
+        ("«🌙 AFK включён»" if current == "1" else "«⚪ AFK выключен»")
+        + "\nВключить: «/afk on»\nВыключить: «/afk off»\nЗаготовка: «/afk Отошёл, отвечу позже»",
+    )
 
 
 @dp.message(Command("spam"))
@@ -860,6 +1041,8 @@ async def on_business_message(message: Message) -> None:
     except Exception:
         pass
 
+    await maybe_auto_reply(message)
+
 
 @dp.edited_business_message()
 async def on_edited_business_message(message: Message) -> None:
@@ -945,6 +1128,7 @@ async def main() -> None:
             print(f"Подключений проверено при старте: {len(known)}", flush=True)
     except Exception:
         pass
+    asyncio.create_task(cleanup_loop())
     try:
         await dp.start_polling(bot, allowed_updates=ALLOWED_UPDATES)
     finally:

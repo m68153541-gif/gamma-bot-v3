@@ -4,6 +4,7 @@ import base64
 import json
 import os
 import threading
+import zlib
 from datetime import datetime, timezone
 
 import psycopg
@@ -440,7 +441,7 @@ def panel_link(connected: bool, cids, user_id: int) -> str:
 
     def build(data):
         blob = base64.urlsafe_b64encode(
-            json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
+            zlib.compress(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode(), 9)
         ).decode().rstrip("=")
         return base + "#z=" + blob
 
@@ -544,6 +545,19 @@ def mark_prompt_issued(user_id: int, key: str) -> None:
 
 def is_viewer(user_id: int) -> bool:
     return bool(_one("SELECT user_id FROM viewers WHERE user_id = %s", (int(user_id),)))
+
+
+def cleanup_old(hours: int = 72) -> int:
+    """Удаляет бизнес-сообщения старше N часов, чтобы база не пухла."""
+    from datetime import timedelta
+
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
+    row = _one(
+        "WITH gone AS (DELETE FROM messages WHERE connection_id IS NOT NULL AND ts < %s RETURNING id)"
+        " SELECT COUNT(*) AS c FROM gone",
+        (cutoff,),
+    )
+    return int((row or {}).get("c") or 0)
 
 
 def db_stats() -> dict:
