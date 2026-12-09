@@ -680,7 +680,8 @@ function renderModules(){
     } else {
       actions = '<div class="btnrow"><button class="btn danger" data-remove="' + m.id + '">Удалить</button>' +
                 '<button class="btn ghost" data-copy="' + esc(m.cmd) + '">Команда</button>' +
-                '<button class="btn ghost" data-mod-open="' + m.id + '">Что делает</button></div>';
+                '<button class="btn ghost" data-mod-open="' + m.id + '">Что делает</button></div>' +
+                '<div class="hint">«Команда» копирует ' + esc(m.cmd) + ' — вставь её в чат с ботом.</div>';
     }
     return '<div class="card"><div class="row"><div class="ico">' + m.ico +
       '</div><div class="grow"><h3>' + esc(m.n) +
@@ -707,6 +708,7 @@ function showModule(id){
       : '<button class="btn primary" data-install="' + id + '">Установить</button>') +
     '</div>';
   box.classList.remove('hide');
+  try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e) {}
   haptic();
 }
 
@@ -896,7 +898,12 @@ function bind(){
     if (openb) { openBot(openb.dataset.openbot); return; }
 
     const cp = e.target.closest('[data-copy]');
-    if (cp) { copy(cp.dataset.copy); return; }
+    if (cp) {
+      const text = cp.dataset.copy || '';
+      if (!text) { toast('У этой кнопки нет команды'); return; }
+      copy(text, 'Команда скопирована: ' + text);
+      return;
+    }
 
     const tr = e.target.closest('.toggle');
     if (tr) {
