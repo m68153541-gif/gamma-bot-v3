@@ -565,6 +565,20 @@ class UserTracker(BaseMiddleware):
         return await handler(event, data)
 
 
+class EventLog(BaseMiddleware):
+    async def __call__(self, handler, event, data):
+        try:
+            kind = getattr(event, "event_type", type(event).__name__)
+            cid = getattr(event, "business_connection_id", "") or ""
+            if kind == "business_connection":
+                cid = getattr(event, "id", "") or cid
+            await asyncio.to_thread(store.log_event, str(kind), str(cid))
+        except Exception:
+            pass
+        return await handler(event, data)
+
+
+dp.update.outer_middleware(EventLog())
 dp.message.middleware(UserTracker())
 
 

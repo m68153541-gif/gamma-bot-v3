@@ -50,6 +50,12 @@ def _write(sql, params=()):
 
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS events(
+    id BIGSERIAL PRIMARY KEY,
+    kind TEXT DEFAULT '',
+    cid TEXT DEFAULT '',
+    ts TEXT DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS users(
     user_id BIGINT PRIMARY KEY,
     username TEXT DEFAULT '',
@@ -626,3 +632,18 @@ def message_media(msg_id: int):
         (int(msg_id),),
     )
     return row or {}
+
+
+def log_event(kind: str, cid: str = "") -> None:
+    try:
+        _write("INSERT INTO events(kind, cid, ts) VALUES (%s, %s, %s)",
+               ((kind or "")[:60], (cid or "")[:64], now_iso()))
+    except Exception:
+        pass
+
+
+def last_events(limit: int = 25):
+    try:
+        return _rows("SELECT kind, cid, ts FROM events ORDER BY id DESC LIMIT %s", (int(limit),))
+    except Exception:
+        return []

@@ -308,7 +308,7 @@ jobs:
                       print("messages:", cur.fetchone(), flush=True)
                       cur.execute("SELECT COUNT(*) FROM connections")
                       print("connections:", cur.fetchone(), flush=True)
-                      cur.execute("SELECT connection_id, user_id, enabled FROM connections")
+                      cur.execute("SELECT connection_id, info, updated_at FROM connections")
                       print("conn rows:", cur.fetchall(), flush=True)
                       cur.execute("SELECT COUNT(*) FROM messages WHERE ts > now()::text")
                       print("recent:", cur.fetchone(), flush=True)
@@ -325,6 +325,14 @@ jobs:
                   print("insert FAILED:", type(exc).__name__, str(exc)[:200], flush=True)
           except Exception:
               print("db check FAILED", flush=True)
+              traceback.print_exc()
+
+          print("=== EVENTS ===", flush=True)
+          try:
+              import store as st5
+              for row in st5.last_events(25):
+                  print(" ", row.get("ts"), row.get("kind"), row.get("cid"), flush=True)
+          except Exception:
               traceback.print_exc()
 
           print("=== DONE ===", flush=True)
