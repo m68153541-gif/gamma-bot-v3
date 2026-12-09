@@ -1157,7 +1157,9 @@ async def on_text(message: Message) -> None:
 
 
 async def main() -> None:
+    print("[boot] старт процесса, версия " + BOT_VERSION, flush=True)
     store.init()
+    print("[boot] база готова", flush=True)
     bot = Bot(token=TELEGRAM_BOT_TOKEN, default=DefaultBotProperties(parse_mode=None))
     me = await bot.get_me()
     global BOT_USERNAME
@@ -1169,11 +1171,15 @@ async def main() -> None:
             await refresh_one(bot, cid)
         if known:
             print(f"Подключений проверено при старте: {len(known)}", flush=True)
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     asyncio.create_task(cleanup_loop())
+    print("[boot] перехожу в polling, жду /start", flush=True)
     try:
         await dp.start_polling(bot, allowed_updates=ALLOWED_UPDATES)
+    except Exception as exc:
+        print(f"[boot] polling упал: {type(exc).__name__}: {exc}", flush=True)
+        raise
     finally:
         await bot.session.close()
 
