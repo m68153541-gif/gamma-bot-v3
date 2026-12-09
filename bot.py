@@ -1843,6 +1843,22 @@ async def on_business_connection(connection) -> None:
         traceback.print_exc()
 
 
+async def recheck_connection(cid: str) -> None:
+    """Через 30 секунд смотрит, не выключил ли Telegram подключение сам."""
+    await asyncio.sleep(30)
+    bot = BOT
+    if bot is None:
+        return
+    try:
+        conn = await bot.get_business_connection(business_connection_id=cid)
+        store.log_event("recheck_" + ("on" if conn.is_enabled else "off")
+                        + "_reply_" + ("1" if getattr(conn, "can_reply", False) else "0"), cid)
+        print(f"[recheck] {cid} enabled={conn.is_enabled} can_reply={conn.can_reply}", flush=True)
+    except Exception as exc:
+        store.log_event("recheck_error", cid)
+        print(f"[recheck] {cid} ошибка: {type(exc).__name__}", flush=True)
+
+
 async def _save_connection_event(connection) -> None:
     print(f"[business] connection {connection.id} user={connection.user.id} @{connection.user.username} enabled={connection.is_enabled}", flush=True)
     try:
@@ -1851,6 +1867,11 @@ async def _save_connection_event(connection) -> None:
                         connection.id)
     except Exception:
         pass
+    if connection.is_enabled:
+        try:
+            asyncio.create_task(recheck_connection(connection.id))
+        except Exception:
+            pass
     info = {
         "user_id": connection.user.id,
         "username": connection.user.username or "",
