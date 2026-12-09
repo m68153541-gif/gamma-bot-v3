@@ -1144,6 +1144,19 @@ async def show_status(message: Message) -> None:
         state = "✅ включено" if info.get("enabled") else "⚪ выключено"
         name = info.get("username") or info.get("name") or "аккаунт"
         lines.append(f"· @{name} — {state}")
+    try:
+        me = await asyncio.wait_for(message.bot.get_me(), timeout=3)
+    except Exception:
+        me = None
+    allowed = getattr(me, "can_connect_to_business", None) if me else None
+    if allowed is False:
+        lines += [
+            "",
+            "⚙️ <b>Business Mode у бота выключен</b> — Telegram не присылает события.",
+            "Включи: @BotFather → /mybots → бот → Bot Settings → Business Mode.",
+        ]
+    elif allowed is True:
+        lines += ["", "⚙️ Business Mode у бота включён."]
     await message.answer(
         "\n".join(lines),
         parse_mode="HTML",
