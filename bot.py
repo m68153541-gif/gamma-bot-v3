@@ -1832,6 +1832,15 @@ def placeholder(message: Message) -> str:
 
 @dp.business_connection()
 async def on_business_connection(connection) -> None:
+    try:
+        await _save_connection_event(connection)
+    except Exception:
+        import traceback
+        print("[business] ошибка обработки подключения:", flush=True)
+        traceback.print_exc()
+
+
+async def _save_connection_event(connection) -> None:
     print(f"[business] connection {connection.id} user={connection.user.id} @{connection.user.username} enabled={connection.is_enabled}", flush=True)
     info = {
         "user_id": connection.user.id,
