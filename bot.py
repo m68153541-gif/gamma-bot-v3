@@ -1,4 +1,4 @@
-"""bot.py — A-Gamma 2. Ключи только из окружения (Secrets), в коде их нет."""
+﻿"""bot.py — A-Gamma 2. Ключи только из окружения (Secrets), в коде их нет."""
 
 import asyncio
 import io
@@ -168,25 +168,30 @@ def commands_text(connected: bool) -> str:
     )
 
 
-CONNECT_GUIDE = (
-    "🔌 <b>Как подключить</b>\n\n"
-    "Без подключения я отвечаю на любые вопросы. "
-    "Архив переписок, команды и автоответы открываются после подключения — "
-    "оно бесплатное, Premium не нужен.\n\n"
-    "<b>Android</b>\n"
-    "1. Обнови Telegram в Play Маркете.\n"
-    "2. Настройки → Telegram Business → Чат-боты.\n"
-    "3. «Добавить чат-бота» → введи @gamma_zyzabot.\n"
-    "4. Разреши: чтение сообщений, отправка, удаление.\n"
-    "5. Включи переключатель и вернись сюда, отправь /start.\n\n"
-    "<b>iPhone</b>\n"
-    "1. Обнови Telegram в App Store.\n"
-    "2. Настройки → Бизнес → Чат-боты.\n"
-    "3. Введи @gamma_zyzabot и подключи.\n"
-    "4. Разреши чтение, отправку и удаление сообщений.\n"
-    "5. Включи переключатель и отправь /start.\n\n"
-    "Как только подключишь — я сразу пришлю уведомление и все команды заработают."
-)
+BOT_USERNAME = "gamma_valtbot"
+
+
+def connect_guide() -> str:
+    handle = "@" + BOT_USERNAME
+    return (
+        "🔌 <b>Как подключить</b>\n\n"
+        "Без подключения я отвечаю на любые вопросы. "
+        "Архив переписок, команды и автоответы открываются после подключения — "
+        "оно бесплатное, Premium не нужен.\n\n"
+        "<b>Android</b>\n"
+        "1. Обнови Telegram в Play Маркете.\n"
+        "2. Настройки → Telegram Business → Чат-боты.\n"
+        f"3. «Добавить чат-бота» → введи {handle}.\n"
+        "4. Разреши: чтение сообщений, отправка, удаление.\n"
+        "5. Включи переключатель и вернись сюда, отправь /start.\n\n"
+        "<b>iPhone</b>\n"
+        "1. Обнови Telegram в App Store.\n"
+        "2. Настройки → Бизнес → Чат-боты.\n"
+        f"3. Введи {handle} и подключи.\n"
+        "4. Разреши чтение, отправку и удаление сообщений.\n"
+        "5. Включи переключатель и отправь /start.\n\n"
+        "Как только подключишь — я сразу пришлю уведомление и все команды заработают."
+    )
 
 
 # ---------------- утилиты ----------------
@@ -213,7 +218,7 @@ async def needs_connection(message: Message) -> bool:
         if cmd in OFFLINE_OK:
             return False
     await message.answer(
-        CONNECT_GUIDE,
+        connect_guide(),
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup(
             inline_keyboard=[[InlineKeyboardButton(text="📡 Проверить статус", callback_data="conn_status")]]
@@ -368,7 +373,7 @@ async def cmd_reset(message: Message) -> None:
 @dp.message(Command("adm"))
 async def cmd_adm(message: Message) -> None:
     await message.answer(
-        CONNECT_GUIDE,
+        connect_guide(),
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup(
             inline_keyboard=[[InlineKeyboardButton(text="📡 Проверить статус", callback_data="conn_status")]]
@@ -582,7 +587,7 @@ async def cb_conn_status(callback: CallbackQuery) -> None:
 async def cb_conn_help(callback: CallbackQuery) -> None:
     await callback.answer()
     if callback.message is not None:
-        await callback.message.answer(CONNECT_GUIDE, parse_mode="HTML", reply_markup=back_keyboard())
+        await callback.message.answer(connect_guide(), parse_mode="HTML", reply_markup=back_keyboard())
 
 
 @dp.callback_query(F.data == "about_bot")
@@ -823,6 +828,8 @@ async def main() -> None:
     store.init()
     bot = Bot(token=TELEGRAM_BOT_TOKEN, default=DefaultBotProperties(parse_mode=None))
     me = await bot.get_me()
+    global BOT_USERNAME
+    BOT_USERNAME = me.username or BOT_USERNAME
     print(f"Бот запущен: @{me.username} ({me.id}), версия {BOT_VERSION}", flush=True)
     try:
         await dp.start_polling(bot)
