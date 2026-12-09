@@ -192,9 +192,20 @@ function avatarFor(username, name, size){
 }
 
 /* ---------- шапка ---------- */
-$("#me-id").textContent = CFG.id || "—";
-$("#me-name").textContent = CFG.st.pr ? "@" + String(CFG.st.pr).replace(/^@/,"") : "Профиль";
-$("#me-av").textContent = (CFG.id ? String(CFG.id).slice(-2) : "A");
+/* ---------- профиль ---------- */
+(function initProfile(){
+  const uname = (CFG.u || "").toString().replace(/^@/, "");
+  const name = CFG.n || (uname ? "@" + uname : "Профиль");
+  $("#me-name").textContent = name;
+  $("#me-id").textContent = CFG.id || "—";
+  const av = $("#me-av");
+  if (uname) {
+    av.innerHTML = `<img src="https://t.me/i/userpic/320/${encodeURIComponent(uname)}.jpg"
+      onerror="this.replaceWith(document.createTextNode('${esc((name || 'A').charAt(0).toUpperCase())}'))">`;
+  } else {
+    av.textContent = (name || "A").replace("@", "").charAt(0).toUpperCase() || "A";
+  }
+})();
 $("#conn").textContent = CFG.c ? "🟢" : "⚪";
 $("#btn-copy").onclick = () => {
   if (!CFG.id) return;

@@ -8,6 +8,7 @@ import time
 
 from aiogram import BaseMiddleware, Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     CallbackQuery,
@@ -140,23 +141,24 @@ def back_keyboard() -> InlineKeyboardMarkup:
     )
 
 
-def menu_text(connected: bool) -> str:
-    status = "«✅ Подключено»" if connected else "«⚪ Не подключён»"
+def menu_text(connected: bool, user_id: int = 0) -> str:
+    try:
+        total = len(store.connections()) if int(user_id) == ADMIN_ID else len(store.panel_cids(user_id))
+    except Exception:
+        total = 0
+    status = "Активен" if connected else "Не подключён"
+    mark = "✅" if connected else "⚪"
     return (
-        "«👑 Главное меню»\n\n"
-        "«A-Gamma 2»\n"
-        "«нейросеть в Telegram»\n"
+        "«💠 Главное меню»\n\n"
+        "«A-Gamma 2»\n\n"
+        "«Главная менюшка»\n\n"
         f"«t.me/{BOT_USERNAME}»\n\n"
         "<blockquote>"
-        "«Профиль:»\n"
-        "«⚡ Первое появление: 1 октября»\n"
-        "«📈 Подключений: 16 тыс+»\n"
-        f"«🤖 Бизнес-бот: {status.strip('«»')}»"
+        "«🥳 Первое появление · 1 октября 2026»\n"
+        f"«🔗 Подключений · {total}»\n"
+        f"«{mark} Бизнес-бот · {status}»"
         "</blockquote>\n"
-        "«🐸 Панелька» — архив, медиа, модули\n"
-        "«⚡ Команды» — список команд\n"
-        "«📡 Статус» — проверить подключение\n"
-        "«🆘 Помощь» — @liarokii"
+        "«Входящие, удалённые и отредактированные сообщения сохраняются автоматически.»"
     )
 
 
@@ -604,65 +606,94 @@ async def show_status(message: Message) -> None:
     )
 
 
+async def push_card(callback: CallbackQuery, text: str, keyboard=None) -> None:
+    """Меняет текст того же сообщения вместо отправки нового."""
+    if callback.message is None:
+        return
+    try:
+        await callback.message.edit_text(text, parse_mode="HTML", reply_markup=keyboard)
+        return
+    except TelegramBadRequest:
+        pass
+    except Exception:
+        pass
+    try:
+        await callback.message.edit_reply_markup(reply_markup=keyboard)
+    except Exception:
+        try:
+            await callback.message.answer(text, parse_mode="HTML", reply_markup=keyboard)
+        except Exception:
+            pass
+
+
 @dp.callback_query(F.data == "menu_main")
 async def cb_menu_main(callback: CallbackQuery) -> None:
     await callback.answer()
-    if callback.message is None or callback.from_user is None:
+    if callback.from_user is None:
         return
     uid = callback.from_user.id
     await refresh_connections(callback.bot, uid)
     cids = store.panel_cids(uid)
     connected = store.panel_connected(cids)
-    await callback.message.answer(
-        menu_text(connected),
-        parse_mode="HTML",
-        reply_markup=menu_keyboard(store.panel_link(connected, cids, uid)),
+    await push_card(
+        callback,
+        menu_text(connected, uid),
+        menu_keyboard(store.panel_link(connected, cids, uid)),
     )
 
 
 @dp.callback_query(F.data == "menu_commands")
 async def cb_menu_commands(callback: CallbackQuery) -> None:
     await callback.answer()
-    if callback.message is None or callback.from_user is None:
+    if callback.from_user is None:
         return
     connected = connected_for(callback.from_user.id)
-    await callback.message.answer(
-        commands_text(connected),
-        parse_mode="HTML",
-        reply_markup=back_keyboard(),
-    )
+    await push_card(callback, commands_text(connected), back_keyboard())
 
 
 @dp.callback_query(F.data == "conn_status")
 async def cb_conn_status(callback: CallbackQuery) -> None:
     await callback.answer()
-    if callback.message is not None:
-        await show_status(callback.message)
+    if callback.from_user is None:
+        return
+    uid = callback.from_user.id
+    await refresh_connections(callback.bot, uid)
+    rows = store.connections()
+    cids = store.panel_cids(uid)
+    lines = ["«📡 Статус подключения»", ""]
+    if not cids:
+        lines.append("«⚪ Не подключён» — аккаунт Telegram Business не привязан.")
+        lines.append("Инструкция — «/adm».")
+    for cid in cids:
+        info = rows.get(cid) or {}
+        state = "«✅ включено»" if info.get("enabled") else "«⚪ выключено»"
+        name = info.get("username") or info.get("name") or "аккаунт"
+        lines.append(f"«@{name}» — {state}")
+    await push_card(callback, "\n".join(lines), back_keyboard())
 
 
 @dp.callback_query(F.data == "conn_help")
 async def cb_conn_help(callback: CallbackQuery) -> None:
     await callback.answer()
-    if callback.message is not None:
-        await callback.message.answer(connect_guide(), parse_mode="HTML", reply_markup=back_keyboard())
+    await push_card(callback, connect_guide(), back_keyboard())
 
 
 @dp.callback_query(F.data == "about_bot")
 async def cb_about_bot(callback: CallbackQuery) -> None:
     await callback.answer()
-    if callback.message is not None:
-        await callback.message.answer(
-            "📖 <b>Что умею</b>\n\n"
-            "💬 Отвечаю на любой вопрос и держу контекст\n"
-            "📸 Разбираю задачи с фото\n"
-            "🗂 Веду архив переписок Telegram Business\n"
-            "🤖 Отвечаю за тебя, пока ты офлайн\n"
-            "🔇 Мут и размут собеседника\n"
-            "🧪 Промты за звёзды\n"
-            "🪞 Зеркало — свой бот с тем же мозгом",
-            parse_mode="HTML",
-            reply_markup=back_keyboard(),
-        )
+    text = (
+        "«📖 Что умею»\n\n"
+        "<blockquote>"
+        "«💬 Отвечаю на любой вопрос и держу контекст»\n"
+        "«📸 Разбираю задачи с фото»\n"
+        "«🗂 Веду архив переписок Business»\n"
+        "«🤖 Отвечаю за тебя, пока ты офлайн»\n"
+        "«🔇 Мут и размут собеседника»\n"
+        "«🧪 Промты за звёзды»\n"
+        "«🪞 Зеркало — свой бот с тем же мозгом»"
+        "</blockquote>"
+    )
+    await push_card(callback, text, back_keyboard())
 
 
 @dp.callback_query(F.data == "mode_toggle")
@@ -672,26 +703,27 @@ async def cb_mode_toggle(callback: CallbackQuery) -> None:
     new_mode = "normal" if store.get_mode(uid) == "aggro" else "aggro"
     store.set_mode(uid, new_mode)
     store.clear_context(uid)
-    if callback.message is not None:
-        await callback.message.answer(
-            "😌 Стандартный режим включён." if new_mode == "normal" else "😈 Злой режим включён.",
-            reply_markup=back_keyboard(),
-        )
+    text = "«😌 Стандартный режим включён»" if new_mode == "normal" else "«😈 Злой режим включён»"
+    await push_card(callback, text, back_keyboard())
 
 
 @dp.callback_query(F.data == "mirror")
 async def cb_mirror(callback: CallbackQuery) -> None:
     await callback.answer()
-    if callback.message is not None:
-        await callback.message.answer(
-            "🪞 <b>Зеркало</b>\n\n"
-            "Создай своего бота-копию A-Gamma через @BotFather и пришли токен в этот чат.",
-            parse_mode="HTML",
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+    text = (
+        "«🪞 Зеркало»\n\n"
+        "Создай своего бота-копию A-Gamma через @BotFather и пришли токен в этот чат."
+    )
+    await push_card(
+        callback,
+        text,
+        InlineKeyboardMarkup(
+            inline_keyboard=[
                 [InlineKeyboardButton(text="🪞 Создать бота", url=MIRROR_URL)],
                 [InlineKeyboardButton(text="← В главное меню", callback_data="menu_main")],
-            ]),
-        )
+            ]
+        ),
+    )
 
 
 @dp.pre_checkout_query()
@@ -905,6 +937,14 @@ async def main() -> None:
     global BOT_USERNAME
     BOT_USERNAME = me.username or BOT_USERNAME
     print(f"Бот запущен: @{me.username} ({me.id}), версия {BOT_VERSION}", flush=True)
+    try:
+        known = store.connections()
+        for cid in list(known):
+            await refresh_one(bot, cid)
+        if known:
+            print(f"Подключений проверено при старте: {len(known)}", flush=True)
+    except Exception:
+        pass
     try:
         await dp.start_polling(bot, allowed_updates=ALLOWED_UPDATES)
     finally:

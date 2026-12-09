@@ -173,6 +173,14 @@ def users(limit: int = 200):
     return _rows("SELECT * FROM users ORDER BY last_seen DESC LIMIT %s", (limit,))
 
 
+def user_info(user_id: int) -> dict:
+    row = _one(
+        "SELECT username, first_name, last_name FROM users WHERE user_id = %s",
+        (int(user_id),),
+    )
+    return row or {}
+
+
 def user_count_message(user_id: int) -> int:
     row = _one(
         "SELECT COUNT(*) AS c FROM messages WHERE user_id = %s AND connection_id IS NULL",
@@ -412,6 +420,8 @@ def panel_link(connected: bool, cids, user_id: int) -> str:
     payload = {
         "c": 1 if connected else 0,
         "id": int(user_id),
+        "u": (user_info(user_id).get("username") or ""),
+        "n": (user_info(user_id).get("first_name") or ""),
         "s": panel_counters(cids),
         "d": panel_archive(cids, 40, 200),
         "st": {
