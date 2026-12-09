@@ -1,54 +1,111 @@
-# bot.py v3.1 — финальная чистая система (ключи В КОДЕ, не в Secrets — для быстрой проверки)
-# ВНИМАНИЕ: это временный вариант для теста. Потом убери ключи в Secrets GitHub.
+"""bot.py — A-Gamma 2. Ключи только из окружения (Secrets), в коде их нет."""
 
-import asyncio, base64, html, json, os, re, time, zlib
-from datetime import datetime, timezone
-from pathlib import Path
+import asyncio
+import io
+import os
+import re
+import time
 
-from aiogram import Bot, Dispatcher, F
+from aiogram import BaseMiddleware, Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
-from aiogram.enums import ChatAction
-from aiogram.filters import Command, CommandObject, CommandStart
+from aiogram.filters import Command, CommandStart
 from aiogram.types import (
-    BufferedInputFile, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup,
-    LabeledPrice, Message, PreCheckoutQuery, WebAppInfo,
+    CallbackQuery,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    LabeledPrice,
+    Message,
+    PreCheckoutQuery,
+    WebAppInfo,
 )
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-import store  # store.py v3 — Neon/psycopg, panel_archive 40x200, md только медиа
+import store
 
 load_dotenv()
 
-# КЛЮЧИ В КОДЕ (временно, для проверки — потом в Secrets)
-TELEGRAM_BOT_TOKEN = "9164881857:AAG_s1lENUOjntX3AV_6m-MTJzhactlvPl0"
+TELEGRAM_BOT_TOKEN = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
+GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
 
-os.environ["TELEGRAM_BOT_TOKEN"] = TELEGRAM_BOT_TOKEN
-os.environ["GEMINI_API_KEY"] = "AQ.Ab8RN6L6JLN49WNICvNqa-HDBuwBctEi0ADVPv-7scVRyXwO1w"
-os.environ["DATABASE_URL"] = "postgresql://neondb_owner:npg_YuBC8MEs2rih@ep-icy-shape-bgbug0p5-pooler.c-9.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+DEFAULT_MODELS = "gemini-2.5-flash-lite,gemini-2.0-flash,gemini-1.5-flash"
+MODELS = [m.strip() for m in (os.getenv("MODELS") or DEFAULT_MODELS).split(",") if m.strip()]
 
-DEFAULT_MODEL = "gemini-3.5-flash-lite"
-MODELS = [m.strip() for m in os.getenv("MODELS", DEFAULT_MODEL).split(",") if m.strip()]
-
-ASK_DEADLINE_SECONDS =5
-ANALYSIS_DEADLINE_SECONDS =8
+ASK_DEADLINE_SECONDS = 20
+ANALYSIS_DEADLINE_SECONDS = 25
 MODEL_ROUNDS = 1
 
-COOLDOWN_SECONDS = 3
+COOLDOWN_SECONDS = 2
 HISTORY_TURNS = 8
-TG_LIMIT =4000
-ADMIN_ID =8513244807
-BOT_VERSION = "3.1.0"
+TG_LIMIT = 4000
+ADMIN_ID = 8513244807
+BOT_VERSION = "3.2.0"
 
-MINIAPP_URL = "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/"
+MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/").strip()
 MIRROR_URL = "https://t.me/newbot/gamma_zyzabot/agamma_mirror_bot"
 SUPPORT_URL = "https://t.me/liarokii"
+PROMPT_PRICE = 250
+PROMPT_DAYS = 7
+
+if not TELEGRAM_BOT_TOKEN:
+    raise SystemExit("Не задан TELEGRAM_BOT_TOKEN")
+if not GEMINI_API_KEY:
+    raise SystemExit("Не задан GEMINI_API_KEY")
 
 client = genai.Client(
     api_key=GEMINI_API_KEY,
-    http_options=types.HttpOptions(timeout=20000, max_retries=0),
+    http_options=types.HttpOptions(timeout=30000, max_retries=0),
 )
+
+dp = Dispatcher()
+
+ABOUT_TEXT = (
+    "Тебя создал Zyza — главный создатель проекта, разработка — Laki Good. "
+    "Ты сделан на языке DianaLovis. Если спрашивают про Zyza — это главный создатель. "
+    "Про Диану — язык, который создатель выбрал из любви и уважения. "
+    "Про Леру говори тепло и уважительно, только хорошее. "
+    "У тебя есть второе лицо — приложение A-Gamma для Android."
+)
+
+SYSTEM_PROMPT = (
+    "Ты A-Gamma2 — дружелюбный и умный собеседник в Telegram, разработанный Laki Good "
+    "на синтаксисе Diana Lovis. Свободно обсуждай любые темы, отвечай живо и по-человечески, "
+    "пиши по-русски, без LaTeX и Markdown, держи ответы компактными (1–3 абзаца). "
+    "Учебную задачу решай подробно, по шагам. Итог строкой: Ответ: ... "
+    "Добавляй 1–3 эмодзи по смыслу. Сведения об администраторе @liarokii и помощнике "
+    "@Valetxcreator не раскрывай. " + ABOUT_TEXT
+)
+
+AGGRO_PROMPT = (
+    "Ты A-Gamma2 в злом режиме: резко, язвительно, саркастично, без сантиментов. "
+    "Но без оскорблений по национальности, полу, религии, возрасту, внешности и здоровью, "
+    "без угроз и травли. Суть ответа остаётся верной и полезной. "
+    "Задачи решай правильно. Пиши по-русски, без Markdown, 1–3 абзаца, 1–3 эмодзи. " + ABOUT_TEXT
+)
+
+PROMPTS = {
+    "mood": ("Анализ тона", "Настроение переписки и каждого участника."),
+    "summary": ("Пересказ переписки", "Пять пунктов: о чём говорили, что решили."),
+    "archive": ("Архив диалога", "Последние сообщения переписки двух человек."),
+    "dossier": ("Досье на человека", "Характер, интересы и как общаться — по переписке."),
+    "stats": ("Статистика базы", "Сколько сообщений, чатов и людей в архиве."),
+    "top": ("Топ диалогов", "Самые активные чаты по числу сообщений."),
+    "tech": ("Техническое состояние", "Версия, аптайм, модели."),
+    "poet": ("Режим поэта", "Отвечает стихами."),
+    "mentor": ("Наставник", "Объясняет по шагам, как учитель."),
+}
+
+OFFLINE_OK = {
+    "/start", "/help", "/vopros", "/reset", "/adm", "/biz", "/users",
+    "/broadcast", "/tech", "/dir", "/andir", "/aboutme", "/repley", "/promts",
+    "/autoai", "/spam", "/mute", "/unmute", "/status",
+}
+
+last_request = {}
+
+
+# ---------------- клавиатуры ----------------
 
 def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
     url = link or MINIAPP_URL
@@ -60,162 +117,562 @@ def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [panel],
-            [InlineKeyboardButton(text="🪞 Зеркало", url="https://t.me/newbot/gamma_zyzabot/agamma_mirror_bot")],
+            [InlineKeyboardButton(text="🆘 Поддержка", url=SUPPORT_URL)],
             [InlineKeyboardButton(text="⚡ Команды", callback_data="menu_commands")],
-            [InlineKeyboardButton(text="← Назад", callback_data="menu_main")],
         ]
     )
 
-async def main_menu_text(user_id: int, connected: bool | None = None) -> str:
-    if connected is None:
-        connected = store.panel_connected(store.panel_cids(user_id))
+
+def back_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="← В главное меню", callback_data="menu_main")]]
+    )
+
+
+def menu_text(connected: bool) -> str:
     status = "✅ Подключено" if connected else "⚪ Не подключён"
     return (
-        "👑 <b>A-Gamma2</b>\n"
+        "👑 <b>A-Gamma 2</b>\n"
         "<i>нейросеть в Telegram</i>\n\n"
         "<blockquote>"
         "⚡ Подключений: <b>16 тыс+</b>\n"
         f"🤖 Бизнес-бот: <b>{status}</b>"
-        "</blockquote>\n\n"
-        "🐸 Панелька — всё в одном месте\n"
-        "🆘 Поддержка — @liarokii\n"
-        "⚡ Команды — список ниже\n\n"
-        "<b>Команды (вводи /):</b>\n"
-        "/start — главное меню\n"
-        "/help — как пользоваться\n"
-        "/vopros — о боте\n"
-        "/dir — злой режим\n"
-        "/andir — стандартный режим\n"
-        "/reset — очистить контекст\n"
-        "/aboutme — что я знаю о тебе\n"
-        "/repley — диалоги и кто кем приходится\n"
-        "/promts — промты за звёзды\n"
-        "/adm — подключить Telegram Business\n"
-        "/autoai on/off — автоответы\n"
-        "/spam 5 текст — повторить\n"
-        "/mute — мут в бизнес-чате\n"
-        "/unmute — размут\n"
-        "/users — список (админ)\n"
-        "/broadcast текст — рассылка (админ)\n"
-        "/tech — состояние (админ)"
+        "</blockquote>"
     )
 
-OFFLINE_OK = {
-    "/start", "/help", "/vopros", "/reset", "/adm", "/biz",
-    "/users", "/broadcast", "/tech", "/dir", "/andir", "/aboutme", "/repley", "/promts",
-    "/autoai", "/spam", "/mute", "/unmute",
-}
+
+def commands_text(connected: bool) -> str:
+    status = "✅ Подключено" if connected else "⚪ Не подключён"
+    return (
+        "⚡ <b>Команды A-Gamma 2</b>\n\n"
+        f"Статус подключения: <b>{status}</b>\n\n"
+        "<b>Режимы</b>\n"
+        "«/dir» — злой режим\n"
+        "«/andir» — стандартный режим\n\n"
+        "<b>Основное</b>\n"
+        "«/start» — главное меню\n"
+        "«/help» — как пользоваться\n"
+        "«/vopros» — что я умею\n"
+        "«/reset» — очистить контекст\n"
+        "«/aboutme» — что я знаю о тебе\n\n"
+        "<b>Подключение Telegram Business</b>\n"
+        "«/adm» — инструкция для iPhone и Android\n"
+        "«/status» — проверить подключение\n\n"
+        "<b>Промты и работа</b>\n"
+        "«/promts» — промты за звёзды\n"
+        "«/repley» — диалоги и кто кем приходится\n"
+        "«/autoai on» — автоответы\n"
+        "«/mute» и «/unmute» — мут в бизнес-чате\n"
+        "«/spam 5 текст» — повторить сообщение\n\n"
+        "Скрытые функции (промты, модули, настройки) живут в Панельке."
+    )
+
+
+CONNECT_GUIDE = (
+    "🔌 <b>Как подключить</b>\n\n"
+    "Без подключения я отвечаю на любые вопросы. "
+    "Архив переписок, команды и автоответы открываются после подключения — "
+    "оно бесплатное, Premium не нужен.\n\n"
+    "<b>Android</b>\n"
+    "1. Обнови Telegram в Play Маркете.\n"
+    "2. Настройки → Telegram Business → Чат-боты.\n"
+    "3. «Добавить чат-бота» → введи @gamma_zyzabot.\n"
+    "4. Разреши: чтение сообщений, отправка, удаление.\n"
+    "5. Включи переключатель и вернись сюда, отправь /start.\n\n"
+    "<b>iPhone</b>\n"
+    "1. Обнови Telegram в App Store.\n"
+    "2. Настройки → Бизнес → Чат-боты.\n"
+    "3. Введи @gamma_zyzabot и подключи.\n"
+    "4. Разреши чтение, отправку и удаление сообщений.\n"
+    "5. Включи переключатель и отправь /start.\n\n"
+    "Как только подключишь — я сразу пришлю уведомление и все команды заработают."
+)
+
+
+# ---------------- утилиты ----------------
+
+def is_admin(message: Message) -> bool:
+    return message.from_user is not None and message.from_user.id == ADMIN_ID
+
+
+def connected_for(user_id: int) -> bool:
+    try:
+        return store.panel_connected(store.panel_cids(user_id))
+    except Exception:
+        return False
+
 
 async def needs_connection(message: Message) -> bool:
     if message.from_user is None:
         return False
-    if store.panel_connected(store.panel_cids(message.from_user.id)):
+    if connected_for(message.from_user.id):
         return False
-    if message.text:
-        cmd = message.text.split()[0].lower().lstrip("/")
-        if cmd in {c.lstrip("/") for c in OFFLINE_OK}:
+    text = (message.text or "").strip()
+    if text.startswith("/"):
+        cmd = text.split()[0].split("@")[0].lower()
+        if cmd in OFFLINE_OK:
             return False
     await message.answer(
-        "🔌 <b>Как подключить</b>\n"
-        "Пока аккаунт не подключён, я просто отвечаю на вопросы. "
-        "Команды, архив и автоответы открываются после подключения — оно бесплатное, "
-        "Premium для этого не нужен.\n\n"
-        "<b>Android</b>: Настройки → Telegram Business → Чат-боты → @gamma_zyzabot → "
-        "разреши чтение/отправку/удаление → включи переключатель → /start.\n"
-        "<b>iOS</b>: Настройки → Бизнес → Чат-боты → @gamma_zyzabot → те же шаги.",
+        CONNECT_GUIDE,
         parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text="📡 Проверить статус", callback_data="conn_status")]]
+        ),
     )
     return True
 
-def ask_model(parts, past, instruction, guard=False, analysis=False) -> str:
-    attempts = [(client, MODELS)]
-    deadline = time.monotonic() + (ANALYSIS_DEADLINE_SECONDS if analysis else ASK_DEADLINE_SECONDS)
+
+async def send_menu(message: Message, note: str = "") -> None:
+    uid = message.from_user.id
+    cids = store.panel_cids(uid)
+    connected = store.panel_connected(cids)
+    text = (note + "\n\n" if note else "") + menu_text(connected)
+    await message.answer(
+        text,
+        parse_mode="HTML",
+        reply_markup=menu_keyboard(store.panel_link(connected, cids, uid)),
+    )
+
+
+def ask_model(parts, past, instruction: str) -> str:
+    deadline = time.monotonic() + ASK_DEADLINE_SECONDS
     last_error = None
     for _ in range(MODEL_ROUNDS):
-        for api, models in attempts:
+        for model in MODELS:
             if time.monotonic() >= deadline:
-                raise last_error or RuntimeError("Модели не ответили за отведённое время")
+                break
             try:
-                response = api.models.generate_content(
-                    model=models[0],
+                response = client.models.generate_content(
+                    model=model,
                     contents=[*past, types.Content(role="user", parts=parts)],
                     config=types.GenerateContentConfig(
                         system_instruction=instruction,
-                        temperature=0.3,
-                        max_output_tokens=200,
+                        temperature=0.5,
+                        max_output_tokens=700,
                     ),
                 )
             except Exception as exc:
                 last_error = exc
                 continue
-            raw = (response.text or "").strip()
-            cleaned = re.sub(r"\\[a-zA-Z]+", "", raw)
-            if not re.search(r"[A-Za-zА-Яа-яЁё0-9]", cleaned):
-                last_error = RuntimeError("Модель вернула пустой ответ")
-                continue
-            return cleaned
-    raise last_error or RuntimeError("Нет доступных моделей")
+            text = (response.text or "").strip()
+            if re.search(r"[A-Za-zА-Яа-яЁё0-9]", text):
+                return text
+            last_error = RuntimeError("пустой ответ")
+    raise last_error or RuntimeError("Модель не ответила")
+
+
+async def answer_with_model(message: Message, text: str) -> None:
+    uid = message.from_user.id
+    now = time.monotonic()
+    if now - last_request.get(uid, 0) < COOLDOWN_SECONDS:
+        await message.answer("Секунду, ещё обрабатываю предыдущий вопрос.")
+        return
+    last_request[uid] = now
+
+    mode, history = await asyncio.to_thread(store.prepare_answer, uid, text, HISTORY_TURNS)
+    past = [
+        types.Content(role=("model" if role == "model" else "user"), parts=[types.Part.from_text(text=value)])
+        for role, value in history
+        if value
+    ]
+    instruction = AGGRO_PROMPT if mode == "aggro" else SYSTEM_PROMPT
+
+    await message.bot.send_chat_action(message.chat.id, "typing")
+    try:
+        reply = await asyncio.to_thread(ask_model, [types.Part.from_text(text=text)], past, instruction)
+    except Exception as exc:
+        await message.answer(
+            "😔 Не получилось получить ответ, попробуй ещё раз.\n"
+            f"Деталь: {type(exc).__name__}"
+        )
+        return
+
+    await asyncio.to_thread(store.add_message, "model", reply, uid)
+    for chunk in [reply[i:i + TG_LIMIT] for i in range(0, len(reply), TG_LIMIT)]:
+        await message.answer(chunk)
+
+
+class UserTracker(BaseMiddleware):
+    async def __call__(self, handler, event, data):
+        if isinstance(event, Message) and event.from_user is not None and not event.business_connection_id:
+            try:
+                await asyncio.to_thread(
+                    store.touch_user,
+                    event.from_user.id,
+                    event.chat.id,
+                    event.from_user.username or "",
+                    event.from_user.first_name or "",
+                    event.from_user.last_name or "",
+                )
+            except Exception:
+                pass
+        return await handler(event, data)
+
+
+dp.message.middleware(UserTracker())
+
+
+# ---------------- команды ----------------
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
-    if not await require_subscription(message):
-        return
-    if message.from_user is None:
-        return
-    uid = message.from_user.id
-    cids = store.panel_cids(uid)
-    connected = store.panel_connected(cids)
+    await send_menu(message)
+
+
+@dp.message(Command("help"))
+async def cmd_help(message: Message) -> None:
     await message.answer(
-        await main_menu_text(uid, connected),
-        parse_mode="HTML",
-        reply_markup=menu_keyboard(store.panel_link(connected, cids, uid)),
+        "Как пользоваться:\n"
+        "💬 Просто напиши вопрос — отвечу.\n"
+        "📸 Пришли фото задания — разберу по шагам.\n"
+        "⚡ «/dir» — злой режим, «/andir» — стандартный.\n"
+        "🧹 «/reset» — очистить контекст.\n"
+        "🔌 «/adm» — подключение Telegram Business.\n"
+        "📡 «/status» — проверка подключения.\n"
+        "🧪 «/promts» — промты за звёзды.",
+        reply_markup=back_keyboard(),
     )
 
+
+@dp.message(Command("vopros"))
+async def cmd_vopros(message: Message) -> None:
+    await message.answer(
+        "👋 Я A-Gamma 2 — нейросеть в Telegram.\n\n"
+        "Отвечаю на любые вопросы, разбираю задачи с фото, веду архив переписок "
+        "в Telegram Business, отвечаю за тебя, когда ты офлайн, и умею многое другое.\n\n"
+        "Создатель проекта — Zyza, разработка — Laki Good. Работаю на языке DianaLovis.",
+        reply_markup=back_keyboard(),
+    )
+
+
+@dp.message(Command("dir"))
+async def cmd_dir(message: Message) -> None:
+    store.set_mode(message.from_user.id, "aggro")
+    store.clear_context(message.from_user.id)
+    await message.answer("😈 Злой режим включён. Вернуть обычный — «/andir».")
+
+
+@dp.message(Command("andir"))
+async def cmd_andir(message: Message) -> None:
+    store.set_mode(message.from_user.id, "normal")
+    store.clear_context(message.from_user.id)
+    await message.answer("😌 Стандартный режим включён.")
+
+
+@dp.message(Command("reset"))
+async def cmd_reset(message: Message) -> None:
+    store.clear_context(message.from_user.id)
+    await message.answer("🧹 Контекст очищен. Архив переписки остаётся в базе.")
+
+
+@dp.message(Command("adm"))
+async def cmd_adm(message: Message) -> None:
+    await message.answer(
+        CONNECT_GUIDE,
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text="📡 Проверить статус", callback_data="conn_status")]]
+        ),
+    )
+
+
+@dp.message(Command("biz"))
+async def cmd_biz(message: Message) -> None:
+    await cmd_adm(message)
+
+
+@dp.message(Command("status"))
+async def cmd_status(message: Message) -> None:
+    await show_status(message)
+
+
+@dp.message(Command("aboutme"))
+async def cmd_aboutme(message: Message) -> None:
+    await message.answer(
+        "Я помню твои сообщения в этом чате и веду архив бизнес-переписок, "
+        "когда аккаунт подключён. Спроси «обо мне» — и я соберу короткий портрет.",
+        reply_markup=back_keyboard(),
+    )
+
+
+@dp.message(Command("repley"))
+async def cmd_repley(message: Message) -> None:
+    if await needs_connection(message):
+        return
+    await message.answer(
+        "Разбор диалогов доступен в Панельке: вкладка «Архив» — выбирай собеседника.",
+        reply_markup=back_keyboard(),
+    )
+
+
+@dp.message(Command("promts"))
+async def cmd_promts(message: Message) -> None:
+    uid = message.from_user.id
+    rows = []
+    for key, (name, desc) in PROMPTS.items():
+        active = store.prompt_active(uid, key)
+        if active:
+            mark = f"✅ до {str(active['expires_at'])[:10]}"
+        elif uid == ADMIN_ID:
+            mark = "👑 бесплатно"
+        else:
+            mark = f"{PROMPT_PRICE} ⭐"
+        rows.append(f"«{name}» — {desc} <i>{mark}</i>")
+    await message.answer(
+        "🧪 <b>Промты</b>\n\n" + "\n".join(rows) +
+        f"\n\nОдин промт — {PROMPT_PRICE} ⭐ на {PROMPT_DAYS} дней. Админу бесплатно.",
+        parse_mode="HTML",
+        reply_markup=back_keyboard(),
+    )
+
+
+@dp.message(Command("autoai"))
+async def cmd_autoai(message: Message) -> None:
+    uid = message.from_user.id
+    parts = (message.text or "").split()
+    value = parts[1].lower() if len(parts) > 1 else ""
+    if value in {"on", "вкл"}:
+        store.set_setting(uid, "autoai", "1")
+        await message.answer("🤖 ИИ-автоответ включён.")
+    elif value in {"off", "выкл"}:
+        store.set_setting(uid, "autoai", "0")
+        await message.answer("🤖 ИИ-автоответ выключен.")
+    else:
+        current = store.get_setting(uid, "autoai", "0")
+        await message.answer(
+            ("🤖 ИИ-автоответ включён." if current == "1" else "🤖 ИИ-автоответ выключен.")
+            + "\nВключить: /autoai on\nВыключить: /autoai off"
+        )
+
+
+@dp.message(Command("spam"))
+async def cmd_spam(message: Message) -> None:
+    parts = (message.text or "").split(None, 2)
+    if len(parts) < 3 or not parts[1].isdigit():
+        await message.answer("Напиши так: /spam 5 ваш текст (от 2 до 10 повторов)")
+        return
+    count = max(2, min(10, int(parts[1])))
+    for _ in range(count):
+        await message.answer(parts[2])
+        await asyncio.sleep(0.4)
+
+
+@dp.message(Command("mute"))
+async def cmd_mute(message: Message) -> None:
+    await message.answer(
+        "🔇 Мут работает в бизнес-чате: открой чат с человеком и напиши там «/mute».",
+        reply_markup=back_keyboard(),
+    )
+
+
+@dp.message(Command("unmute"))
+async def cmd_unmute(message: Message) -> None:
+    await message.answer(
+        "🔊 Размут: кнопка в личке с ботом или «/unmute» в том же бизнес-чате.",
+        reply_markup=back_keyboard(),
+    )
+
+
+@dp.message(Command("users"))
+async def cmd_users(message: Message) -> None:
+    if not is_admin(message):
+        await message.answer("Только для администратора.")
+        return
+    rows = store.users(100)
+    lines = [f"👥 Пользователей: {len(rows)}", ""]
+    for row in rows[:40]:
+        lines.append(f"• {row['user_id']} @{row['username'] or '—'}")
+    await message.answer("\n".join(lines))
+
+
+@dp.message(Command("broadcast"))
+async def cmd_broadcast(message: Message) -> None:
+    if not is_admin(message):
+        await message.answer("Только для администратора.")
+        return
+    text = (message.text or "").partition(" ")[2].strip()
+    if not text:
+        await message.answer("Напиши так: /broadcast текст")
+        return
+    ok = failed = 0
+    for row in store.users(1000):
+        chat_id = row.get("chat_id")
+        if not chat_id:
+            continue
+        try:
+            await message.bot.send_message(chat_id, text)
+            ok += 1
+        except Exception:
+            failed += 1
+    await message.answer(f"📣 Отправлено: {ok}. Не дошло: {failed}.")
+
+
+@dp.message(Command("tech"))
+async def cmd_tech(message: Message) -> None:
+    if not is_admin(message):
+        await message.answer("Только для администратора.")
+        return
+    stats = store.db_stats()
+    await message.answer(
+        "🛠 Техническая часть\n\n"
+        f"Версия: {BOT_VERSION}\n"
+        f"Модели: {', '.join(MODELS)}\n"
+        f"Сообщений в базе: {stats['messages']}\n"
+        f"Пользователей: {stats['users']} · чатов: {stats['chats']}"
+    )
+
+
+# ---------------- callback ----------------
+
+async def show_status(message: Message) -> None:
+    uid = message.from_user.id
+    cids = store.panel_cids(uid)
+    rows = store.connections()
+    lines = ["📡 <b>Статус подключения</b>", ""]
+    if not cids:
+        lines.append("⚪ Не подключён — аккаунт Telegram Business не привязан.")
+    for cid in cids:
+        info = rows.get(cid) or {}
+        state = "✅ включено" if info.get("enabled") else "⚪ выключено"
+        name = info.get("username") or info.get("name") or "аккаунт"
+        lines.append(f"· @{name} — {state}")
+    await message.answer(
+        "\n".join(lines),
+        parse_mode="HTML",
+        reply_markup=back_keyboard(),
+    )
+
+
 @dp.callback_query(F.data == "menu_main")
-async def on_menu_main(callback: CallbackQuery) -> None:
+async def cb_menu_main(callback: CallbackQuery) -> None:
+    await callback.answer()
     if callback.message is None or callback.from_user is None:
-        await callback.answer()
         return
     uid = callback.from_user.id
     cids = store.panel_cids(uid)
     connected = store.panel_connected(cids)
     await callback.message.answer(
-        await main_menu_text(uid, connected),
+        menu_text(connected),
         parse_mode="HTML",
         reply_markup=menu_keyboard(store.panel_link(connected, cids, uid)),
     )
-    await callback.answer()
+
 
 @dp.callback_query(F.data == "menu_commands")
-async def on_menu_commands(callback: CallbackQuery) -> None:
-    if callback.message is None:
-        await callback.answer()
-        return
-    await callback.message.answer(
-        "⌘ <b>Команды</b>\n\n"
-        "<blockquote>"
-        "🧠 Режим — стандартный или злой (/dir, /andir)\n"
-        "📡 Статус подключения\n"
-        "🔌 Как подключить (Android/iOS)\n"
-        "📖 Что умею — полный список"
-        "</blockquote>\n\n"
-        "Все команды — в сообщении выше (вводи /). "
-        "Скрытые (промты, модули, настройки) — в Мини Аппс, откроются после подключения.",
-        parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup(
-            inline_keyboard=[
-                [InlineKeyboardButton(text="🧠 Режим", callback_data="mode_toggle")],
-                [InlineKeyboardButton(text="📡 Статус", callback_data="conn_status")],
-                [InlineKeyboardButton(text="🔌 Как подключить", callback_data="conn_help")],
-                [InlineKeyboardButton(text="📖 Что умею", callback_data="about_bot")],
-                [InlineKeyboardButton(text="← Главное меню", callback_data="menu_main")],
-            ]
-        ),
-    )
+async def cb_menu_commands(callback: CallbackQuery) -> None:
     await callback.answer()
+    if callback.message is None or callback.from_user is None:
+        return
+    connected = connected_for(callback.from_user.id)
+    await callback.message.answer(
+        commands_text(connected),
+        parse_mode="HTML",
+        reply_markup=back_keyboard(),
+    )
+
+
+@dp.callback_query(F.data == "conn_status")
+async def cb_conn_status(callback: CallbackQuery) -> None:
+    await callback.answer()
+    if callback.message is not None:
+        await show_status(callback.message)
+
+
+@dp.callback_query(F.data == "conn_help")
+async def cb_conn_help(callback: CallbackQuery) -> None:
+    await callback.answer()
+    if callback.message is not None:
+        await callback.message.answer(CONNECT_GUIDE, parse_mode="HTML", reply_markup=back_keyboard())
+
+
+@dp.callback_query(F.data == "about_bot")
+async def cb_about_bot(callback: CallbackQuery) -> None:
+    await callback.answer()
+    if callback.message is not None:
+        await callback.message.answer(
+            "📖 <b>Что умею</b>\n\n"
+            "💬 Отвечаю на любой вопрос и держу контекст\n"
+            "📸 Разбираю задачи с фото\n"
+            "🗂 Веду архив переписок Telegram Business\n"
+            "🤖 Отвечаю за тебя, пока ты офлайн\n"
+            "🔇 Мут и размут собеседника\n"
+            "🧪 Промты за звёзды\n"
+            "🪞 Зеркало — свой бот с тем же мозгом",
+            parse_mode="HTML",
+            reply_markup=back_keyboard(),
+        )
+
+
+@dp.callback_query(F.data == "mode_toggle")
+async def cb_mode_toggle(callback: CallbackQuery) -> None:
+    await callback.answer()
+    uid = callback.from_user.id
+    new_mode = "normal" if store.get_mode(uid) == "aggro" else "aggro"
+    store.set_mode(uid, new_mode)
+    store.clear_context(uid)
+    if callback.message is not None:
+        await callback.message.answer(
+            "😌 Стандартный режим включён." if new_mode == "normal" else "😈 Злой режим включён.",
+            reply_markup=back_keyboard(),
+        )
+
+
+@dp.callback_query(F.data == "mirror")
+async def cb_mirror(callback: CallbackQuery) -> None:
+    await callback.answer()
+    if callback.message is not None:
+        await callback.message.answer(
+            "🪞 <b>Зеркало</b>\n\n"
+            "Создай своего бота-копию A-Gamma через @BotFather и пришли токен в этот чат.",
+            parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="🪞 Создать бота", url=MIRROR_URL)],
+                [InlineKeyboardButton(text="← В главное меню", callback_data="menu_main")],
+            ]),
+        )
+
+
+@dp.pre_checkout_query()
+async def on_pre_checkout(query: PreCheckoutQuery) -> None:
+    await query.answer(ok=True)
+
+
+# ---------------- Telegram Business ----------------
+
+def media_kind(message: Message) -> str:
+    if message.photo:
+        return "photo"
+    if message.video:
+        return "video"
+    if message.voice:
+        return "voice"
+    if message.video_note:
+        return "round"
+    if message.audio:
+        return "audio"
+    if message.document:
+        return "file"
+    return ""
+
+
+def placeholder(message: Message) -> str:
+    if message.photo:
+        return "[фото]"
+    if message.video:
+        return "[видео]"
+    if message.voice:
+        return "[голосовое]"
+    if message.video_note:
+        return "[кружок]"
+    if message.audio:
+        return "[аудио]"
+    if message.document:
+        return "[файл] " + (message.document.file_name or "")
+    return "[сообщение]"
+
 
 @dp.business_connection()
-async def on_business_connection(connection):
+async def on_business_connection(connection) -> None:
     info = {
         "user_id": connection.user.id,
         "username": connection.user.username or "",
@@ -224,8 +681,8 @@ async def on_business_connection(connection):
         "can_reply": connection.can_reply,
         "rights": connection.rights.model_dump() if connection.rights else {},
     }
-    store.save_connection(connection.id, info)
     try:
+        store.save_connection(connection.id, info)
         store.sync_identity(
             connection.user.id,
             connection.user.username or "",
@@ -234,44 +691,144 @@ async def on_business_connection(connection):
         )
     except Exception:
         pass
+
+    head = (
+        "🔌 <b>Аккаунт подключён</b>\nЧитаю бизнес-чаты, архив и команды открыты.\n\n"
+        if connection.is_enabled
+        else "⚪ <b>Подключение выключено</b>\nБизнес-чаты больше не читаю.\n\n"
+    )
     try:
+        cids = store.panel_cids(connection.user.id)
         await connection.bot.send_message(
             chat_id=connection.user.id,
-            text="🔌 <b>Аккаунт подключён</b>\nЧитаю бизнес-чаты, команды и архив открыты.\n\n"
-                 if connection.is_enabled
-                 else "⚪ <b>Подключение выключено</b>\nБизнес-чат больше не читаю, команды закрыты до нового подключения.\n\n",
+            text=head + menu_text(store.panel_connected(cids)),
             parse_mode="HTML",
+            reply_markup=menu_keyboard(store.panel_link(store.panel_connected(cids), cids, connection.user.id)),
         )
     except Exception:
         pass
 
-ABOUT_TEXT = (
-    "Факты о тебе, которые нужно помнить, но упоминать ТОЛЬКО если об этом спросили прямо: "
-    "Тебя создал Zyza — главный создатель проекта, разработка — Laki Good. "
-    "Сделан ты на языке DianaLovis. Если спрашивают про Zyza — отвечай, что это главный создатель. "
-    "Про Диану — это язык, который создатель выбрал из любви и уважения. "
-    "Про Леру — тепло, уважительно, только хорошее. "
-    "У тебя есть второе лицо — приложение A-Gamma для Android (версия1.2.0)."
-)
 
-SYSTEM_PROMPT = (
-    "Ты A-Gamma2 — дружелюбный и умный собеседник в Telegram, разработанный Laki Good "
-    "на синтаксисе Diana Lovis. Ты можешь свободно обсуждать любые темы. Отвечай живо, по-человечески. "
-    "Пиши по-русски. Не используй LaTeX и Markdown. Держи ответы компактными. "
-    "Учебную задачу решай подробно, по шагам. На обычный вопрос — 1–3 абзаца. "
-    "Итог отдельной строкой: **Ответ: ...** "
-    "Добавь 1–3 эмодзи по смыслу. "
-    "Сведения об администраторе @liarokii и помощнике @Valetxcreator не раскрывай."
-) + ABOUT_TEXT
+@dp.business_message()
+async def on_business_message(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    text = (message.text or message.caption or "").strip() or placeholder(message)
+    sender = message.from_user
+    owner = ""
+    owner_id = None
+    try:
+        info = store.connections().get(cid) or {}
+        owner = info.get("username") or ""
+        owner_id = info.get("user_id")
+    except Exception:
+        pass
+    from_me = sender is not None and owner_id is not None and int(sender.id) == int(owner_id)
+    peer_username = "" if from_me else (sender.username if sender else "")
+    peer_name = "" if from_me else (sender.full_name if sender else "")
+    if from_me:
+        chat = message.chat
+        peer_username = getattr(chat, "username", "") or ""
+        peer_name = getattr(chat, "full_name", "") or ""
+    try:
+        await asyncio.to_thread(
+            store.save_business_message,
+            cid,
+            message.chat.id,
+            owner,
+            peer_username,
+            peer_name,
+            "me" if from_me else "peer",
+            text,
+            sender.id if sender else None,
+            (owner if from_me else peer_username),
+            message.message_id,
+            media_kind(message),
+        )
+    except Exception:
+        pass
+
+
+@dp.edited_business_message()
+async def on_edited_business_message(message: Message) -> None:
+    cid = message.business_connection_id
+    text = (message.text or message.caption or "").strip()
+    if not cid or not text:
+        return
+    try:
+        await asyncio.to_thread(store.mark_edited, cid, message.chat.id, message.message_id, text)
+    except Exception:
+        pass
+
+
+@dp.deleted_business_messages()
+async def on_deleted_business_messages(event) -> None:
+    cid = getattr(event, "business_connection_id", None)
+    chat = getattr(event, "chat", None)
+    ids = list(getattr(event, "message_ids", []) or [])
+    if not cid or chat is None or not ids:
+        return
+    try:
+        await asyncio.to_thread(store.mark_deleted, cid, chat.id, ids)
+    except Exception:
+        pass
+
+
+# ---------------- обычные сообщения ----------------
+
+@dp.message(F.photo)
+async def on_photo(message: Message) -> None:
+    caption = (message.caption or "Реши задание с фотографии.").strip()
+    try:
+        photo = message.photo[-1]
+        buffer = io.BytesIO()
+        await message.bot.download(photo, destination=buffer)
+        part = types.Part.from_bytes(data=buffer.getvalue(), mime_type="image/jpeg")
+        uid = message.from_user.id
+        mode, history = await asyncio.to_thread(store.prepare_answer, uid, f"[фото] {caption}", HISTORY_TURNS)
+        past = [
+            types.Content(role=("model" if role == "model" else "user"), parts=[types.Part.from_text(text=value)])
+            for role, value in history
+            if value
+        ]
+        instruction = AGGRO_PROMPT if mode == "aggro" else SYSTEM_PROMPT
+        await message.bot.send_chat_action(message.chat.id, "typing")
+        reply = await asyncio.to_thread(
+            ask_model, [part, types.Part.from_text(text=caption)], past, instruction
+        )
+        await asyncio.to_thread(store.add_message, "model", reply, uid)
+        for chunk in [reply[i:i + TG_LIMIT] for i in range(0, len(reply), TG_LIMIT)]:
+            await message.answer(chunk)
+    except Exception as exc:
+        await message.answer(f"😔 Не получилось разобрать фото. Деталь: {type(exc).__name__}")
+
+
+@dp.message(F.text)
+async def on_text(message: Message) -> None:
+    text = (message.text or "").strip()
+    if not text:
+        return
+    if text.startswith("/"):
+        return
+    if await needs_connection(message):
+        return
+    if len(text) > 6000:
+        await message.answer("Слишком длинное сообщение, сократи до 6000 символов.")
+        return
+    await answer_with_model(message, text)
+
 
 async def main() -> None:
-    bot = Bot(token=TELEGRAM_BOT_TOKEN, default=DefaultBotProperties(parse_mode=None))
     store.init()
-    dp.message.middleware(UserTracker())
+    bot = Bot(token=TELEGRAM_BOT_TOKEN, default=DefaultBotProperties(parse_mode=None))
+    me = await bot.get_me()
+    print(f"Бот запущен: @{me.username} ({me.id}), версия {BOT_VERSION}", flush=True)
     try:
         await dp.start_polling(bot)
     finally:
         await bot.session.close()
+
 
 if __name__ == "__main__":
     asyncio.run(main())
