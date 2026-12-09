@@ -44,7 +44,7 @@ ADMIN_ID = 8513244807
 BOT_VERSION = "3.2.0"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/").strip()
-MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=3").strip()
+MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=4").strip()
 MIRROR_URL = "https://t.me/newbot/gamma_zyzabot/agamma_mirror_bot"
 SUPPORT_URL = "https://t.me/liarokii"
 GUIDE_ANDROID = "https://telegram.org/faq#business"
@@ -211,16 +211,16 @@ def commands_text(connected: bool) -> str:
         "«⚡ Команды»\n\n"
         f"<blockquote>«Бизнес-бот: {status.strip('«»')}»</blockquote>\n"
         "<b>«Все команды»</b>\n"
-        "«/start» — «главное меню»\n"
-        "«/help» — «как пользоваться»\n"
-        "«/vopros» — «что умею»\n"
-        "«/dir» — «злой режим»\n"
-        "«/andir» — «стандартный режим»\n"
-        "«/reset» — «очистить контекст»\n"
-        "«/aboutme» — «что знаю о тебе»\n"
-        "«/repley» — «диалоги и кто кем приходится»\n"
-        "«/promts» — «промты за звёзды»\n"
-        "«/adm» — «инструкция подключения»\n"
+        "«/start» — главное меню\n"
+        "«/help» — как пользоваться\n"
+        "«/vopros» — что умею\n"
+        "«/dir» — злой режим\n"
+        "«/andir» — стандартный режим\n"
+        "«/reset» — очистить контекст\n"
+        "«/aboutme» — что знаю о тебе\n"
+        "«/repley» — диалоги и кто кем приходится\n"
+        "«/promts» — промты за звёзды\n"
+        "«/adm» — инструкция подключения\n"
         "«/status» — «проверить подключение»\n\n"
         "<b>«Слежка»</b>\n"
         "«/mute» — «заглушить собеседника»\n"
@@ -296,9 +296,21 @@ async def refresh_one(bot, cid: str) -> dict | None:
         before = {}
     try:
         conn = await asyncio.wait_for(
-            bot.get_business_connection(business_connection_id=cid), timeout=5
+            bot.get_business_connection(business_connection_id=cid), timeout=3
         )
-    except Exception:
+    except Exception as exc:
+        text = str(exc)
+        if "BUSINESS_CONNECTION" in text or "not found" in text.lower():
+            stale = {"user_id": (store.connections().get(cid) or {}).get("user_id") or 0,
+                     "username": "", "name": "", "enabled": False,
+                     "can_reply": False, "rights": {}}
+            try:
+                store.save_connection(cid, stale)
+            except Exception:
+                pass
+            print(f"[conn] {cid} больше не активен: {type(exc).__name__}", flush=True)
+        else:
+            print(f"[conn] {cid} проверить не удалось: {type(exc).__name__}", flush=True)
         return None
     fresh = {
         "user_id": conn.user.id,
@@ -383,9 +395,9 @@ async def send_menu(message: Message, note: str = "") -> None:
     uid = message.from_user.id
     print(f"[menu] меню для {uid}, заметка: {note or '-'}", flush=True)
     try:
-        await refresh_connections(message.bot, uid)
+        asyncio.create_task(refresh_connections(message.bot, uid))
     except Exception as exc:
-        print(f"[menu] статус не обновился: {type(exc).__name__}", flush=True)
+        print(f"[menu] проверка не запустилась: {type(exc).__name__}", flush=True)
     def build_parts():
         ids = store.panel_cids(uid)
         on = store.panel_connected(ids)
@@ -935,7 +947,7 @@ async def cb_menu_main(callback: CallbackQuery) -> None:
     if callback.from_user is None:
         return
     uid = callback.from_user.id
-    await refresh_connections(callback.bot, uid)
+    asyncio.create_task(refresh_connections(callback.bot, uid))
 
     def parts():
         ids = store.panel_cids(uid)
@@ -961,12 +973,9 @@ async def cb_conn_status(callback: CallbackQuery) -> None:
     if callback.from_user is None:
         return
     uid = callback.from_user.id
-    try:
-        await refresh_connections(callback.bot, uid)
-    except Exception as exc:
-        print(f"[status] проверка не удалась: {type(exc).__name__}", flush=True)
     rows = await asyncio.to_thread(store.connections)
     cids = store.panel_cids(uid)
+    asyncio.create_task(refresh_connections(callback.bot, uid))
     lines = ["«📡 Статус подключения»", ""]
     if not cids:
         lines.append("«⚪ Не подключён» — аккаунт Telegram Business не привязан.")
