@@ -49,4 +49,22 @@ jobs:
           except Exception:
               print("SAVE FAILED", flush=True)
               traceback.print_exc()
+          try:
+              import asyncio
+              import bot as botmod
+              from aiogram.types import BusinessConnection
+              obj = BusinessConnection.model_validate({
+                  "id": "testcid2",
+                  "user": {"id": 8513244807, "is_bot": False, "first_name": "Test", "username": "liarokii"},
+                  "user_chat_id": 8513244807,
+                  "date": 0,
+                  "can_reply": True,
+                  "is_enabled": True,
+              })
+              asyncio.run(botmod._save_connection_event(obj))
+              print("handler ok, connections:", list(store.connections()), flush=True)
+              store._write("DELETE FROM connections WHERE connection_id='testcid2'")
+          except Exception:
+              print("HANDLER FAILED", flush=True)
+              traceback.print_exc()
           PY
