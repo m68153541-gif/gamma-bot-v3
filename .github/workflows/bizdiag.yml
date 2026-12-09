@@ -41,6 +41,22 @@ jobs:
                             "user=", c.user.id, flush=True)
                   except Exception as e:
                       print("TG", cid, "error:", str(e)[:160], flush=True)
+              for cid in ["RJOdI63J0UhdIwAA46qrsQKeJFc"]:
+                  try:
+                      c = await bot.get_business_connection(business_connection_id=cid)
+                      info = {
+                          "user_id": c.user.id,
+                          "username": c.user.username or "",
+                          "name": c.user.full_name,
+                          "enabled": c.is_enabled,
+                          "can_reply": c.can_reply,
+                          "rights": {},
+                      }
+                      st.save_connection(cid, info)
+                      print("SAVE OK", cid, st.connections().get(cid), flush=True)
+                  except Exception:
+                      print("SAVE TRACE", cid, flush=True)
+                      traceback.print_exc()
               await bot.session.close()
 
           asyncio.run(main())
