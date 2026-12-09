@@ -1,0 +1,40 @@
+name: Business diag
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Check business mode and db
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import asyncio, os
+          from aiogram import Bot
+          import store
+
+          async def main():
+              bot = Bot(token=os.environ["TELEGRAM_BOT_TOKEN"])
+              me = await bot.get_me()
+              print("user:", me.username, me.id, flush=True)
+              print("can_connect_to_business:", getattr(me, "can_connect_to_business", "нет поля"), flush=True)
+              print("can_join_groups:", getattr(me, "can_join_groups", None), flush=True)
+              updates = await bot.get_updates(limit=1, timeout=1, allowed_updates=["business_connection"])
+              print("getUpdates(ok):", len(updates), flush=True)
+              await bot.session.close()
+
+          asyncio.run(main())
+          store.init()
+          print("connections:", store.connections(), flush=True)
+          print("events:", store.last_events(10), flush=True)
+          PY
