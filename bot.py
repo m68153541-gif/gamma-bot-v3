@@ -55,7 +55,7 @@ if not GEMINI_API_KEY:
 
 client = genai.Client(
     api_key=GEMINI_API_KEY,
-    http_options=types.HttpOptions(timeout=30000, max_retries=0),
+    http_options=types.HttpOptions(timeout=30000),
 )
 
 dp = Dispatcher()
