@@ -66,7 +66,8 @@ jobs:
           except Exception:
               pass
           print("connections:", store.connections(), flush=True)
-          print("events:", store.last_events(10), flush=True)
+          print("events:", store.last_events(40), flush=True)
+          print("stats:", store.db_stats(), flush=True)
           import traceback, aiogram
           from aiogram.types import BusinessConnection
           print("aiogram:", aiogram.__version__, flush=True)
