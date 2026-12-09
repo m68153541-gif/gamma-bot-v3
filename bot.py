@@ -1686,13 +1686,29 @@ async def cb_conn_status(callback: CallbackQuery) -> None:
         await asyncio.wait_for(refresh_connections(callback.bot, uid), timeout=8)
     except Exception as exc:
         print(f"[status] проверка: {type(exc).__name__}", flush=True)
+    try:
+        seen = await asyncio.to_thread(store.seen_cids)
+        known = set(store.panel_cids(uid))
+        for cid in seen:
+            if cid in known:
+                continue
+            fresh = await refresh_one(callback.bot, cid)
+            if fresh and int(fresh.get("user_id") or 0) == int(uid):
+                known.add(cid)
+                print(f"[status] подключение найдено в журнале: {cid}", flush=True)
+    except Exception as exc:
+        print(f"[status] журнал: {type(exc).__name__}", flush=True)
     rows = await asyncio.to_thread(store.connections)
     cids = store.panel_cids(uid)
     lines = ["«📡 Статус подключения»", ""]
     if not cids:
-        lines.append("«⚪ Не подключён» — в базе нет ни одного подключения.")
-        lines.append("Подключи бота в Telegram: Настройки → Аккаунт → Автоматизация чатов.")
-        lines.append("После подключения нажми «🔄 Обновить».")
+        lines.append("«⚪ Не подключён» — Telegram не присылал событие об подключении.")
+        lines.append("Проверь по порядку:")
+        lines.append("1. У аккаунта есть Telegram Premium.")
+        lines.append("2. Настройки → Аккаунт → Автоматизация чатов → выбери @"
+                     + BOT_USERNAME + " и включи все разрешения.")
+        lines.append("3. Отключи и подключи бота заново — событие приходит только в момент подключения.")
+        lines.append("4. Нажми «🔄 Обновить».")
     for cid in cids:
         info = rows.get(cid) or {}
         state = "«✅ активно»" if info.get("enabled") else "«⚪ отключено, архив заморожен»"

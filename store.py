@@ -678,3 +678,11 @@ def last_events(limit: int = 25):
         return _rows("SELECT kind, cid, ts FROM events ORDER BY id DESC LIMIT %s", (int(limit),))
     except Exception:
         return []
+
+
+def seen_cids() -> list:
+    try:
+        rows = _rows("SELECT DISTINCT cid FROM events WHERE kind = 'business_connection' AND cid <> ''")
+    except Exception:
+        return []
+    return [r["cid"] for r in rows]
