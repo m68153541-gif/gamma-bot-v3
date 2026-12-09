@@ -29,7 +29,7 @@ load_dotenv()
 TELEGRAM_BOT_TOKEN = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
 GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
 
-DEFAULT_MODELS = "gemini-2.5-flash-lite,gemini-2.0-flash,gemini-1.5-flash"
+DEFAULT_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite"
 MODELS = [m.strip() for m in (os.getenv("MODELS") or DEFAULT_MODELS).split(",") if m.strip()]
 
 ASK_DEADLINE_SECONDS = 20

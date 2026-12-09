@@ -4,6 +4,12 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+  schedule:
+    - cron: "0 */5 * * *"
+
+concurrency:
+  group: bot-polling
+  cancel-in-progress: true
 
 jobs:
   check:
