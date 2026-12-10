@@ -283,7 +283,7 @@
       <div class="btnrow">
         <button class="btn primary" id="afkTextSave">Сохранить текст</button>
       </div>
-      <div class="hint">Тумблеры применяются сразу в боте. Если отвечать должен не текст, а нейросеть — включите «Отвечать вместо меня».</div>
+      <div class="hint">Переключается сразу, без перехода в бота. «Отвечать вместо меня» — ответы нейросетью, «Режим AFK» — твоим текстом. Работает, когда аккаунт подключён.</div>
     </div>
 
     <div id="adminBlock" class="hide">
@@ -1076,21 +1076,27 @@ function bind(){
     if (tr) {
       const k = tr.dataset.toggle;
       if (k === 'autoai' || k === 'afk') {
-        if (!connNow) {
-          openModal('Сначала подключи бота',
-            '<p>Эти режимы работают только при подключённом Telegram Business. Без него бот не видит личные сообщения.</p>',
-            '<button class="btn primary" id="toGuide">Инструкция</button>');
-          haptic();
-          return;
-        }
         const on = shownToggle(k);
-        pendSet(k, on ? '0' : '1');
+        const next = on ? '0' : '1';
+        if (k === 'autoai') DATA.st.ai = next; else DATA.st.afk = next;
+        if (next === '1' && k === 'autoai') { DATA.st.afk = '0'; }
+        if (next === '1' && k === 'afk') { DATA.st.ai = '0'; }
+        pendSet(k, null);
         applyToggles();
-        saveSetting(k, on ? '0' : '1').then(ok => {
-          if (!ok) { pendSet(k, null); applyToggles(); toast('Не удалось сохранить'); }
-          else { toast(on ? 'Выключено' : 'Включено'); }
-        });
         haptic();
+        saveSetting(k, next).then(ok => {
+          if (!ok) {
+            if (k === 'autoai') DATA.st.ai = next === '1' ? '0' : '1'; else DATA.st.afk = next === '1' ? '0' : '1';
+            applyToggles();
+            toast('Не удалось сохранить');
+          } else {
+            if (next === '1') {
+              const other = k === 'autoai' ? 'afk' : 'autoai';
+              saveSetting(other, '0');
+            }
+            toast(next === '1' ? (k === 'autoai' ? 'ИИ отвечает за тебя' : 'Отвечаю заготовкой') : 'Выключено');
+          }
+        });
         return;
       }
       state.cfg[k] = !state.cfg[k]; saveCfg(); applyToggles(); haptic(); beep(); return;
@@ -1138,7 +1144,6 @@ function bind(){
     if (e.target.id === 'afkTextSave') {
       const txt = ($('#autoPrompt').value || '').trim();
       if (!txt) { toast('Напишите, что отвечать'); return; }
-      if (!connNow) { openModal('Сначала подключи бота', '<p>Без Telegram Business автоответ не работает.</p>', '<button class="btn primary" id="toGuide">Инструкция</button>'); return; }
       saveSetting('afk_text', txt).then(ok => toast(ok ? 'Текст сохранён' : 'Не удалось сохранить'));
       return;
     }
