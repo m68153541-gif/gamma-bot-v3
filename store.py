@@ -533,6 +533,9 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
     payload["t"] = save_panel_cache(user_id, {k: v for k, v in payload.items() if k != "t"})
 
     def build(data):
+        token = data.get("t") or ""
+        if token:
+            return base + "#t=" + token
         blob = base64.urlsafe_b64encode(
             zlib.compress(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode(), 9)
         ).decode().rstrip("=")

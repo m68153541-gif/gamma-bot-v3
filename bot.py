@@ -1689,93 +1689,22 @@ async def on_text(message: Message) -> None:
     text = (message.text or "").strip()
     if not text:
         return
-    try:
-        store.log_event("on_text", (text[:1] if text else ""))
-    except Exception:
-        pass
     if text.startswith("/"):
         return
-    uid = message.from_user.id
-    if AFK_TEXT_WAIT.pop(uid, False):
-        store.set_setting(uid, "afk_text", text[:200])
-        await message.answer(f"«✍️ Заготовка сохранена: {text[:200]}»\n"
-                             "Бот ответит ею, когда включён AFK.")
-        return
-    if DIALOG_WAIT.pop(uid, False):
-        names = re.findall(r"@?([A-Za-z0-9_]{3,64})", text)
-        if len(names) < 2:
-            DIALOG_WAIT[uid] = True
-            await message.answer("Нужно два юзернейма: @ник1 @ник2")
-            return
-        pair = find_pair(uid, names[0], names[1])
-        if not pair:
-            await message.answer(f"«В базе нет диалога @{names[0]} и @{names[1]}.»")
-            return
-        cid, chat_id = pair
-        data = transcript(cid, chat_id)
-        if not data:
-            await message.answer("«В базе нет сообщений этого диалога.»")
-            return
-        await message.bot.send_chat_action(message.chat.id, "typing")
-        try:
-            text_out = await asyncio.to_thread(db_ask, CHAT_RULES, data)
-        except Exception:
-            await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
-            return
-        await message.answer(
-            f"💬 <b>Диалог @{names[0].lstrip('@')} ↔ @{names[1].lstrip('@')}</b>\n\n{text_out}",
-            parse_mode="HTML",
-        )
-        return
-    if re.search(r"(?i)расскажи.*диалог", text):
-        DIALOG_WAIT[uid] = True
-        await message.answer("Пришли два юзернейма: @ник1 @ник2 — посмотрю их диалог в базе.")
-        return
-    about = re.search(r"(?i)расскажи(?:\s+мне)?\s+(?:о|про)\s+@?([A-Za-z0-9_]{3,64})", text)
-    if about:
-        name = about.group(1)
-        found = find_peer(uid, name)
-        if not found:
-            await message.answer(f"«В базе нет @{name} — я не видел переписки с ним.»")
-            return
-        cid, chat_id, info = found
-        data = transcript(cid, chat_id)
-        if not data:
-            await message.answer(f"«В базе нет сообщений с @{name}.»")
-            return
-        await message.bot.send_chat_action(message.chat.id, "typing")
-        try:
-            text_out = await asyncio.to_thread(db_ask, PERSON_RULES, data)
-        except Exception:
-            await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
-            return
-        who = info.get("name") or ("@" + (info.get("username") or name))
-        await message.answer(f"👤 <b>{who}</b>\n\n{text_out}", parse_mode="HTML")
-        return
-    promt_state = PROMT_WAIT.get(message.from_user.id)
-    if promt_state:
-        await promt_step(message, text, promt_state)
-        return
-    if REPLEY_WAIT.pop(message.from_user.id, False):
-        match = re.search(r"@?([A-Za-z0-9_]{3,64})", text)
-        if not match:
-            await message.answer("Не понял юзернейм. Напиши так: @username")
-            return
-        await reply_report(message, match.group(1))
-        return
+    uid = message.from_user.id if message.from_user else 0
+    try:
+        store.log_event("on_text", "")
+    except Exception:
+        pass
     if len(text) > 6000:
         await message.answer("Слишком длинное сообщение, сократи до 6000 символов.")
         return
-    try:
-        store.log_event("text_go", "")
-    except Exception:
-        pass
     try:
         await answer_with_model(message, text)
     except Exception as exc:
         print(f"[text] ошибка ответа: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
         try:
-            store.log_event("text_error_" + type(exc).__name__, "")
+            store.log_event("text_error_" + type(exc).__name__, str(uid))
         except Exception:
             pass
         try:

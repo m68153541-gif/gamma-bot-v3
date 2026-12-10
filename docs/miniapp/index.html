@@ -432,6 +432,11 @@ function saveCfg(){ const r = JSON.stringify(state.cfg);
 
 async function decodePayload(){
   const h = location.hash || '';
+  const t = h.match(/t=([A-Za-z0-9_-]{16,})/);
+  if (t) {
+    const data = await pullPanelToken(t[1]);
+    if (data) return data;
+  }
   let m = h.match(/z=([A-Za-z0-9_-]+)/);
   if (m) {
     const b = m[1].replace(/-/g,'+').replace(/_/g,'/');
@@ -801,6 +806,26 @@ function b64url(str){
 
 const SUPA_URL = 'https://nuvzzcdmxyqezchqbhjs.supabase.co';
 const SUPA_KEY = 'sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9';
+
+
+async function pullPanelToken(token){
+  try {
+    const res = await fetch(SUPA_URL + '/rest/v1/rpc/panel_get', {
+      method: 'POST',
+      headers: {
+        'apikey': SUPA_KEY,
+        'Authorization': 'Bearer ' + SUPA_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ p_token: token })
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data) return null;
+    data.t = token;
+    return data;
+  } catch(e) { return null; }
+}
 
 async function pullPanel(){
   const token = DATA.t;
