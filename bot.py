@@ -1570,6 +1570,19 @@ async def save_media_copy(message: Message, cid: str) -> None:
 
 
 async def on_business_message(message: Message) -> None:
+    try:
+        await _handle_business_message(message)
+    except Exception as exc:
+        import traceback
+        print(f"[business] КРАШ: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
+        traceback.print_exc()
+        try:
+            store.log_event("biz_error_" + type(exc).__name__, str(message.business_connection_id or "")[:60])
+        except Exception:
+            pass
+
+
+async def _handle_business_message(message: Message) -> None:
     cid = message.business_connection_id
     if not cid:
         return
@@ -1647,8 +1660,16 @@ async def on_business_message(message: Message) -> None:
             media_kind(message),
             file_of(message),
         )
-    except Exception:
-        pass
+        try:
+            store.log_event("biz_saved", cid)
+        except Exception:
+            pass
+    except Exception as exc:
+        print(f"[business] не сохранено: {type(exc).__name__}: {str(exc)[:160]}", flush=True)
+        try:
+            store.log_event("biz_save_error_" + type(exc).__name__, cid)
+        except Exception:
+            pass
 
     await save_media_copy(message, cid)
     try:
