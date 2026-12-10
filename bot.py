@@ -319,14 +319,8 @@ async def refresh_one(bot, cid: str) -> dict | None:
                 store._write("DELETE FROM connections WHERE connection_id = %s", (cid,))
             except Exception:
                 pass
-            stale = {"user_id": (store.connections().get(cid) or {}).get("user_id") or 0,
-                     "username": "", "name": "", "enabled": False,
-                     "can_reply": False, "rights": {}}
-            try:
-                store.save_connection(cid, stale)
-            except Exception:
-                pass
-            print(f"[conn] {cid} больше не активен: {type(exc).__name__}", flush=True)
+            print(f"[conn] {cid} удалён: Telegram его не знает ({type(exc).__name__})", flush=True)
+            return None
         else:
             print(f"[conn] {cid} проверить не удалось: {type(exc).__name__}", flush=True)
         return None
