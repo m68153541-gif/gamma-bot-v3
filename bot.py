@@ -389,9 +389,10 @@ async def send_menu(message: Message, note: str = "") -> None:
     uid = message.from_user.id
     print(f"[menu] меню для {uid}, заметка: {note or '-'}", flush=True)
     try:
-        await asyncio.wait_for(refresh_connections(message.bot, uid), timeout=2)
+        asyncio.create_task(refresh_connections(message.bot, uid))
+        asyncio.create_task(asyncio.to_thread(store.refresh_panel, uid))
     except Exception as exc:
-        print(f"[menu] проверка не завершилась: {type(exc).__name__}", flush=True)
+        print(f"[menu] проверка не запустилась: {type(exc).__name__}", flush=True)
     def build_parts():
         ids = store.panel_cids(uid)
         on = store.panel_connected(ids)
@@ -407,21 +408,40 @@ async def send_menu(message: Message, note: str = "") -> None:
     caption = (note + "\n\n" if note else "") + menu_text(connected, uid, business_off)
     keyboard = menu_keyboard(link, business_off)
     try:
-        photo = MENU_IMAGE
+        cached = ""
         try:
-            from aiogram.types import FSInputFile
-            import os as _os
-            local_cover = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "docs", "miniapp", "cover.png")
-            if _os.path.exists(local_cover):
-                photo = FSInputFile(local_cover, filename="cover.png")
+            cached = store.get_setting(0, "menu_file_id", "")
         except Exception:
-            pass
-        await message.answer_photo(
-            photo=photo,
-            caption=caption[:1024],
-            parse_mode="HTML",
-            reply_markup=keyboard,
-        )
+            cached = ""
+        if cached:
+            sent = await message.answer_photo(
+                photo=cached,
+                caption=caption[:1024],
+                parse_mode="HTML",
+                reply_markup=keyboard,
+            )
+        else:
+            photo = MENU_IMAGE
+            try:
+                from aiogram.types import FSInputFile
+                import os as _os
+                local_cover = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "docs", "miniapp", "cover.png")
+                if _os.path.exists(local_cover):
+                    photo = FSInputFile(local_cover, filename="cover.png")
+            except Exception:
+                pass
+            sent = await message.answer_photo(
+                photo=photo,
+                caption=caption[:1024],
+                parse_mode="HTML",
+                reply_markup=keyboard,
+            )
+            try:
+                if getattr(sent, "photo", None):
+                    store.set_setting(0, "menu_file_id", sent.photo[-1].file_id)
+                    print("[menu] cover закэширован", flush=True)
+            except Exception:
+                pass
         print("[menu] ушло фото с кнопками", flush=True)
         return
     except Exception as exc:
@@ -1634,7 +1654,7 @@ async def on_business_message(message: Message) -> None:
     try:
         owner_uid = int(info.get("user_id") or 0)
         now_ts = time.monotonic()
-        if owner_uid and now_ts - PANEL_LAST.get(owner_uid, 0) > 120:
+        if owner_uid and now_ts - PANEL_LAST.get(owner_uid, 0) > 10:
             PANEL_LAST[owner_uid] = now_ts
             asyncio.create_task(asyncio.to_thread(store.refresh_panel, owner_uid))
     except Exception:
@@ -1794,7 +1814,19 @@ async def main() -> None:
     store.init()
     print("[boot] база готова", flush=True)
     global BOT, BOT_USERNAME
-    BOT = Bot(token=TELEGRAM_BOT_TOKEN, default=DefaultBotProperties(parse_mode=None))
+    session = None
+    proxy = (os.getenv("TG_PROXY") or "").strip()
+    if proxy:
+        try:
+            from aiogram.client.session.aiohttp import AiohttpSession
+            from aiohttp_socks import ProxyConnector
+            session = AiohttpSession()
+            print(f"[boot] прокси включён: {proxy}", flush=True)
+        except Exception as exc:
+            print(f"[boot] прокси недоступен: {type(exc).__name__}", flush=True)
+            session = None
+    BOT = Bot(token=TELEGRAM_BOT_TOKEN, session=session,
+              default=DefaultBotProperties(parse_mode=None))
     bot = BOT
     me = await bot.get_me()
     try:
