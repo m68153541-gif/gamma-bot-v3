@@ -165,8 +165,9 @@ def menu_keyboard(link: str | None = None, business_off: bool = False) -> Inline
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [panel, InlineKeyboardButton(text="⚡ Команды", callback_data="menu_commands")],
-            [InlineKeyboardButton(text="📡 Статус", callback_data="conn_status"),
-             InlineKeyboardButton(text="🆘 Помощь", url=SUPPORT_URL)],
+            [InlineKeyboardButton(text="🪞 Личный бот", callback_data="mirror"),
+             InlineKeyboardButton(text="📡 Статус", callback_data="conn_status")],
+            [InlineKeyboardButton(text="🆘 Поддержка", url=SUPPORT_URL)],
         ]
         + ([[InlineKeyboardButton(text="⚙️ Включить Business Mode", url="https://t.me/BotFather")]]
            if business_off else [])
@@ -1661,6 +1662,10 @@ async def on_text(message: Message) -> None:
     text = (message.text or "").strip()
     if not text:
         return
+    try:
+        store.log_event("on_text", (text[:1] if text else ""))
+    except Exception:
+        pass
     if text.startswith("/"):
         return
     uid = message.from_user.id
