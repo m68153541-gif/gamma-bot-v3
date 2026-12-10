@@ -589,12 +589,19 @@ function renderChat(id, mode){
     mode === 'media' ? !!m.md : true);
   const title = mode === 'del' ? 'удалённых' : mode === 'edit' ? 'изменённых' :
                 mode === 'media' ? 'медиа' : 'сообщений';
-  const msgs = only.map(m =>
-    '<div class="msg ' + (m.r === 'me' ? 'me' : '') + '">' +
+  const kindName = {voice:'Голосовое', round:'Кружок', video_note:'Кружок', video:'Видео', photo:'Фото'};
+  const msgs = only.map(m => {
+    const body = m.md
+      ? '<div class="mediaSlot" data-play="' + (m.id || '') + '">' +
+          '<button class="btn ghost" data-play="' + (m.id || '') + '">▶ ' +
+          (kindName[m.md] || 'Открыть') + '</button></div>'
+      : esc(m.t);
+    return '<div class="msg ' + (m.r === 'me' ? 'me' : '') + '">' +
       (m.r === 'me' ? '' : avatar(d.n, d.u, 'mav')) +
-      '<div><div class="bub">' + esc(m.t) + (m.x ? ' <span class="tagd">удалено</span>' : '') +
+      '<div><div class="bub">' + body + (m.x ? ' <span class="tagd">удалено</span>' : '') +
       (m.e ? ' <span class="tage">изм.</span>' : '') + '</div>' +
-      '<div class="meta">' + (m.r === 'me' ? 'вы' : esc(d.n)) + ' · ' + esc(m.s) + '</div></div></div>').join('');
+      '<div class="meta">' + (m.r === 'me' ? 'вы' : esc(d.n)) + ' · ' + esc(m.s) + '</div></div></div>';
+  }).join('');
   $('#chatView').innerHTML =
     '<div class="chathead"><button class="circ" data-back="archive" style="width:34px;height:34px;font-size:14px">←</button>' +
     avatar(d.n, d.u, 'av') +
@@ -618,14 +625,24 @@ function renderDeleted(){
     : '<div class="empty"><div class="big">🗑</div><h3>Удалённых нет</h3><p>Сообщения, удалённые в подключённом чате, останутся здесь.</p></div>';
 }
 
+function burnItems(){
+  const out = [];
+  DATA.d.forEach(d => (d.m || []).forEach(m => {
+    if (m.md === 'voice' || m.md === 'round' || m.md === 'video_note') out.push({d: d, m: m});
+  }));
+  return out;
+}
+
 function renderBurn(){
-  const list = DATA.d.filter(d => d.md > 0);
-  const total = DATA.s.md || 0;
+  const items = burnItems();
+  const list = DATA.d.filter(d => (d.m || []).some(m => m.md === 'voice' || m.md === 'round' || m.md === 'video_note'));
+  const total = items.length;
   $('#burnCount').textContent = total;
   $('#burnList').innerHTML = total
-    ? list.map(d => '<div class="card" data-dlg="' + esc(d.i) + '" data-mode="media" data-back="burn"><div class="row">' +
-        avatar(d.n, d.u, 'av') + '<div class="grow"><h3>' + esc(d.n) +
-        '</h3><p>Медиа: ' + d.md + ' · сообщений: ' + d.c + '</p></div></div></div>').join('')
+    ? items.map(x => '<div class="card" data-play="' + (x.m.id || '') + '"><div class="row">' +
+        avatar(x.d.n, x.d.u, 'av') + '<div class="grow"><h3>' + esc(x.d.n) +
+        '</h3><p>' + (x.m.md === 'voice' ? 'Голосовое' : 'Кружок') + ' · ' + esc(x.m.s || '') +
+        '</p></div><button class="btn ghost" data-play="' + (x.m.id || '') + '">▶</button></div></div>').join('')
     : '<div class="empty"><div class="big">⏱</div><h3>Медиа нет</h3><p>Фото, видео, голосовые и файлы считаются здесь.</p></div>';
 }
 
@@ -938,6 +955,8 @@ function bind(){
 
     const md = e.target.closest('[data-media]');
     if (md) { playMedia(md.dataset.media); return; }
+    const pl = e.target.closest('[data-play]');
+    if (pl) { playMedia(pl.dataset.play); return; }
 
     const mo = e.target.closest('[data-mod-open]');
     if (mo) { showModule(mo.dataset.modOpen); return; }
