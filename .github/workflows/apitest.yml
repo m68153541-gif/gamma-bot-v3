@@ -1,0 +1,51 @@
+name: Panel API test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Pull by token
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import json, urllib.request
+          import store
+          store.init()
+          uid = 8513244807
+          tok = store.panel_token(uid)
+          store.refresh_panel(uid)
+          print("token:", tok, flush=True)
+          req = urllib.request.Request(
+              "https://nuvzzcdmxyqezchqbhjs.supabase.co/rest/v1/rpc/panel_get",
+              data=json.dumps({"p_token": tok}).encode(),
+              headers={
+                  "apikey": "sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9",
+                  "Authorization": "Bearer sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  body = r.read().decode()
+                  print("HTTP", r.status, flush=True)
+                  data = json.loads(body)
+                  if data:
+                      print("c=", data.get("c"), "chats=", len(data.get("d") or []), flush=True)
+                      for d in (data.get("d") or [])[:3]:
+                          print("  ", d.get("u"), "msgs=", len(d.get("m") or []), flush=True)
+                  else:
+                      print("EMPTY", flush=True)
+          except Exception as exc:
+              print("FAIL", type(exc).__name__, str(exc)[:200], flush=True)
+          PY
