@@ -1,4 +1,4 @@
-"""store.py — слой базы (Neon Postgres). Без ключей в коде: только DATABASE_URL из окружения."""
+﻿"""store.py — слой базы (Neon Postgres). Без ключей в коде: только DATABASE_URL из окружения."""
 
 import base64
 import json
@@ -543,7 +543,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
 
     base = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/"
     if "?" not in base:
-        base = base + "?v=5"
+        base = base + "?v=6"
     link = build(payload)
     while len(link) > 3500 and any(d.get("m") for d in payload["d"]):
         for d in payload["d"]:
