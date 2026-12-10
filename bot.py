@@ -209,37 +209,16 @@ def menu_text(connected: bool, user_id: int = 0, business_off: bool = False) -> 
 
 def commands_text(connected: bool) -> str:
     status = "«✅ Подключено»" if connected else "«⚪ Не подключён»"
-    tail = (
-        "«Остальные функции и модули — в Мини Аппс, кнопка Панелька.»"
-        if connected
-        else "«Команды слежки и мини-аппс откроются после подключения. Инструкция — /adm.»"
-    )
     return (
         "«⚡ Команды»\n\n"
         f"<blockquote>«Бизнес-бот: {status.strip('«»')}»</blockquote>\n"
         "<b>«Все команды»</b>\n"
-        "«/start» — главное меню\n"
-        "«/help» — как пользоваться\n"
-        "«/vopros» — что умею\n"
-        "«/dir» — злой режим\n"
-        "«/andir» — стандартный режим\n"
-        "«/reset» — очистить контекст\n"
-        "«/aboutme» — что знаю о тебе\n"
-        "«/repley» — диалоги и кто кем приходится\n"
-        "«/promts» — промты за звёзды\n"
-        "«/person @user» — досье на человека из архива\n"
-        "«/chat @user» — пересказ переписки\n"
-        "«/promt код» — получить купленный промт\n"
-        "«/personal» — личный бот\n"
-        "«/adm» — инструкция подключения\n"
-        "«/status» — «проверить подключение»\n\n"
-        "<b>«Слежка»</b>\n"
-        "«/mute» — «заглушить собеседника»\n"
-        "«/unmute» — «снять мут»\n"
-        "«/spam 5 текст» — «повторить сообщение»\n"
-        "«/autoai on» — «автоответы нейросетью»\n"
-        "«/afk on» — «отвечать заготовкой»\n\n"
-        f"{tail}"
+        "«/start» — главное меню\n\n"
+        "<b>«Админские»</b>\n"
+        "«/users» — пользователи\n"
+        "«/broadcast текст» — рассылка\n"
+        "«/tech» — техническая сводка\n"
+        "«/biz» — диагностика подключений"
     )
 
 
@@ -713,58 +692,6 @@ async def cmd_start(message: Message) -> None:
     await send_menu(message)
 
 
-@dp.message(Command("menu"))
-async def cmd_menu(message: Message) -> None:
-    print("[cmd] /menu пришёл", flush=True)
-    await send_menu(message)
-
-
-@dp.message(Command("help"))
-async def cmd_help(message: Message) -> None:
-    await message.answer(
-        "Как пользоваться:\n"
-        "💬 Просто напиши вопрос — отвечу.\n"
-        "📸 Пришли фото задания — разберу по шагам.\n"
-        "⚡ «/dir» — злой режим, «/andir» — стандартный.\n"
-        "🧹 «/reset» — очистить контекст.\n"
-        "🔌 «/adm» — подключение Telegram Business.\n"
-        "📡 «/status» — проверка подключения.\n"
-        "🧪 «/promts» — промты за звёзды.",
-        reply_markup=back_keyboard(),
-    )
-
-
-@dp.message(Command("vopros"))
-async def cmd_vopros(message: Message) -> None:
-    await message.answer(
-        "👋 Я A-Gamma 2 — нейросеть в Telegram.\n\n"
-        "Отвечаю на любые вопросы, разбираю задачи с фото, веду архив переписок "
-        "в Telegram Business, отвечаю за тебя, когда ты офлайн, и умею многое другое.\n\n"
-        "Создатель проекта — Zyza, разработка — Laki Good. Работаю на языке DianaLovis.",
-        reply_markup=back_keyboard(),
-    )
-
-
-@dp.message(Command("dir"))
-async def cmd_dir(message: Message) -> None:
-    store.set_mode(message.from_user.id, "aggro")
-    store.clear_context(message.from_user.id)
-    await message.answer("😈 Злой режим включён. Вернуть обычный — «/andir».")
-
-
-@dp.message(Command("andir"))
-async def cmd_andir(message: Message) -> None:
-    store.set_mode(message.from_user.id, "normal")
-    store.clear_context(message.from_user.id)
-    await message.answer("😌 Стандартный режим включён.")
-
-
-@dp.message(Command("reset"))
-async def cmd_reset(message: Message) -> None:
-    store.clear_context(message.from_user.id)
-    await message.answer("🧹 Контекст очищен. Архив переписки остаётся в базе.")
-
-
 @dp.message(Command("adm"))
 async def cmd_adm(message: Message) -> None:
     await message.answer(
@@ -779,31 +706,6 @@ async def cmd_adm(message: Message) -> None:
 @dp.message(Command("biz"))
 async def cmd_biz(message: Message) -> None:
     await cmd_adm(message)
-
-
-@dp.message(Command("status"))
-async def cmd_status(message: Message) -> None:
-    await show_status(message)
-
-
-@dp.message(Command("aboutme"))
-async def cmd_aboutme(message: Message) -> None:
-    uid = message.from_user.id
-    data = await asyncio.to_thread(own_corpus, uid)
-    if not data:
-        await message.answer(
-            "«Я пока ничего о тебе не знаю: напиши что-нибудь или подключи бизнес-чат.»",
-            reply_markup=back_keyboard(),
-        )
-        return
-    await message.bot.send_chat_action(message.chat.id, "typing")
-    try:
-        text = await asyncio.to_thread(db_ask, ME_RULES, data)
-    except Exception as exc:
-        print(f"[aboutme] модель: {type(exc).__name__}", flush=True)
-        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
-        return
-    await message.answer(f"👤 <b>О тебе</b>\n\n{text}", parse_mode="HTML", reply_markup=back_keyboard())
 
 
 def find_peer(user_id: int, query: str):
@@ -883,84 +785,6 @@ ME_RULES = (
     "Без выдумок; догадки помечай словами «похоже». Структура: чем занимается, "
     "о чём говорит чаще всего, стиль речи, привычки, интересы. До 12 строк."
 )
-
-
-@dp.message(Command("person"))
-async def cmd_person(message: Message) -> None:
-    if await needs_connection(message):
-        return
-    parts = (message.text or "").split(maxsplit=1)
-    query = parts[1].strip() if len(parts) > 1 else ""
-    if not query:
-        await message.answer(
-            "Напиши так: «/person @username» — соберу досье по переписке.",
-            reply_markup=back_keyboard(),
-        )
-        return
-    found = find_peer(message.from_user.id, query)
-    if not found:
-        await message.answer("«⚠️ Такого собеседника нет в архиве. Проверь юзернейм.»")
-        return
-    cid, chat_id, info = found
-    data = transcript(cid, chat_id)
-    if not data:
-        await message.answer("«⚠️ Сообщений с этим человеком в архиве пока нет.»")
-        return
-    await message.bot.send_chat_action(message.chat.id, "typing")
-    try:
-        text = await asyncio.to_thread(db_ask, PERSON_RULES, data)
-    except Exception as exc:
-        print(f"[person] модель: {type(exc).__name__}", flush=True)
-        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
-        return
-    who = info.get("name") or ("@" + info.get("username") if info.get("username") else "собеседник")
-    await message.answer(f"👤 <b>{who}</b>\n\n{text}", parse_mode="HTML", reply_markup=back_keyboard())
-
-
-@dp.message(Command("chat"))
-async def cmd_chat(message: Message) -> None:
-    if await needs_connection(message):
-        return
-    parts = (message.text or "").split(maxsplit=1)
-    query = parts[1].strip() if len(parts) > 1 else ""
-    if not query:
-        await message.answer(
-            "Напиши так: «/chat @username» — перескажу переписку.",
-            reply_markup=back_keyboard(),
-        )
-        return
-    found = find_peer(message.from_user.id, query)
-    if not found:
-        await message.answer("«⚠️ Такого чата нет в архиве. Проверь юзернейм.»")
-        return
-    cid, chat_id, info = found
-    data = transcript(cid, chat_id)
-    if not data:
-        await message.answer("«⚠️ Сообщений в этом чате пока нет.»")
-        return
-    await message.bot.send_chat_action(message.chat.id, "typing")
-    try:
-        text = await asyncio.to_thread(db_ask, CHAT_RULES, data)
-    except Exception as exc:
-        print(f"[chat] модель: {type(exc).__name__}", flush=True)
-        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
-        return
-    who = info.get("name") or ("@" + info.get("username") if info.get("username") else "собеседник")
-    await message.answer(f"💬 <b>{who}</b>\n\n{text}", parse_mode="HTML", reply_markup=back_keyboard())
-
-
-RELATION_RULES = (
-    "Ты разбираешь переписки аккаунта Telegram. По фрагментам чатов определи, кем приходится каждый собеседник: "
-    "«друзья», «товарищи», «коллеги», «родственник», «возможная будущая пара», «напряжённые отношения», "
-    "«враги», «опасный человек». Формат ответа — по одной строке на человека:\n"
-    "• @username — метка — оценка N/10 (насколько близко и доверительно) — одна фраза обоснования.\n"
-    "Опирайся только на реплики из фрагментов, догадки помечай словом «похоже», фактов не выдумывай. "
-    "Пиши по-русски, живо и коротко."
-)
-
-REPLEY_WAIT: dict = {}
-DIALOG_WAIT: dict = {}
-AFK_TEXT_WAIT: dict = {}
 
 
 def cids_for_username(username: str) -> list:
@@ -1046,88 +870,6 @@ async def reply_report(message: Message, username: str) -> None:
     await message.answer(f"🕵️ <b>Кто кому приходится</b>\n\n{text}", parse_mode="HTML", reply_markup=back_keyboard())
 
 
-@dp.message(Command("repley"))
-async def cmd_repley(message: Message) -> None:
-    if await needs_connection(message):
-        return
-    parts = (message.text or "").split(maxsplit=1)
-    query = parts[1].strip() if len(parts) > 1 else ""
-    if not query:
-        REPLEY_WAIT[message.from_user.id] = True
-        await message.answer(
-            "Напиши юзернейм аккаунта (например @username) — покажу все его диалоги "
-            "и предположу, кто кем ему приходится.",
-        )
-        return
-    await reply_report(message, query)
-
-
-@dp.message(Command("promts"))
-async def cmd_promts(message: Message) -> None:
-    uid = message.from_user.id
-    rows = []
-    for key, (name, desc) in PROMPTS.items():
-        active = store.prompt_active(uid, key)
-        if active:
-            mark = f"✅ до {str(active['expires_at'])[:10]}"
-        elif uid == ADMIN_ID:
-            mark = "👑 бесплатно"
-        else:
-            mark = f"{PROMPT_PRICE} ⭐"
-        rows.append(f"«{name}» — {desc} <i>{mark}</i>")
-    await message.answer(
-        "🧪 <b>Промты</b>\n\n" + "\n".join(rows) +
-        f"\n\nОдин промт — {PROMPT_PRICE} ⭐ на {PROMPT_DAYS} дней. Админу бесплатно.",
-        parse_mode="HTML",
-        reply_markup=back_keyboard(),
-    )
-
-
-@dp.message(Command("autoai"))
-async def cmd_autoai(message: Message) -> None:
-    uid = message.from_user.id
-    parts = (message.text or "").split()
-    value = parts[1].lower() if len(parts) > 1 else ""
-    if value in {"on", "вкл"}:
-        store.set_setting(uid, "autoai", "1")
-        await message.answer("🤖 ИИ-автоответ включён.")
-    elif value in {"off", "выкл"}:
-        store.set_setting(uid, "autoai", "0")
-        await message.answer("🤖 ИИ-автоответ выключен.")
-    else:
-        current = store.get_setting(uid, "autoai", "0")
-        await message.answer(
-            ("🤖 ИИ-автоответ включён." if current == "1" else "🤖 ИИ-автоответ выключен.")
-            + "\nВключить: /autoai on\nВыключить: /autoai off"
-        )
-
-
-@dp.message(Command("afk"))
-async def cmd_afk(message: Message) -> None:
-    if message.from_user is None:
-        return
-    uid = message.from_user.id
-    parts = (message.text or "").split(maxsplit=1)
-    value = parts[1].strip() if len(parts) > 1 else ""
-    if value.lower() in {"on", "вкл"}:
-        store.set_setting(uid, "afk", "1")
-        await message.answer("«🌙 Режим AFK включён» — пока тебя нет, отвечаю заготовкой.")
-        return
-    if value.lower() in {"off", "выкл"}:
-        store.set_setting(uid, "afk", "0")
-        await message.answer("«🌙 Режим AFK выключен».")
-        return
-    if value:
-        store.set_setting(uid, "afk_text", value[:200])
-        await message.answer("«✍️ Заготовка сохранена»")
-        return
-    current = store.get_setting(uid, "afk", "0")
-    await message.answer(
-        ("«🌙 AFK включён»" if current == "1" else "«⚪ AFK выключен»")
-        + "\nВключить: «/afk on»\nВыключить: «/afk off»\nЗаготовка: «/afk Отошёл, отвечу позже»",
-    )
-
-
 def resolve_target(user_id: int, username: str):
     target = (username or "").strip().lstrip("@").lower()
     if not target:
@@ -1141,83 +883,6 @@ def resolve_target(user_id: int, username: str):
             if (info.get("username") or "").lower() == target:
                 return cid, chat_id
     return None
-
-
-@dp.message(Command("spam"))
-async def cmd_spam(message: Message) -> None:
-    if message.from_user is None:
-        return
-    parts = (message.text or "").split(None, 3)
-    username = ""
-    rest = parts[1:]
-    if rest and rest[0].startswith("@"):
-        username = rest[0]
-        rest = rest[1:]
-    if not rest or not rest[0].isdigit() or len(rest) < 2:
-        await message.answer(
-            "Напиши так:\n«/spam 5 текст» — в бизнес-чате собеседнику.\n"
-            "«/spam @user 5 текст» — в личке с ботом, от имени подключённого аккаунта."
-        )
-        return
-    count = max(2, min(10, int(rest[0])))
-    body = " ".join(rest[1:]).strip()
-    if not body:
-        return
-    if username:
-        found = resolve_target(message.from_user.id, username)
-        if not found:
-            await message.answer(
-                f"«⚠️ Чата с @{username.lstrip('@')} нет в архиве — напиши ему первым.»"
-            )
-            return
-        cid, chat_id = found
-        for _ in range(count):
-            try:
-                await message.bot.send_message(
-                    chat_id=chat_id, text=body, business_connection_id=cid
-                )
-            except Exception as exc:
-                print(f"[spam] отправка: {type(exc).__name__}", flush=True)
-                break
-            await asyncio.sleep(0.6)
-        await message.answer(f"«📨 Отправлено {count} раз от твоего имени.»")
-        return
-    for _ in range(count):
-        await message.answer(body)
-        await asyncio.sleep(0.4)
-
-
-@dp.business_message(Command("spam"))
-async def biz_spam(message: Message) -> None:
-    cid = message.business_connection_id
-    parts = (message.text or "").split(None, 2)
-    if not cid or len(parts) < 3 or not parts[1].isdigit():
-        if cid:
-            await message.bot.send_message(
-                message.chat.id,
-                "Напиши так: /spam 5 ваш текст (от 2 до 10 повторов)",
-                business_connection_id=cid,
-            )
-        return
-    count = max(2, min(10, int(parts[1])))
-    body = parts[2].strip()
-    if not body:
-        return
-    try:
-        await message.bot.delete_business_messages(
-            business_connection_id=cid, message_ids=[message.message_id]
-        )
-    except Exception:
-        pass
-    for _ in range(count):
-        try:
-            await message.bot.send_message(
-                chat_id=message.chat.id, text=body, business_connection_id=cid
-            )
-        except Exception as exc:
-            print(f"[spam] бизнес: {type(exc).__name__}", flush=True)
-            break
-        await asyncio.sleep(0.6)
 
 
 async def do_mute(message: Message, username: str = "") -> None:
@@ -1262,93 +927,6 @@ async def do_unmute(message: Message, username: str = "") -> None:
     except Exception:
         pass
     await message.answer(f"🔊 «Мут с @{target} снят — снова может писать.»")
-
-
-@dp.message(Command("mute"))
-async def cmd_mute(message: Message) -> None:
-    parts = (message.text or "").split(maxsplit=1)
-    await do_mute(message, parts[1] if len(parts) > 1 else "")
-
-
-@dp.message(Command("unmute"))
-async def cmd_unmute(message: Message) -> None:
-    parts = (message.text or "").split(maxsplit=1)
-    await do_unmute(message, parts[1] if len(parts) > 1 else "")
-
-
-@dp.business_message(Command("mute"))
-async def biz_mute(message: Message) -> None:
-    cid = message.business_connection_id
-    if not cid:
-        return
-    info = store.connections().get(cid) or {}
-    peer = getattr(message.chat, "username", "") or str(message.chat.id)
-    try:
-        store.set_mute(cid, message.chat.id, peer, message.from_user.id if message.from_user else 0)
-    except Exception:
-        pass
-    try:
-        await message.bot.delete_business_messages(
-            business_connection_id=cid, message_ids=[message.message_id]
-        )
-    except Exception:
-        pass
-    try:
-        await message.bot.send_message(
-            message.chat.id, "🔇 Чат заглушён. Напиши /unmute, чтобы вернуть.",
-            business_connection_id=cid,
-        )
-    except Exception:
-        pass
-
-
-@dp.business_message(Command("unmute"))
-async def biz_unmute(message: Message) -> None:
-    cid = message.business_connection_id
-    if not cid:
-        return
-    try:
-        store.drop_mute(cid, message.chat.id)
-    except Exception:
-        pass
-    try:
-        await message.bot.send_message(
-            message.chat.id, "🔊 Мут снят. Можешь писать.",
-            business_connection_id=cid,
-        )
-    except Exception:
-        pass
-
-
-PROMPT_TEXTS = {
-    "dossier": "Собери досье на человека по переписке: характер, интересы, манера речи, что важно и как с ним общаться.",
-    "stats": "Покажи статистику базы: сообщений, чатов, людей и период.",
-    "top": "Назови самые активные диалоги по числу сообщений.",
-    "tech": "Кратко опиши техническое состояние бота.",
-    "poet": "Отвечай стихами, сохраняя смысл.",
-    "mentor": "Объясняй по шагам, как учитель, с примерами.",
-    "digest": "Сожми переписку в пять пунктов: о чём договорились, что осталось.",
-    "brief": "Отвечай не больше двух предложений.",
-    "strict": "Пиши официально и сухо, без смайликов.",
-    "translate": "Переводи на язык собеседника, сохраняя тон.",
-    "sales": "Веди к сделке мягко: выгода, ответ на возражение, следующий шаг.",
-    "support": "Сначала решение, потом уточняющий вопрос, вежливо.",
-}
-
-
-PROMPT_CODES = {key: ("AGM-" + key.upper() + "-27429875") for key in PROMPT_TEXTS}
-CODE_TO_KEY = {code.upper(): key for key, code in PROMPT_CODES.items()}
-PROMT_NEEDS = {
-    "archive": "pair",
-    "summary": "pair",
-    "balance": "pair",
-    "words": "pair",
-    "mood": "pair",
-    "export": "pair",
-    "dossier": "one",
-    "search": "text",
-}
-PROMT_WAIT: dict = {}
 
 
 def find_pair(uid: int, first: str, second: str):
@@ -1481,23 +1059,6 @@ async def run_prompt(message: Message, key: str, args: list) -> None:
     await message.answer("«⚠️ Этот промт ещё не подключён.»")
 
 
-@dp.message(Command("promt"))
-async def cmd_promt(message: Message) -> None:
-    if message.from_user is None:
-        return
-    uid = message.from_user.id
-    parts = (message.text or "").split(maxsplit=1)
-    raw = parts[1].strip() if len(parts) > 1 else ""
-    if not raw:
-        PROMT_WAIT[uid] = {"step": "code"}
-        await message.answer(
-            "🧪 Пришли код промта одним сообщением.\n"
-            "Выйти — «/reset».",
-        )
-        return
-    await promt_accept(message, uid, raw)
-
-
 async def promt_accept(message: Message, uid: int, raw: str) -> None:
     key = CODE_TO_KEY.get(raw.strip().upper()) or (raw.strip().lower() if raw.strip().lower() in PROMPT_TEXTS else None)
     if not key:
@@ -1547,21 +1108,6 @@ async def promt_step(message: Message, text: str, state: dict) -> None:
         return
     PROMT_WAIT.pop(uid, None)
     await run_prompt(message, key, [text.strip()])
-
-
-@dp.message(Command("personal"))
-async def cmd_personal(message: Message) -> None:
-    await message.answer(
-        "🪞 <b>Личный бот</b>\n\n"
-        "Ботов создаёт только @BotFather — программа этого сделать не может.\n"
-        "Схема: пришли токен нового бота из @BotFather в этот чат, я проверю его "
-        "через Telegram и подниму копию: своя @username, та же модель и ответы.\n\n"
-        "Токен нигде не публикуется и хранится в базе.",
-        parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup(
-            inline_keyboard=[[InlineKeyboardButton(text="🪞 Создать бота", callback_data="mirror")]]
-        ),
-    )
 
 
 @dp.message(Command("users"))
@@ -2136,9 +1682,6 @@ async def on_text(message: Message) -> None:
             f"💬 <b>Диалог @{names[0].lstrip('@')} ↔ @{names[1].lstrip('@')}</b>\n\n{text_out}",
             parse_mode="HTML",
         )
-        return
-    if re.search(r"(?i)обо мне|про меня|мой профиль", text):
-        await cmd_aboutme(message)
         return
     if re.search(r"(?i)расскажи.*диалог", text):
         DIALOG_WAIT[uid] = True

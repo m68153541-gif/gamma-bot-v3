@@ -233,28 +233,8 @@
     <div id="burnList"></div>
   </section>
 
-  <section data-page="modules" class="hide">
-    <div class="sec"><span class="stitle" data-snow>Модули</span></div>
-    <div class="chips" id="modChips">
-      <button class="chip on" data-mfilter="all">Каталог</button>
-      <button class="chip" data-mfilter="on">Установленные</button>
-    </div>
-    <div class="hint" style="text-align:left;margin:0 2px 10px">Пока модуль не установлен, бот не знает его команду.
-      Установка сразу включает модуль в боте.</div>
-    <div id="modList"></div>
-    <div id="modDetail"></div>
-  </section>
-
-  <section data-page="prompts" class="hide">
-    <div class="sec"><span class="stitle" data-snow>Промты</span> <span class="cnt" id="prCount">0</span></div>
-    <div class="card" style="background:var(--card2)">
-      <p style="font-size:12.5px;line-height:1.55">250 ⭐ за промт на 7 дней. Бот присылает код один раз.
-        Ввод — командой <b>/promt</b>. Админу бесплатно.</p>
-    </div>
-    <div id="prList"></div>
-    <div id="prDetail"></div>
-  </section>
-
+  
+  
   <section data-page="settings" class="hide">
     <div class="sec"><span class="stitle" data-snow>Система</span></div>
     <div class="card">
@@ -326,9 +306,7 @@
   <button class="tab on" data-go="archive"><span class="g">💬</span>Архив</button>
   <button class="tab" data-go="deleted"><span class="g">🗑</span>Удалёнки</button>
   <button class="tab" data-go="burn"><span class="g">🔥</span>Сгорающее</button>
-  <button class="tab" data-go="modules"><span class="g">🧩</span>Модули</button>
-  <button class="tab" data-go="prompts"><span class="g">🧪</span>Промты</button>
-  <button class="tab" data-go="settings"><span class="g">⚙️</span>Настройки</button>
+      <button class="tab" data-go="settings"><span class="g">⚙️</span>Настройки</button>
   <button class="tab" data-go="commands"><span class="g">⌘</span>Команды</button>
 </nav>
 
@@ -358,41 +336,11 @@ const DATA = {c:0, s:{ch:0,ms:0,dl:0,ed:0,md:0}, d:[], st:{}, mods:[], adm:0, ow
 
 const CMDS = [
   {c:'/start', t:'Главное меню', d:'Профиль, статус и кнопки.', k:'gen'},
-  {c:'/help', t:'Как пользоваться', d:'Короткая инструкция по боту.', k:'gen'},
-  {c:'/vopros', t:'О боте', d:'Что умеет A-Gamma и на чём сделан.', k:'gen'},
-  {c:'/reset', t:'Очистить контекст', d:'Начать разговор с чистого листа.', k:'gen'},
-  {c:'/dir', t:'Агрессивный режим', d:'Резче и язвительнее, но по делу.', k:'gen'},
-  {c:'/andir', t:'Спокойный режим', d:'Обычный доброжелательный тон.', k:'gen'},
-  {c:'/autoai on', t:'Автоответ включить', d:'ИИ отвечает вместо вас, пока вы офлайн.', k:'gen'},
-  {c:'/autoai off', t:'Автоответ выключить', d:'Отключает автоответы.', k:'gen'},
   {c:'/adm', t:'Подключение Business', d:'Как привязать Telegram Business.', k:'gen'},
-  {c:'/mute', t:'Мут собеседника', d:'В бизнес-чате: его сообщения удаляются.', k:'gen'},
-  {c:'/unmute', t:'Снять мут', d:'Возвращает сообщения собеседника.', k:'gen'},
-  {c:'/spam 5 текст', t:'Повтор сообщения', d:'До 10 повторов с паузой.', k:'gen'},
-  {c:'/promts', t:'Каталог промтов', d:'Цены и кнопки покупки.', k:'gen'},
-  {c:'/promt код', t:'Запуск промта', d:'Пришлите код — бот спросит юзернеймы и выполнит.', k:'gen'},
-  {c:'/afk on', t:'Режим AFK', d:'Отвечает заготовкой, пока вас нет.', k:'gen'},
-  {c:'/afk текст', t:'Заготовка AFK', d:'Что отвечать вместо вас.', k:'gen'},
-  {c:'/status', t:'Статус подключения', d:'Активно, отключено или заморожено.', k:'gen'},
-  {c:'/menu', t:'Главное меню', d:'Карточка с кнопками.', k:'gen'},
-  {c:'/personal', t:'Личный бот', d:'Копия бота на своём токене.', k:'gen'},
-
-  {c:'/aboutme', t:'Расскажи обо мне', d:'Что бот знает о вас по переписке.', k:'spy'},
-  {c:'/repley', t:'Разбор всех диалогов', d:'Кто кому приходится и оценка N/10.', k:'spy'},
-  {c:'/repley @ник', t:'Диалоги аккаунта', d:'Все собеседники конкретного ника.', k:'spy'},
-  {c:'/chat @ник', t:'Что обсуждали', d:'Пересказ переписки с человеком.', k:'spy'},
-  {c:'расскажи о диалогах', t:'Диалог двух людей', d:'Спросит два ника и покажет переписку.', k:'spy'},
-  {c:'расскажи о @ник', t:'Расскажи о человеке', d:'Характер, интересы, как общаться.', k:'spy'},
-  {c:'/promt + «Досье»', t:'Досье на @ник', d:'Подробный портрет по переписке.', k:'spy'},
-  {c:'/promt + «Анализ тона»', t:'Тон переписки', d:'Настроение диалога и каждого участника.', k:'spy'},
-  {c:'/promt + «Пересказ»', t:'Что обсуждали', d:'Главное из переписки двух людей.', k:'spy'},
-  {c:'/promt + «Поиск»', t:'Найти в переписке', d:'Слово во всех сохранённых сообщениях.', k:'spy'},
-  {c:'/promt + «Выгрузка»', t:'Выгрузить диалог', d:'Переписка одним файлом.', k:'spy'},
-  {c:'/promt + «Кто больше пишет»', t:'Баланс диалога', d:'Кто пишет чаще и сколько.', k:'spy'},
 
   {c:'/users', t:'Пользователи', d:'Список всех, кто писал боту. Только админ.', k:'adm'},
   {c:'/broadcast', t:'Рассылка', d:'Сообщение всем пользователям. Только админ.', k:'adm'},
-  {c:'/tech', t:'Техническое состояние', d:'Версия, аптайм, модели. Только админ.', k:'adm'},
+  {c:'/tech', t:'Техническое состояние', d:'Версия и модели. Только админ.', k:'adm'},
   {c:'/biz', t:'Диагностика', d:'Что Telegram отдаёт по подключениям. Только админ.', k:'adm'}
 ];
 
@@ -555,10 +503,11 @@ function applyToggles(){
 
 function statusPill(){
   const line = $('#bizPill');
-  line.textContent = DATA.c ? 'Подключён' : (state.noPayload ? 'Нет данных' : 'Не подключён');
-  line.style.color = DATA.c ? '#8fd6a4' : '#7d8b9c';
+  const connNow = !!(DATA.c || (DATA.d && DATA.d.length));
+  line.textContent = connNow ? 'Подключён' : (state.noPayload ? 'Нет данных' : 'Не подключён');
+  line.style.color = connNow ? '#8fd6a4' : '#7d8b9c';
   const b = $('#bizState');
-  if (b) b.textContent = DATA.c ? 'Подключён: бот видит чаты и ведёт архив.'
+  if (b) b.textContent = connNow ? 'Подключён: бот видит чаты и ведёт архив.'
     : 'Не подключён: откройте «Как подключить» и разрешите чтение, отправку и удаление сообщений.';
   $('#adminBlock').classList.toggle('hide', !DATA.adm);
 }
@@ -671,6 +620,7 @@ function renderBurn(){
 function modCatalog(){ return MODULES; }
 
 function renderModules(){
+  if (!$('#modList')) return;
   const ALL = modCatalog();
   const list = state.mfilter === 'on' ? ALL.filter(m => state.installed[m.id]) : ALL;
   if (!list.length) {
@@ -751,6 +701,7 @@ function fmtDate(iso){
 }
 
 function renderPrompts(){
+  if (!$('#prList')) return;
   $('#prCount').textContent = PROMPTS.length;
   $('#prList').innerHTML = PROMPTS.map(p => {
     const s = promptState(p);
