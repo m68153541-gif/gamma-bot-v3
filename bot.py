@@ -312,7 +312,13 @@ async def refresh_one(bot, cid: str) -> dict | None:
         )
     except Exception as exc:
         text = str(exc)
-        if "BUSINESS_CONNECTION" in text or "not found" in text.lower():
+        cid_low = (cid or "").lower()
+        if (cid_low.startswith("test") or cid_low.startswith("dummy")
+                or "not found" in text.lower() or "BUSINESS_CONNECTION" in text):
+            try:
+                store._write("DELETE FROM connections WHERE connection_id = %s", (cid,))
+            except Exception:
+                pass
             stale = {"user_id": (store.connections().get(cid) or {}).get("user_id") or 0,
                      "username": "", "name": "", "enabled": False,
                      "can_reply": False, "rights": {}}
