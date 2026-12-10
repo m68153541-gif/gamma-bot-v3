@@ -25,6 +25,17 @@ jobs:
           tok = store.panel_token(uid)
           store.refresh_panel(uid)
           print("token:", tok, flush=True)
+          import base64, zlib, json as js
+          cids = store.panel_cids(uid)
+          link = store.panel_link(store.panel_connected(cids), cids, uid)
+          print("link:", link[:80], flush=True)
+          if "#z=" in link:
+              blob = link.split("#z=", 1)[1]
+              raw = zlib.decompress(base64.urlsafe_b64decode(blob + "=" * (-len(blob) % 4)))
+              data = js.loads(raw)
+              print("keys:", sorted(data.keys()), flush=True)
+              print("has_t:", "t" in data, flush=True)
+              print("t_len:", len(data.get("t", "")), flush=True)
           req = urllib.request.Request(
               "https://nuvzzcdmxyqezchqbhjs.supabase.co/rest/v1/rpc/panel_get",
               data=json.dumps({"p_token": tok}).encode(),
