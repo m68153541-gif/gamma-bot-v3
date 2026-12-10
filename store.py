@@ -385,43 +385,74 @@ def peer_messages(connection_id: str, chat_id: int, limit: int = 60):
 # ---------------- панель ----------------
 
 def panel_dialogs(cids, limit: int = 200):
+    """Один диалог на собеседника, даже если он писал при разных подключениях."""
     if not cids:
         return []
     marks = ",".join(["%s"] * len(cids))
+    params = tuple(cids)
     rows = _rows(
-        "SELECT p.connection_id, p.chat_id, p.username, p.name, p.last_seen,"
-        " (SELECT COUNT(*) FROM messages m WHERE m.connection_id = p.connection_id AND m.chat_id = p.chat_id) AS cnt,"
-        " (SELECT COUNT(*) FROM messages m WHERE m.connection_id = p.connection_id AND m.chat_id = p.chat_id AND m.deleted = 1) AS dl,"
-        " (SELECT COUNT(*) FROM messages m WHERE m.connection_id = p.connection_id AND m.chat_id = p.chat_id AND m.media <> '') AS md,"
-        " (SELECT m.text FROM messages m WHERE m.connection_id = p.connection_id AND m.chat_id = p.chat_id"
-        "   ORDER BY m.id DESC LIMIT 1) AS last"
-        f" FROM peers p WHERE p.connection_id IN ({marks})"
-        " ORDER BY p.last_seen DESC LIMIT %s",
-        tuple(list(cids) + [limit]),
+        f"SELECT chat_id, username, name, last_seen FROM peers WHERE connection_id IN ({marks})",
+        params,
     )
-    out = []
+    agg = {}
     for r in rows:
+        chat_id = int(r["chat_id"])
+        cur = agg.get(chat_id)
+        if cur is None:
+            agg[chat_id] = {
+                "i": chat_id,
+                "u": r["username"] or "",
+                "n": (r["name"] or r["username"] or "Без имени")[:24],
+                "t": (r["last_seen"] or "")[11:16],
+                "seen": r["last_seen"] or "",
+            }
+        else:
+            if (r["last_seen"] or "") > cur["seen"]:
+                cur["seen"] = r["last_seen"] or ""
+                cur["t"] = (r["last_seen"] or "")[11:16]
+            if not cur["u"] and r["username"]:
+                cur["u"] = r["username"]
+            if (not cur["n"] or cur["n"] == "Без имени") and (r["name"] or r["username"]):
+                cur["n"] = (r["name"] or r["username"])[:24]
+    out = []
+    for chat_id, d in sorted(agg.items(), key=lambda kv: kv[1]["seen"], reverse=True)[:limit]:
+        stats = _one(
+            f"SELECT COUNT(*) AS cnt,"
+            f" COALESCE(SUM(CASE WHEN deleted = 1 THEN 1 ELSE 0 END), 0) AS dl,"
+            f" COALESCE(SUM(CASE WHEN media <> '' THEN 1 ELSE 0 END), 0) AS md"
+            f" FROM messages WHERE chat_id = %s AND connection_id IN ({marks})",
+            tuple([chat_id] + list(params)),
+        ) or {}
+        last = _one(
+            f"SELECT text, connection_id FROM messages WHERE chat_id = %s AND connection_id IN ({marks})"
+            f" ORDER BY id DESC LIMIT 1",
+            tuple([chat_id] + list(params)),
+        ) or {}
         out.append({
-            "i": int(r["chat_id"]),
-            "cid": r["connection_id"],
-            "u": r["username"] or "",
-            "n": (r["name"] or r["username"] or "Без имени")[:24],
-            "t": (r["last_seen"] or "")[11:16],
-            "c": int(r["cnt"] or 0),
-            "dl": int(r["dl"] or 0),
-            "md": int(r["md"] or 0),
-            "l": (r["last"] or "")[:90],
+            "i": chat_id,
+            "cid": last.get("connection_id") or cids[0],
+            "u": d["u"],
+            "n": d["n"],
+            "t": d["t"],
+            "c": int(stats.get("cnt") or 0),
+            "dl": int(stats.get("dl") or 0),
+            "md": int(stats.get("md") or 0),
+            "l": (last.get("text") or "")[:90],
         })
     return out
 
 
 def panel_archive(cids, dialogs: int = 200, per_dialog: int = 100):
     out = panel_dialogs(cids, dialogs)
+    if not out:
+        return out
+    marks = ",".join(["%s"] * len(cids))
+    params = tuple(cids)
     for d in out:
         rows = _rows(
-            "SELECT id, role, text, ts, deleted, edited, media, file_id, author_username FROM messages"
-            " WHERE connection_id = %s AND chat_id = %s ORDER BY id DESC LIMIT %s",
-            (d["cid"], d["i"], per_dialog),
+            f"SELECT id, role, text, ts, deleted, edited, media, file_id, author_username FROM messages"
+            f" WHERE chat_id = %s AND connection_id IN ({marks}) ORDER BY id DESC LIMIT %s",
+            tuple([d["i"]] + list(params) + [per_dialog]),
         )
         d["m"] = [
             {
@@ -522,7 +553,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
         "u": (info.get("username") or ""),
         "n": (info.get("first_name") or ""),
         "s": panel_counters(cids),
-        "d": panel_archive(cids, 60, 40),
+        "d": panel_archive(cids, 40, 120),
         "st": {
             "ai": st.get("autoai", "0"),
             "afk": st.get("afk", "0"),
@@ -655,7 +686,7 @@ def is_viewer(user_id: int) -> bool:
     return bool(_one("SELECT user_id FROM viewers WHERE user_id = %s", (int(user_id),)))
 
 
-def cleanup_old(hours: int = 72) -> int:
+def cleanup_old(hours: int = 720) -> int:
     """Удаляет бизнес-сообщения старше N часов, чтобы база не пухла."""
     from datetime import timedelta
 

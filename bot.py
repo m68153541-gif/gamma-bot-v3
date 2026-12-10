@@ -540,7 +540,7 @@ async def cleanup_loop() -> None:
     while True:
         await asyncio.sleep(3600)
         try:
-            removed = await asyncio.to_thread(store.cleanup_old, 72)
+            removed = await asyncio.to_thread(store.cleanup_old, 720)
             if removed:
                 print(f"Очистка базы: удалено {removed} сообщений старше 72 ч", flush=True)
         except Exception:
