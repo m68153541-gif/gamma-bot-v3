@@ -537,7 +537,10 @@ async def answer_with_model(message: Message, text: str) -> None:
     ]
     instruction = AGGRO_PROMPT if mode == "aggro" else SYSTEM_PROMPT
 
-    await message.bot.send_chat_action(message.chat.id, "typing")
+    try:
+        await message.bot.send_chat_action(message.chat.id, "typing")
+    except Exception as exc:
+        print(f"[ask] typing не отправлен: {type(exc).__name__}", flush=True)
     try:
         store.log_event("ask", str(uid))
     except Exception:
@@ -1739,7 +1742,18 @@ async def on_text(message: Message) -> None:
     if len(text) > 6000:
         await message.answer("Слишком длинное сообщение, сократи до 6000 символов.")
         return
-    await answer_with_model(message, text)
+    try:
+        await answer_with_model(message, text)
+    except Exception as exc:
+        print(f"[text] ошибка ответа: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
+        try:
+            store.log_event("text_error_" + type(exc).__name__, "")
+        except Exception:
+            pass
+        try:
+            await message.answer("⚠️ Внутренняя ошибка ответа, попробуй ещё раз.")
+        except Exception:
+            pass
 
 
 async def watch_connections(bot) -> None:
