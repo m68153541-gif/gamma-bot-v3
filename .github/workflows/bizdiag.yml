@@ -40,6 +40,24 @@ jobs:
                             "user=", c.user.id, flush=True)
                   except Exception as e:
                       print("TG", cid, "error:", str(e)[:160], flush=True)
+              live = "WIzuHk9g2Uj2GQAAKQfO6bFNYjg"
+              try:
+                  c = await bot.get_business_connection(business_connection_id=live)
+                  info = {
+                      "user_id": c.user.id,
+                      "username": c.user.username or "",
+                      "name": c.user.full_name,
+                      "enabled": c.is_enabled,
+                      "can_reply": c.can_reply,
+                      "rights": (getattr(c, "rights", None).model_dump()
+                                 if getattr(c, "rights", None) else {}),
+                  }
+                  print("INFO", info, flush=True)
+                  store.save_connection(live, info)
+                  print("LIVE SAVED", store.connections().get(live), flush=True)
+              except Exception:
+                  print("LIVE FAILED", flush=True)
+                  traceback.print_exc()
               await bot.session.close()
 
           asyncio.run(main())
