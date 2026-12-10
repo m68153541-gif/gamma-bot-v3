@@ -64,6 +64,8 @@ jobs:
           if row:
               mid = int(row["id"])
               store.save_media_blob(mid, "audio/ogg", b64.b64encode(b"OggS test").decode())
+              store._write("DELETE FROM media_blobs WHERE message_id = %s AND mime = 'audio/ogg' AND data = %s",
+                           (mid, b64.b64encode(b"OggS test").decode()))
               import urllib.request as u2
               req2 = u2.Request(
                   "https://nuvzzcdmxyqezchqbhjs.supabase.co/rest/v1/rpc/panel_media",
