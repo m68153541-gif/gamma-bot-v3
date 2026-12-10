@@ -1819,8 +1819,7 @@ async def main() -> None:
     if proxy:
         try:
             from aiogram.client.session.aiohttp import AiohttpSession
-            from aiohttp_socks import ProxyConnector
-            session = AiohttpSession()
+            session = AiohttpSession(proxy=proxy)
             print(f"[boot] прокси включён: {proxy}", flush=True)
         except Exception as exc:
             print(f"[boot] прокси недоступен: {type(exc).__name__}", flush=True)

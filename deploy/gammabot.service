@@ -1,0 +1,14 @@
+[Unit]
+Description=A-Gamma bot
+After=network.target tgwsapiproxy.service
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/gamma-bot-v3
+EnvironmentFile=/home/ubuntu/gamma-bot-v3/.env
+ExecStart=/home/ubuntu/gamma-bot-v3/venv/bin/python bot.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
