@@ -20,6 +20,32 @@ AS $$
     LIMIT 1;
 $$;
 
+CREATE TABLE IF NOT EXISTS media_blobs(
+    message_id BIGINT PRIMARY KEY,
+    mime TEXT DEFAULT '',
+    data TEXT DEFAULT '',
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE OR REPLACE FUNCTION panel_media(p_token text, p_id bigint)
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT jsonb_build_object('mime', b.mime, 'data', b.data)
+    FROM media_blobs b
+    JOIN messages m ON m.id = b.message_id
+    JOIN panel_cache c ON c.token = p_token AND c.expires_at > now()
+    JOIN connections k ON k.connection_id = m.connection_id
+    WHERE b.message_id = p_id
+      AND (k.info::json->>'user_id')::bigint = c.user_id
+    LIMIT 1;
+$$;
+
+REVOKE ALL ON FUNCTION panel_media(text, bigint) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION panel_media(text, bigint) TO anon, authenticated;
+
 REVOKE ALL ON FUNCTION panel_get(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION panel_get(text) TO anon, authenticated;
 '''
