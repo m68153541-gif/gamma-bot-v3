@@ -984,19 +984,32 @@ async def do_unmute(message: Message, username: str = "") -> None:
 
 
 def find_pair(uid: int, first: str, second: str):
-    want = {first.strip().lstrip("@").lower(), second.strip().lstrip("@").lower()}
-    for cid in store.panel_cids(uid) or []:
+    """Ищет чат двух людей. Один из них может быть владельцем подключения."""
+    a = first.strip().lstrip("@").lower()
+    b = second.strip().lstrip("@").lower()
+    want = {a, b}
+    try:
+        conns = store.connections()
+    except Exception:
+        conns = {}
+    for cid in store.cids_for_user(uid) or store.panel_cids(uid) or []:
+        info = conns.get(cid) or {}
+        owner = (info.get("username") or "").lower()
         try:
             peers = store.peers(cid) or {}
         except Exception:
             continue
-        for chat_id, info in peers.items():
-            if (info.get("username") or "").lower() in want:
-                other = want - {(info.get("username") or "").lower()}
-                if other:
-                    mate = other.pop()
-                    if any((i.get("username") or "").lower() == mate for i in peers.values()):
-                        return cid, chat_id
+        by_name = {}
+        for chat_id, pinfo in peers.items():
+            uname = (pinfo.get("username") or "").lower()
+            if uname:
+                by_name[uname] = chat_id
+        if owner and owner in want:
+            other = (want - {owner}).pop() if len(want - {owner}) else ""
+            if other and other in by_name:
+                return cid, by_name[other]
+        if a in by_name and b in by_name and a != b:
+            return cid, by_name[a]
     return None
 
 
