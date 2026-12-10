@@ -29,6 +29,10 @@ jobs:
               print("user:", me.username, me.id, flush=True)
               print("can_connect_to_business:", getattr(me, "can_connect_to_business", "нет поля"), flush=True)
               store.init()
+              try:
+                  store._write("DELETE FROM connections WHERE connection_id LIKE 'test%' OR connection_id LIKE 'dummy%'")
+              except Exception:
+                  pass
               for cid in store.connections():
                   try:
                       c = await bot.get_business_connection(business_connection_id=cid)
