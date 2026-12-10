@@ -528,8 +528,16 @@ async def cleanup_loop() -> None:
 
 async def answer_with_model(message: Message, text: str) -> None:
     uid = message.from_user.id
+    try:
+        store.log_event("aim_entry", str(uid))
+    except Exception:
+        pass
     now = time.monotonic()
     if now - last_request.get(uid, 0) < COOLDOWN_SECONDS:
+        try:
+            store.log_event("aim_cooldown", str(uid))
+        except Exception:
+            pass
         await message.answer("Секунду, ещё обрабатываю предыдущий вопрос.")
         return
     last_request[uid] = now
@@ -1758,6 +1766,10 @@ async def on_text(message: Message) -> None:
     if len(text) > 6000:
         await message.answer("Слишком длинное сообщение, сократи до 6000 символов.")
         return
+    try:
+        store.log_event("text_go", "")
+    except Exception:
+        pass
     try:
         await answer_with_model(message, text)
     except Exception as exc:
