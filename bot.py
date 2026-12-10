@@ -461,6 +461,7 @@ def ask_model(parts, past, instruction: str) -> str:
 
 
 AUTO_LAST: dict = {}
+PANEL_LAST: dict = {}
 AUTO_GAP = 15
 
 
@@ -1587,6 +1588,14 @@ async def on_business_message(message: Message) -> None:
     except Exception:
         pass
 
+    try:
+        owner_uid = int(info.get("user_id") or 0)
+        now_ts = time.monotonic()
+        if owner_uid and now_ts - PANEL_LAST.get(owner_uid, 0) > 5:
+            PANEL_LAST[owner_uid] = now_ts
+            asyncio.create_task(asyncio.to_thread(store.refresh_panel, owner_uid))
+    except Exception:
+        pass
     await maybe_auto_reply(message)
 
 

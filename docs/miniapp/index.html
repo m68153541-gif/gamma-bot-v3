@@ -568,9 +568,8 @@ function renderArchive(){
     return;
   }
   const note = '<div class="card" style="border-color:#2c3a33;background:#161d19;margin-bottom:10px">' +
-    '<p style="font-size:12.5px;color:#9fc7b4">Данные — снимок на момент открытия меню в боте. ' +
-    'Новые сообщения подтянутся после «Обновить».</p>' +
-    '<button class="btn ghost" style="margin-top:8px" id="archRefresh">Обновить</button></div>';
+    '<p style="font-size:12.5px;color:#9fc7b4" id="liveStamp">Архив подтягивается автоматически.</p>' +
+    '<button class="btn ghost" style="margin-top:8px" id="archRefresh">Обновить сейчас</button></div>';
   $('#archList').innerHTML = note + list.map(dialogCard).join('');
 }
 
@@ -799,6 +798,45 @@ function b64url(str){
   return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 
+
+const SUPA_URL = 'https://nuvzzcdmxyqezchqbhjs.supabase.co';
+const SUPA_KEY = 'sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9';
+
+async function pullPanel(){
+  const token = DATA.t;
+  if (!token) return false;
+  try {
+    const res = await fetch(SUPA_URL + '/rest/v1/rpc/panel_get', {
+      method: 'POST',
+      headers: {
+        'apikey': SUPA_KEY,
+        'Authorization': 'Bearer ' + SUPA_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ p_token: token })
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    if (!data) return false;
+    DATA.c = data.c ? 1 : 0;
+    DATA.s = data.s || DATA.s;
+    DATA.d = data.d || [];
+    DATA.st = data.st || DATA.st;
+    const stamp = document.getElementById('liveStamp');
+    if (stamp) stamp.textContent = 'Обновлено: ' + new Date().toLocaleTimeString('ru-RU');
+    return true;
+  } catch(e) { return false; }
+}
+
+function startLive(){
+  if (!DATA.t) return;
+  setInterval(async () => {
+    if (document.hidden) return;
+    const ok = await pullPanel();
+    if (ok) { renderArchive(); }
+  }, 10000);
+}
+
 function bind(){
   document.addEventListener('click', e => {
     const tab = e.target.closest('.tab');
@@ -882,8 +920,7 @@ function bind(){
     if (e.target.id === 'btnRefresh') { location.reload(); return; }
     if (e.target.id === 'btnClose') { if (tg) tg.close(); return; }
     if (e.target.id === 'archRefresh') {
-      openBot('panel');
-      toast('Открой «Панелька» в новом сообщении бота');
+      pullPanel().then(ok => { renderArchive(); toast(ok ? 'Обновлено' : 'Не удалось обновить'); });
       return;
     }
     if (e.target.id === 'bizBtn') { openBot('connect'); return; }
@@ -934,7 +971,8 @@ function boot(){
   state.cfg = loadCfg();
   snow();
   initUser(); bind(); applyToggles();
-  renderCommands(''); renderModules(); renderPrompts();
+  renderCommands('');
+  startLive();
   renderArchive(); renderDeleted(); renderBurn();
   statusPill(); openPage('archive');
 

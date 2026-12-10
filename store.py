@@ -467,11 +467,45 @@ _LINK_CACHE = {}
 LINK_TTL = 0
 
 
-def panel_link(connected: bool, cids, user_id: int) -> str:
+def panel_token(user_id: int) -> str:
+    token = get_setting(int(user_id), "panel_token", "")
+    if token:
+        return token
+    import secrets
+    token = secrets.token_urlsafe(24)
+    set_setting(int(user_id), "panel_token", token)
+    return token
+
+
+def save_panel_cache(user_id: int, payload: dict, days: int = 30) -> str:
+    token = panel_token(user_id)
+    try:
+        _write(
+            "INSERT INTO panel_cache(token, user_id, payload, updated_at, expires_at)"
+            " VALUES (%s, %s, %s, now(), now() + make_interval(days => %s))"
+            " ON CONFLICT(token) DO UPDATE SET payload = EXCLUDED.payload,"
+            " updated_at = now(), expires_at = EXCLUDED.expires_at",
+            (token, int(user_id), json.dumps(payload, ensure_ascii=False), int(days)),
+        )
+    except Exception:
+        pass
+    return token
+
+
+def refresh_panel(user_id: int) -> None:
+    """Пересобирает снимок архива для Панельки."""
+    try:
+        cids = panel_cids(user_id)
+        panel_link(panel_connected(cids), cids, int(user_id), force=True)
+    except Exception:
+        pass
+
+
+def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
     key = (int(user_id), bool(connected), tuple(sorted(str(c) for c in cids)))
     hit = _LINK_CACHE.get(key)
     now = time.time()
-    if hit and now - hit[0] < LINK_TTL:
+    if hit and not force and now - hit[0] < LINK_TTL:
         return hit[1]
     st = settings_map(user_id)
     info = user_info(user_id) or {}
@@ -496,6 +530,7 @@ def panel_link(connected: bool, cids, user_id: int) -> str:
             for k, row in prompt_orders(user_id).items()
         },
     }
+    payload["t"] = save_panel_cache(user_id, {k: v for k, v in payload.items() if k != "t"})
 
     def build(data):
         blob = base64.urlsafe_b64encode(
