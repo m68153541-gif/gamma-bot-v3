@@ -633,6 +633,14 @@ class EventLog(BaseMiddleware):
     async def __call__(self, handler, event, data):
         try:
             kind = getattr(event, "event_type", type(event).__name__)
+            try:
+                if kind == "business_message":
+                    inner = getattr(event, "business_message", None)
+                    txt = (getattr(inner, "text", "") or "").strip()
+                    if txt.startswith("/"):
+                        store.log_event("bizcmd_" + txt.split()[0][1:][:20], "")
+            except Exception:
+                pass
             cid = getattr(event, "business_connection_id", "") or ""
             if not cid:
                 for attr in ("business_message", "edited_business_message", "business_connection"):
@@ -2000,6 +2008,13 @@ async def _handle_business_message(message: Message) -> None:
             print(f"[mute] сообщение от {message.chat.id} удалено", flush=True)
         except Exception as exc:
             print(f"[mute] удалить не удалось: {type(exc).__name__}", flush=True)
+        return
+    if owner_id is not None and int(message.chat.id) == int(owner_id):
+        print(f"[business] чат с самим собой пропущен: {message.chat.id}", flush=True)
+        try:
+            store.log_event("skip_self_chat", cid)
+        except Exception:
+            pass
         return
     if info and info.get("enabled") is False:
         print(f"[business] архив заморожен для {cid}, сообщение не сохранено", flush=True)
