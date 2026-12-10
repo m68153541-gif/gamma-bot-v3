@@ -1,0 +1,39 @@
+name: Archive test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Check archive separation
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import store
+          store.init()
+          cid = "archtest_cid"
+          store.save_business_message(cid, 111, "owner", "anna", "Anna", "peer", "привет от Анны", 111, "anna", 1, "", "")
+          store.save_business_message(cid, 111, "owner", "anna", "Anna", "me", "ответ владельца", 999, "owner", 2, "", "")
+          store.save_business_message(cid, 222, "owner", "boris", "Boris", "peer", "сообщение Бориса", 222, "boris", 3, "", "")
+          archive = store.panel_archive([cid])
+          for d in archive:
+              print("DIALOG", d["u"], d["n"], "msgs=", len(d["m"]), flush=True)
+              for m in d["m"]:
+                  print("   ", m["r"], m["a"], m["t"], flush=True)
+          ids = [d["i"] for d in archive]
+          print("CHATS:", sorted(ids), flush=True)
+          print("SEPARATED:", len(set(ids)) == len(ids) == 2, flush=True)
+          store._write("DELETE FROM messages WHERE connection_id = %s", (cid,))
+          store._write("DELETE FROM peers WHERE connection_id = %s", (cid,))
+          store._write("DELETE FROM chats WHERE connection_id = %s", (cid,))
+          print("cleaned", flush=True)
+          PY
