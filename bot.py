@@ -1725,6 +1725,55 @@ async def on_text(message: Message) -> None:
             pass
 
 
+MIRROR_TASKS: dict = {}
+
+
+async def run_clone(token: str) -> None:
+    from aiogram import Dispatcher as CloneDispatcher
+    clone = Bot(token=token, default=DefaultBotProperties(parse_mode=None))
+    cdp = CloneDispatcher()
+
+    @cdp.message(CommandStart())
+    async def clone_start(msg: Message) -> None:
+        await msg.answer("Привет! Я копия A-Gamma. Напиши вопрос — отвечу.")
+
+    @cdp.message(F.text)
+    async def clone_text(msg: Message) -> None:
+        text = (msg.text or "").strip()
+        if not text or text.startswith("/"):
+            return
+        try:
+            await msg.bot.send_chat_action(msg.chat.id, "typing")
+        except Exception:
+            pass
+        try:
+            reply = await asyncio.to_thread(
+                ask_model, [types.Part.from_text(text=text)], [], SYSTEM_PROMPT
+            )
+            await msg.answer(reply)
+        except Exception as exc:
+            print(f"[mirror] модель: {type(exc).__name__}", flush=True)
+            await msg.answer("Не получилось ответить, попробуй ещё раз.")
+
+    me = await clone.get_me()
+    print(f"[mirror] запущен @{me.username}", flush=True)
+    await cdp.start_polling(clone, allowed_updates=["message", "callback_query"])
+
+
+async def mirrors_loop() -> None:
+    while True:
+        try:
+            rows = await asyncio.to_thread(store.mirrors)
+            for uid, token in rows.items():
+                if token in MIRROR_TASKS:
+                    continue
+                task = asyncio.create_task(run_clone(token))
+                MIRROR_TASKS[token] = (task, uid)
+        except Exception as exc:
+            print(f"[mirror] цикл: {type(exc).__name__}", flush=True)
+        await asyncio.sleep(45)
+
+
 async def watch_connections(bot) -> None:
     """Раз в минуту сверяет статус подключений с Telegram и пишет об изменении."""
     while True:
@@ -1772,6 +1821,7 @@ async def main() -> None:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     asyncio.create_task(cleanup_loop())
     asyncio.create_task(watch_connections(bot))
+    asyncio.create_task(mirrors_loop())
     print("[boot] перехожу в polling, жду /start", flush=True)
     while True:
         try:

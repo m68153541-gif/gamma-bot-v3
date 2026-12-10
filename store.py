@@ -748,3 +748,18 @@ def save_media_blob(message_id: int, mime: str, data_b64: str) -> None:
 def cids_for_user(user_id: int) -> list:
     rows = connections()
     return [cid for cid, info in rows.items() if int(info.get("user_id") or 0) == int(user_id)]
+
+
+def mirrors() -> dict:
+    try:
+        rows = _rows("SELECT user_id, token FROM mirrors")
+    except Exception:
+        return {}
+    return {int(r["user_id"]): r["token"] for r in rows}
+
+
+def drop_mirror(user_id: int) -> None:
+    try:
+        _write("DELETE FROM mirrors WHERE user_id = %s", (int(user_id),))
+    except Exception:
+        pass
