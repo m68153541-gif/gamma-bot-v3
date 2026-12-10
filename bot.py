@@ -1661,7 +1661,8 @@ async def _handle_business_message(message: Message) -> None:
             file_of(message),
         )
         try:
-            store.log_event("biz_saved", cid)
+            kind_saved = media_kind(message)
+            store.log_event("biz_saved" + ("_" + kind_saved if kind_saved else ""), cid)
         except Exception:
             pass
     except Exception as exc:
