@@ -538,7 +538,11 @@ async def answer_with_model(message: Message, text: str) -> None:
         return
     last_request[uid] = now
 
-    mode, history = await asyncio.to_thread(store.prepare_answer, uid, text, HISTORY_TURNS)
+    try:
+        mode, history = await asyncio.to_thread(store.prepare_answer, uid, text, HISTORY_TURNS)
+    except Exception as exc:
+        print(f"[ask] история не получена: {type(exc).__name__}", flush=True)
+        mode, history = "normal", []
     past = [
         types.Content(role=("model" if role == "model" else "user"), parts=[types.Part.from_text(text=value)])
         for role, value in history
@@ -1659,8 +1663,6 @@ async def on_text(message: Message) -> None:
     if not text:
         return
     if text.startswith("/"):
-        return
-    if await needs_connection(message):
         return
     uid = message.from_user.id
     if AFK_TEXT_WAIT.pop(uid, False):
