@@ -44,6 +44,21 @@ jobs:
           print("SET:", call("panel_set", {"p_token": tok, "p_key": "autoai", "p_value": "0"}), flush=True)
           print("MIRROR:", call("panel_mirror", {"p_token": tok, "p_bot_token": "bad"}), flush=True)
           print("settings autoai:", store.get_setting(uid, "autoai", "?"), flush=True)
+
+          import time
+          before = call("panel_get", {"p_token": tok})
+          print("before chars:", len(before or ""), flush=True)
+          store.refresh_panel(uid)
+          time.sleep(1)
+          after = call("panel_get", {"p_token": tok})
+          print("after chars:", len(after or ""), flush=True)
+          try:
+              import json as js
+              a = js.loads(after) if after else None
+              print("payload c=", (a or {}).get("c"), "dialogs=", len((a or {}).get("d") or []), flush=True)
+              print("stats db:", store.db_stats(), flush=True)
+          except Exception as e:
+              print("parse fail", e, flush=True)
           PY
       - name: JS syntax
         run: node --check app_check.js && echo "JS OK"
