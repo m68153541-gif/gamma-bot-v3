@@ -273,7 +273,6 @@
       </div>
       <div class="btnrow">
         <button class="btn primary" id="afkTextSave">Сохранить текст</button>
-        <button class="btn ghost" data-copy="/afk ">Команда «/afk»</button>
       </div>
       <div class="hint">Тумблеры применяются сразу в боте. Если отвечать должен не текст, а нейросеть — включите «Отвечать вместо меня».</div>
     </div>
@@ -568,11 +567,10 @@ function renderArchive(){
       (DATA.d.length ? 'Смените фильтр или запрос.' : 'Сообщений ещё не было.') + '</p></div>';
     return;
   }
-  const note = !DATA.c
-    ? '<div class="card" style="border-color:#4a4030;background:#1d1b16;margin-bottom:10px">' +
-      '<p style="font-size:12.5px;color:#d8c49a">Подключение не подтверждено, но архив в базе есть — ' +
-      'показываю ' + DATA.d.length + ' диалог(ов).</p></div>'
-    : '';
+  const note = '<div class="card" style="border-color:#2c3a33;background:#161d19;margin-bottom:10px">' +
+    '<p style="font-size:12.5px;color:#9fc7b4">Данные — снимок на момент открытия меню в боте. ' +
+    'Новые сообщения подтянутся после «Обновить».</p>' +
+    '<button class="btn ghost" style="margin-top:8px" id="archRefresh">Обновить</button></div>';
   $('#archList').innerHTML = note + list.map(dialogCard).join('');
 }
 
@@ -883,6 +881,11 @@ function bind(){
     if (e.target.id === 'copyId') { copy($('#userId').textContent, 'ID скопирован'); return; }
     if (e.target.id === 'btnRefresh') { location.reload(); return; }
     if (e.target.id === 'btnClose') { if (tg) tg.close(); return; }
+    if (e.target.id === 'archRefresh') {
+      openBot('panel');
+      toast('Открой «Панелька» в новом сообщении бота');
+      return;
+    }
     if (e.target.id === 'bizBtn') { openBot('connect'); return; }
     if (e.target.id === 'afkTextSave') {
       const txt = ($('#autoPrompt').value || '').trim();

@@ -678,6 +678,8 @@ async def cmd_start_action(message: Message) -> None:
     elif arg.startswith("media_"):
         await send_media_by_id(message, arg[6:])
         return
+    elif arg == "panel":
+        note = ""
     elif arg == "afktext":
         AFK_TEXT_WAIT[uid] = True
         note = "«✍️ Пришли текст заготовки одним сообщением»"
@@ -1748,6 +1750,18 @@ async def main() -> None:
     BOT = Bot(token=TELEGRAM_BOT_TOKEN, default=DefaultBotProperties(parse_mode=None))
     bot = BOT
     me = await bot.get_me()
+    try:
+        from aiogram.types import BotCommand
+        await bot.set_my_commands([
+            BotCommand(command="start", description="Главное меню"),
+            BotCommand(command="users", description="Пользователи — админ"),
+            BotCommand(command="broadcast", description="Рассылка — админ"),
+            BotCommand(command="tech", description="Техническое состояние — админ"),
+            BotCommand(command="biz", description="Диагностика подключений — админ"),
+        ])
+        print("[boot] список команд обновлён", flush=True)
+    except Exception as exc:
+        print(f"[boot] команды не обновились: {type(exc).__name__}", flush=True)
     BOT_USERNAME = me.username or BOT_USERNAME
     print(f"Бот запущен: @{me.username} ({me.id}), версия {BOT_VERSION}", flush=True)
     try:
