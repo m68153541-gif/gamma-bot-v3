@@ -538,7 +538,9 @@ async def answer_with_model(message: Message, text: str) -> None:
     instruction = AGGRO_PROMPT if mode == "aggro" else SYSTEM_PROMPT
 
     try:
-        await message.bot.send_chat_action(message.chat.id, "typing")
+        await asyncio.wait_for(
+            message.bot.send_chat_action(message.chat.id, "typing"), timeout=3
+        )
     except Exception as exc:
         print(f"[ask] typing не отправлен: {type(exc).__name__}", flush=True)
     try:
