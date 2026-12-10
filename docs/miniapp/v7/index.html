@@ -889,6 +889,44 @@ async function saveSetting(key, value){
   return !!(r && r.ok);
 }
 
+
+let pressTimer = null, pressId = null;
+function bindPress(){
+  document.addEventListener('touchstart', e => {
+    const el = e.target.closest('[data-media],[data-play]');
+    if (!el) return;
+    pressId = el.dataset.media || el.dataset.play;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => { if (pressId) { haptic(); askDeleteMedia(pressId); } }, 550);
+  }, {passive:true});
+  ['touchend','touchmove','touchcancel'].forEach(ev =>
+    document.addEventListener(ev, () => clearTimeout(pressTimer), {passive:true}));
+  document.addEventListener('contextmenu', e => {
+    const el = e.target.closest('[data-media],[data-play]');
+    if (!el) return;
+    e.preventDefault();
+    askDeleteMedia(el.dataset.media || el.dataset.play);
+  });
+}
+function askDeleteMedia(id){
+  openModal('Медиа', '<p>Удалить этот файл из архива? Он исчезнет из базы и из Панельки.</p>',
+    '<button class="btn danger" id="mediaDel">Удалить</button>');
+  const btn = document.getElementById('mediaDel');
+  if (btn) btn.onclick = () => deleteMedia(id);
+}
+async function deleteMedia(id){
+  const r = await rpc('panel_delete_media', {p_token: currentToken(), p_id: Number(id)});
+  if (r && r.ok) {
+    DATA.d.forEach(d => { d.m = (d.m || []).filter(m => String(m.id) !== String(id)); });
+    closeModal();
+    renderArchive();
+    renderBurn();
+    toast('Удалено');
+  } else {
+    toast('Не удалось удалить');
+  }
+}
+
 async function playMedia(id){
   if (!id) { toast('Медиа без файла'); return; }
   toast('Загружаю…');
@@ -1152,6 +1190,7 @@ function boot(){
   initUser(); bind(); applyToggles();
   renderCommands('');
   startLive();
+  bindPress();
   renderArchive(); renderDeleted(); renderBurn();
   statusPill(); openPage('archive');
 
