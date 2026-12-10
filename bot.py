@@ -167,7 +167,9 @@ def menu_keyboard(link: str | None = None, business_off: bool = False) -> Inline
         inline_keyboard=[
             [panel, InlineKeyboardButton(text="⚡ Команды", callback_data="menu_commands")],
             [InlineKeyboardButton(text="🪞 Личный бот", callback_data="mirror"),
-             InlineKeyboardButton(text="📡 Статус", callback_data="conn_status")],
+             InlineKeyboardButton(text="🧩 Зеркала", callback_data="mirror")],
+            [InlineKeyboardButton(text="📡 Статус", callback_data="conn_status"),
+             InlineKeyboardButton(text="🤖 ИИ-помощь", callback_data="about_bot")],
             [InlineKeyboardButton(text="🆘 Поддержка", url=SUPPORT_URL)],
         ]
         + ([[InlineKeyboardButton(text="⚙️ Включить Business Mode", url="https://t.me/BotFather")]]
@@ -1244,7 +1246,10 @@ async def show_status(message: Message) -> None:
     line = ("✅ <b>Подключён</b>" if connected else "⚪ <b>Не подключён</b>")
     if name:
         line += f" — @{name}"
-    lines = ["📡 <b>Статус</b>", "", line]
+    lines = ["📡 <b>Статус</b>", "", line, "", "<b>Android</b>",
+             f"Настройки → Аккаунт → Автоматизация чатов → выбрать @{BOT_USERNAME} → разрешить всё.",
+             "", "<b>iPhone</b>",
+             f"Настройки → Мой профиль → Изменить → Автоматизация чатов → вставить @{BOT_USERNAME} → дать все разрешения."]
     try:
         me = await asyncio.wait_for(message.bot.get_me(), timeout=2)
     except Exception:
@@ -1252,7 +1257,14 @@ async def show_status(message: Message) -> None:
     allowed = getattr(me, "can_connect_to_business", None) if me else None
     if allowed is False:
         lines += ["", "⚙️ Business Mode у бота выключен — включи в @BotFather."]
-    await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=back_keyboard())
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu_main")],
+            [InlineKeyboardButton(text="🤖 Настройки Android", url="tg://settings"),
+             InlineKeyboardButton(text="🍏 Настройки iPhone", url="tg://settings")],
+        ]
+    )
+    await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=kb)
 
 
 async def push_card(callback: CallbackQuery, text: str, keyboard=None) -> None:
@@ -1326,12 +1338,16 @@ async def cb_conn_status(callback: CallbackQuery) -> None:
     line = ("«✅ Подключён»" if connected else "«⚪ Не подключён»")
     if name:
         line += f" — «@{name}»"
-    elif not connected:
-        line += "\n«Подключи бота: /adm»"
+    line += "\n\n«Android: Настройки → Аккаунт → Автоматизация чатов.»"
+    line += f"\n«Выбрать @{BOT_USERNAME}, разрешить всё.»"
+    line += "\n\n«iPhone: Настройки → Мой профиль → Изменить → Автоматизация чатов.»"
+    line += f"\n«Вставить @{BOT_USERNAME}, дать все разрешения.»"
     keyboard = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="🔄 Обновить", callback_data="conn_status")],
-            [InlineKeyboardButton(text="← В главное меню", callback_data="menu_main")],
+            [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu_main")],
+            [InlineKeyboardButton(text="🤖 Настройки Android", url="tg://settings"),
+             InlineKeyboardButton(text="🍏 Настройки iPhone", url="tg://settings")],
         ]
     )
     await push_card(callback, "«📡 Статус»\n\n" + line, keyboard)
@@ -1374,16 +1390,17 @@ async def cb_mode_toggle(callback: CallbackQuery) -> None:
 @dp.callback_query(F.data == "mirror")
 async def cb_mirror(callback: CallbackQuery) -> None:
     await callback.answer()
-    text = (
-        "«🪞 Зеркало»\n\n"
-        "Создай своего бота-копию A-Gamma через @BotFather и пришли токен в этот чат."
-    )
+    if callback.from_user is None:
+        return
+    MIRROR_WAIT[callback.from_user.id] = True
     await push_card(
         callback,
-        text,
+        "«🪞 Личный бот»\n\n"
+        "Пришли токен нового бота из @BotFather (/newbot).\n"
+        "Копия будет отвечать так же, как основной бот.",
         InlineKeyboardMarkup(
             inline_keyboard=[
-                [InlineKeyboardButton(text="🪞 Создать бота", url=MIRROR_URL)],
+                [InlineKeyboardButton(text="🪞 Открыть @BotFather", url="https://t.me/BotFather")],
                 [InlineKeyboardButton(text="← В главное меню", callback_data="menu_main")],
             ]
         ),
@@ -1764,6 +1781,21 @@ async def on_text(message: Message) -> None:
     if len(text) > 6000:
         await message.answer("Слишком длинное сообщение, сократи до 6000 символов.")
         return
+    if MIRROR_WAIT.pop(uid, False):
+        token = text.strip()
+        if ":" not in token or len(token) < 20:
+            await message.answer("«⚠️ Это не похоже на токен. Пришли строку вида 123456789:AA…»")
+            return
+        try:
+            from aiogram import Bot as _B
+            probe = _B(token=token)
+            me2 = await probe.get_me()
+            await probe.session.close()
+            store.save_mirror(uid, token)
+            await message.answer(f"«✅ Бот создан: @{me2.username}»\nОтвечает так же, как основной.")
+        except Exception as exc:
+            await message.answer(f"«❌ Бот не создан: {type(exc).__name__}»\nПроверь токен в @BotFather.")
+        return
     try:
         await answer_with_model(message, text)
     except Exception as exc:
@@ -1779,6 +1811,7 @@ async def on_text(message: Message) -> None:
 
 
 MIRROR_TASKS: dict = {}
+MIRROR_WAIT: dict = {}
 
 
 async def run_clone(token: str) -> None:

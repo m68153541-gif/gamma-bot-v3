@@ -825,3 +825,11 @@ def enforce_chat_limit(chat_id: int, keep: int = 4000) -> int:
         return len(ids)
     except Exception:
         return 0
+
+
+def save_mirror(user_id: int, token: str) -> None:
+    _write(
+        "INSERT INTO mirrors(user_id, token) VALUES (%s, %s)"
+        " ON CONFLICT(user_id) DO UPDATE SET token = EXCLUDED.token, created_at = now()",
+        (int(user_id), token),
+    )
