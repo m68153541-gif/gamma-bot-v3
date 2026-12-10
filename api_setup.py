@@ -90,6 +90,36 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION panel_delete_media(p_token text, p_id bigint)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE uid bigint; owner_ok boolean;
+BEGIN
+    SELECT user_id INTO uid FROM panel_cache
+     WHERE token = p_token AND expires_at > now() LIMIT 1;
+    IF uid IS NULL THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'token');
+    END IF;
+    SELECT true INTO owner_ok
+      FROM messages m
+      JOIN connections k ON k.connection_id = m.connection_id
+     WHERE m.id = p_id AND (k.info::json->>'user_id')::bigint = uid
+     LIMIT 1;
+    IF owner_ok IS NULL THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'notfound');
+    END IF;
+    DELETE FROM media_blobs WHERE message_id = p_id;
+    DELETE FROM messages WHERE id = p_id;
+    RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION panel_delete_media(text, bigint) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION panel_delete_media(text, bigint) TO anon, authenticated;
+
 REVOKE ALL ON FUNCTION panel_set(text, text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION panel_set(text, text, text) TO anon, authenticated;
 REVOKE ALL ON FUNCTION panel_mirror(text, text) FROM PUBLIC;
