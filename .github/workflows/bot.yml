@@ -47,7 +47,7 @@ jobs:
           st = pathlib.Path("store.py").read_text(encoding="utf-8")
           required = [
               "reply_markup=menu_keyboard(",
-              'callback_data="menu_commands"',
+              'callback_data="conn_status"',
               "@dp.business_message()",
               "refresh_one(",
               "def panel_archive(cids, dialogs: int = 200",
