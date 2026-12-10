@@ -726,3 +726,25 @@ def seen_cids() -> list:
     except Exception:
         return []
     return [r["cid"] for r in rows]
+
+
+def find_message_id(connection_id: str, chat_id: int, message_id: int):
+    row = _one(
+        "SELECT id FROM messages WHERE connection_id = %s AND chat_id = %s AND message_id = %s"
+        " ORDER BY id DESC LIMIT 1",
+        (connection_id, int(chat_id), int(message_id)),
+    )
+    return int(row["id"]) if row else None
+
+
+def save_media_blob(message_id: int, mime: str, data_b64: str) -> None:
+    _write(
+        "INSERT INTO media_blobs(message_id, mime, data) VALUES (%s, %s, %s)"
+        " ON CONFLICT(message_id) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data",
+        (int(message_id), mime or "", data_b64),
+    )
+
+
+def cids_for_user(user_id: int) -> list:
+    rows = connections()
+    return [cid for cid, info in rows.items() if int(info.get("user_id") or 0) == int(user_id)]

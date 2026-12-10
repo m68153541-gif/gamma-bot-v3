@@ -1,6 +1,7 @@
 """bot.py — A-Gamma 2. Ключи только из окружения (Secrets), в коде их нет."""
 
 import asyncio
+import base64
 import io
 import os
 import re
@@ -388,7 +389,7 @@ async def send_menu(message: Message, note: str = "") -> None:
     uid = message.from_user.id
     print(f"[menu] меню для {uid}, заметка: {note or '-'}", flush=True)
     try:
-        await asyncio.wait_for(refresh_connections(message.bot, uid), timeout=6)
+        await asyncio.wait_for(refresh_connections(message.bot, uid), timeout=2)
     except Exception as exc:
         print(f"[menu] проверка не завершилась: {type(exc).__name__}", flush=True)
     def build_parts():
@@ -1195,37 +1196,43 @@ async def cmd_tech(message: Message) -> None:
 
 # ---------------- callback ----------------
 
+def conn_summary(user_id: int):
+    rows = store.connections()
+    mine = store.cids_for_user(user_id)
+    best = None
+    for cid in mine:
+        info = rows.get(cid) or {}
+        if info.get("enabled"):
+            best = (cid, info)
+            break
+    if best is None and mine:
+        cid = sorted(mine)[-1]
+        best = (cid, rows.get(cid) or {})
+    if best is None:
+        return False, None
+    return bool(best[1].get("enabled")), best[1]
+
+
 async def show_status(message: Message) -> None:
     uid = message.from_user.id
-    await refresh_connections(message.bot, uid)
-    cids = store.panel_cids(uid)
-    rows = store.connections()
-    lines = ["📡 <b>Статус подключения</b>", ""]
-    if not cids:
-        lines.append("⚪ Не подключён — аккаунт Telegram Business не привязан.")
-    for cid in cids:
-        info = rows.get(cid) or {}
-        state = "✅ включено" if info.get("enabled") else "⚪ выключено"
-        name = info.get("username") or info.get("name") or "аккаунт"
-        lines.append(f"· @{name} — {state}")
     try:
-        me = await asyncio.wait_for(message.bot.get_me(), timeout=3)
+        await asyncio.wait_for(refresh_connections(message.bot, uid), timeout=2)
+    except Exception:
+        pass
+    connected, info = await asyncio.to_thread(conn_summary, uid)
+    name = (info or {}).get("username") or ""
+    line = ("✅ <b>Подключён</b>" if connected else "⚪ <b>Не подключён</b>")
+    if name:
+        line += f" — @{name}"
+    lines = ["📡 <b>Статус</b>", "", line]
+    try:
+        me = await asyncio.wait_for(message.bot.get_me(), timeout=2)
     except Exception:
         me = None
     allowed = getattr(me, "can_connect_to_business", None) if me else None
     if allowed is False:
-        lines += [
-            "",
-            "⚙️ <b>Business Mode у бота выключен</b> — Telegram не присылает события.",
-            "Включи: @BotFather → /mybots → бот → Bot Settings → Business Mode.",
-        ]
-    elif allowed is True:
-        lines += ["", "⚙️ Business Mode у бота включён."]
-    await message.answer(
-        "\n".join(lines),
-        parse_mode="HTML",
-        reply_markup=back_keyboard(),
-    )
+        lines += ["", "⚙️ Business Mode у бота выключен — включи в @BotFather."]
+    await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=back_keyboard())
 
 
 async def push_card(callback: CallbackQuery, text: str, keyboard=None) -> None:
@@ -1291,47 +1298,25 @@ async def cb_conn_status(callback: CallbackQuery) -> None:
         return
     uid = callback.from_user.id
     try:
-        await asyncio.wait_for(refresh_connections(callback.bot, uid), timeout=8)
-    except Exception as exc:
-        print(f"[status] проверка: {type(exc).__name__}", flush=True)
-    try:
-        seen = await asyncio.to_thread(store.seen_cids)
-        known = set(store.panel_cids(uid))
-        for cid in seen:
-            if cid in known:
-                continue
-            fresh = await refresh_one(callback.bot, cid)
-            if fresh and int(fresh.get("user_id") or 0) == int(uid):
-                known.add(cid)
-                print(f"[status] подключение найдено в журнале: {cid}", flush=True)
-    except Exception as exc:
-        print(f"[status] журнал: {type(exc).__name__}", flush=True)
-    rows = await asyncio.to_thread(store.connections)
-    cids = store.panel_cids(uid)
-    lines = ["«📡 Статус подключения»", ""]
-    if not cids:
-        lines.append("«⚪ Не подключён» — Telegram не присылал событие об подключении.")
-        lines.append("Проверь по порядку:")
-        lines.append("1. У аккаунта есть Telegram Premium.")
-        lines.append("2. Настройки → Аккаунт → Автоматизация чатов → выбери @"
-                     + BOT_USERNAME + " и включи все разрешения.")
-        lines.append("3. Отключи и подключи бота заново — событие приходит только в момент подключения.")
-        lines.append("4. Нажми «🔄 Обновить».")
-    for cid in cids:
-        info = rows.get(cid) or {}
-        state = "«✅ активно»" if info.get("enabled") else "«⚪ отключено, архив заморожен»"
-        name = info.get("username") or info.get("name") or "аккаунт"
-        lines.append(f"«@{name}» — {state}")
+        await asyncio.wait_for(refresh_connections(callback.bot, uid), timeout=2)
+    except Exception:
+        pass
+    connected, info = await asyncio.to_thread(conn_summary, uid)
+    name = (info or {}).get("username") or ""
+    line = ("«✅ Подключён»" if connected else "«⚪ Не подключён»")
+    if name:
+        line += f" — «@{name}»"
+    elif not connected:
+        line += "\n«Подключи бота: /adm»"
     keyboard = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="🔄 Обновить", callback_data="conn_status")],
             [InlineKeyboardButton(text="← В главное меню", callback_data="menu_main")],
         ]
     )
-    await push_card(callback, "\n".join(lines), keyboard)
+    await push_card(callback, "«📡 Статус»\n\n" + line, keyboard)
 
 
-@dp.callback_query(F.data == "conn_help")
 async def cb_conn_help(callback: CallbackQuery) -> None:
     await callback.answer()
     await push_card(callback, connect_guide(), back_keyboard())
@@ -1538,6 +1523,32 @@ async def _save_connection_event(connection) -> None:
 
 
 @dp.business_message()
+async def save_media_copy(message: Message, cid: str) -> None:
+    """Скачивает медиа из чата и кладёт в базу, чтобы Панелька его проигрывала."""
+    kind = media_kind(message)
+    if kind not in {"photo", "voice", "round", "video", "video_note"}:
+        return
+    file_id = file_of(message)
+    if not file_id:
+        return
+    try:
+        mid = await asyncio.to_thread(
+            store.find_message_id, cid, message.chat.id, message.message_id
+        )
+        if mid is None:
+            return
+        buf = io.BytesIO()
+        await message.bot.download(file_id, destination=buf)
+        data = buf.getvalue()
+        if not data or len(data) > 5 * 1024 * 1024:
+            return
+        mime = "audio/ogg" if kind in {"voice", "round"} else "video/mp4" if kind in {"video", "video_note"} else "image/jpeg"
+        await asyncio.to_thread(store.save_media_blob, mid, mime, base64.b64encode(data).decode())
+        print(f"[media] сохранено в базу: id={mid} {len(data)} байт", flush=True)
+    except Exception as exc:
+        print(f"[media] не сохранено: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
+
+
 async def on_business_message(message: Message) -> None:
     cid = message.business_connection_id
     if not cid:
@@ -1619,6 +1630,7 @@ async def on_business_message(message: Message) -> None:
     except Exception:
         pass
 
+    await save_media_copy(message, cid)
     try:
         owner_uid = int(info.get("user_id") or 0)
         now_ts = time.monotonic()

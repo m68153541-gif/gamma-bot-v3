@@ -210,6 +210,7 @@
   </div>
 
   <section data-page="archive">
+<div id="mediaBox" class="hide"></div>
     <div class="sec"><span class="stitle" data-snow>Диалоги</span> <span class="cnt" id="archCount">0</span></div>
     <div class="chips" id="archChips">
       <button class="chip on" data-filter="all">Все</button>
@@ -817,6 +818,38 @@ const SUPA_URL = 'https://nuvzzcdmxyqezchqbhjs.supabase.co';
 const SUPA_KEY = 'sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9';
 
 
+
+async function playMedia(id){
+  if (!id) { toast('Медиа без файла'); return; }
+  toast('Загружаю…');
+  try {
+    const res = await fetch(SUPA_URL + '/rest/v1/rpc/panel_media', {
+      method: 'POST',
+      headers: {
+        'apikey': SUPA_KEY,
+        'Authorization': 'Bearer ' + SUPA_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ p_token: DATA.t || '', p_id: Number(id) })
+    });
+    if (!res.ok) { toast('Не удалось открыть файл'); return; }
+    const data = await res.json();
+    if (!data || !data.data) { toast('Файл ещё не сохранён'); return; }
+    const src = 'data:' + (data.mime || 'application/octet-stream') + ';base64,' + data.data;
+    let tag = '<audio controls autoplay style="width:100%" src="' + src + '"></audio>';
+    if ((data.mime || '').indexOf('video') === 0) tag = '<video controls autoplay playsinline style="width:100%;border-radius:12px" src="' + src + '"></video>';
+    if ((data.mime || '').indexOf('image') === 0) tag = '<img style="width:100%;border-radius:12px" src="' + src + '">';
+    const box = document.getElementById('mediaBox');
+    if (box) {
+      box.innerHTML = '<div class="card"><div class="row" style="justify-content:space-between"><b>Медиа</b>' +
+        '<button class="circ" id="mediaClose" style="width:30px;height:30px">✕</button></div>' + tag + '</div>';
+      box.classList.remove('hide');
+      box.scrollIntoView({behavior:'smooth', block:'center'});
+    }
+    haptic();
+  } catch(e) { toast('Ошибка загрузки'); }
+}
+
 async function pullPanelToken(token){
   try {
     const res = await fetch(SUPA_URL + '/rest/v1/rpc/panel_get', {
@@ -904,12 +937,7 @@ function bind(){
     if (ins) { installModule(ins.dataset.install); return; }
 
     const md = e.target.closest('[data-media]');
-    if (md) {
-      const url = 'https://t.me/' + (DATA.b || 'gamma_valtbot') + '?start=media_' + md.dataset.media;
-      if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else location.href = url;
-      haptic();
-      return;
-    }
+    if (md) { playMedia(md.dataset.media); return; }
 
     const mo = e.target.closest('[data-mod-open]');
     if (mo) { showModule(mo.dataset.modOpen); return; }
@@ -951,6 +979,11 @@ function bind(){
     }
 
     if (e.target.id === 'copyId') { copy($('#userId').textContent, 'ID скопирован'); return; }
+    if (e.target.id === 'mediaClose') {
+      const box = document.getElementById('mediaBox');
+      if (box) { box.classList.add('hide'); box.innerHTML = ''; }
+      return;
+    }
     if (e.target.id === 'btnRefresh') {
       pullPanel().then(ok => {
         if (ok) { renderArchive(); renderDeleted(); renderBurn(); toast('Архив обновлён'); }
