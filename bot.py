@@ -992,7 +992,7 @@ def find_pair(uid: int, first: str, second: str):
         conns = store.connections()
     except Exception:
         conns = {}
-    for cid in store.cids_for_user(uid) or store.panel_cids(uid) or []:
+    for cid in store.panel_cids(uid) or []:
         info = conns.get(cid) or {}
         owner = (info.get("username") or "").lower()
         try:
