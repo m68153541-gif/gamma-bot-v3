@@ -60,11 +60,14 @@ jobs:
 
           try:
               import bot as botmod
-              owner = (store.connections().get(sorted(store.connections())[0]) or {}).get("username") or ""
-              peers_rows = store._rows("SELECT connection_id, chat_id, username FROM peers WHERE username <> '' LIMIT 5")
+              conns = store.connections()
+              uid_check = 8513244807
+              cid_own = next((c for c, i in conns.items() if int(i.get("user_id") or 0) == uid_check), "")
+              owner = (conns.get(cid_own) or {}).get("username") or ""
+              peers_rows = [r for r in store._rows("SELECT connection_id, chat_id, username FROM peers WHERE username <> ''") if r["connection_id"] == cid_own][:3]
               print("owner:", owner, "peers:", peers_rows, flush=True)
               if owner and peers_rows:
-                  found = botmod.find_pair(984, owner, peers_rows[0]["username"])
+                  found = botmod.find_pair(uid_check, owner, peers_rows[0]["username"])
                   print("find_pair(owner, peer):", bool(found), found, flush=True)
                   if found:
                       pair = found
