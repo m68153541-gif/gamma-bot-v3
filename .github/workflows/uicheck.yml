@@ -1,0 +1,49 @@
+name: UI check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Syntax and settings rpc
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import io, re, json, urllib.request
+          html = io.open("docs/miniapp/index.html", encoding="utf-8").read()
+          m = re.search(r"<script>(.*?)</script>", html, re.S)
+          io.open("app_check.js", "w", encoding="utf-8").write(m.group(1))
+          print("js extracted", len(m.group(1)), flush=True)
+
+          import store
+          store.init()
+          uid = 8513244807
+          tok = store.panel_token(uid)
+          store.refresh_panel(uid)
+
+          def call(name, payload):
+              req = urllib.request.Request(
+                  "https://nuvzzcdmxyqezchqbhjs.supabase.co/rest/v1/rpc/" + name,
+                  data=json.dumps(payload).encode(),
+                  headers={"apikey": "sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9",
+                           "Authorization": "Bearer sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9",
+                           "Content-Type": "application/json"},
+                  method="POST")
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  return r.read().decode()
+
+          print("SET:", call("panel_set", {"p_token": tok, "p_key": "autoai", "p_value": "0"}), flush=True)
+          print("MIRROR:", call("panel_mirror", {"p_token": tok, "p_bot_token": "bad"}), flush=True)
+          print("settings autoai:", store.get_setting(uid, "autoai", "?"), flush=True)
+          PY
+      - name: JS syntax
+        run: node --check app_check.js && echo "JS OK"
