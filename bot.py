@@ -406,8 +406,17 @@ async def send_menu(message: Message, note: str = "") -> None:
     caption = (note + "\n\n" if note else "") + menu_text(connected, uid, business_off)
     keyboard = menu_keyboard(link, business_off)
     try:
+        photo = MENU_IMAGE
+        try:
+            from aiogram.types import FSInputFile
+            import os as _os
+            local_cover = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "docs", "miniapp", "cover.png")
+            if _os.path.exists(local_cover):
+                photo = FSInputFile(local_cover, filename="cover.png")
+        except Exception:
+            pass
         await message.answer_photo(
-            photo=MENU_IMAGE,
+            photo=photo,
             caption=caption[:1024],
             parse_mode="HTML",
             reply_markup=keyboard,
