@@ -165,12 +165,9 @@ def menu_keyboard(link: str | None = None, business_off: bool = False) -> Inline
     )
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [panel, InlineKeyboardButton(text="⚡ Команды", callback_data="menu_commands")],
-            [InlineKeyboardButton(text="🪞 Личный бот", callback_data="mirror"),
-             InlineKeyboardButton(text="🧩 Зеркала", callback_data="mirror")],
+            [panel, InlineKeyboardButton(text="🪞 Личный бот", callback_data="mirror")],
             [InlineKeyboardButton(text="📡 Статус", callback_data="conn_status"),
-             InlineKeyboardButton(text="🤖 ИИ-помощь", callback_data="about_bot")],
-            [InlineKeyboardButton(text="🆘 Поддержка", url=SUPPORT_URL)],
+             InlineKeyboardButton(text="🆘 Поддержка", url=SUPPORT_URL)],
         ]
         + ([[InlineKeyboardButton(text="⚙️ Включить Business Mode", url="https://t.me/BotFather")]]
            if business_off else [])
@@ -1167,6 +1164,140 @@ async def promt_step(message: Message, text: str, state: dict) -> None:
     await run_prompt(message, key, [text.strip()])
 
 
+SPY_PAIR_RULES = (
+    "Перескажи переписку двух людей кратко, 5–7 строк: тон общения, о чём говорят, "
+    "с какой целью, кем они друг другу приходятся — друзья, приятели, пара, начинающая пара, "
+    "коллеги, родня. Догадки помечай словом «похоже». Только по этим сообщениям."
+)
+
+SPY_LIST_RULES = (
+    "По фрагментам переписок составь список собеседников. Формат — по одной строке:\n"
+    "• @ник — кем приходится — о чём общаются — тон.\n"
+    "Догадки помечай «похоже», ничего не выдумывай."
+)
+
+SPY_ME_RULES = (
+    "Опиши владельца аккаунта по его перепискам: характер, интересы, стиль, о чём говорит чаще всего. "
+    "Затем отдельно: кто, похоже, лучший друг, кто возможная пара или будущая пара — с обоснованием. "
+    "Догадки помечай «похоже». До 15 строк."
+)
+
+SPY_WAIT: dict = {}
+
+
+def owner_blocks(username: str, per_peer: int = 20, max_peers: int = 25):
+    target = (username or "").lstrip("@").lower()
+    blocks = []
+    try:
+        conns = store.connections()
+    except Exception:
+        return blocks
+    for cid, info in conns.items():
+        if (info.get("username") or "").lower() != target:
+            continue
+        try:
+            peers = store.peers(cid) or {}
+        except Exception:
+            continue
+        for chat_id, pinfo in list(peers.items())[:max_peers]:
+            data = transcript(cid, chat_id, per_peer)
+            if not data:
+                continue
+            who = pinfo.get("username") or pinfo.get("name") or str(chat_id)
+            blocks.append(f"=== @{who} ===\n{data}")
+    return blocks
+
+
+async def spy_pair(message: Message, first: str, second: str) -> None:
+    uid = message.from_user.id
+    pair = find_pair(uid, first, second)
+    if not pair:
+        await message.answer(f"«В базе нет диалога @{first.lstrip('@')} и @{second.lstrip('@')}.»")
+        return
+    cid, chat_id = pair
+    data = transcript(cid, chat_id)
+    if not data:
+        await message.answer("«В базе нет сообщений этого диалога.»")
+        return
+    await message.bot.send_chat_action(message.chat.id, "typing")
+    try:
+        text = await asyncio.to_thread(db_ask, SPY_PAIR_RULES, data)
+    except Exception:
+        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
+        return
+    await message.answer(
+        f"🕵️ <b>@{first.lstrip('@')} ↔ @{second.lstrip('@')}</b>\n\n{text}",
+        parse_mode="HTML",
+    )
+
+
+async def spy_person(message: Message, username: str) -> None:
+    blocks = owner_blocks(username)
+    if not blocks:
+        await message.answer(f"«В базе нет переписок @{username.lstrip('@')}.»")
+        return
+    data = "\n\n".join(blocks)[:12000]
+    await message.bot.send_chat_action(message.chat.id, "typing")
+    try:
+        text = await asyncio.to_thread(db_ask, SPY_LIST_RULES, data)
+    except Exception:
+        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
+        return
+    await message.answer(f"👥 <b>Круг общения @{username.lstrip('@')}</b>\n\n{text}", parse_mode="HTML")
+
+
+async def spy_me(message: Message) -> None:
+    uid = message.from_user.id
+    blocks = []
+    for cid in store.cids_for_user(uid):
+        try:
+            peers = store.peers(cid) or {}
+        except Exception:
+            continue
+        for chat_id, pinfo in list(peers.items())[:25]:
+            data = transcript(cid, chat_id, 20)
+            if data:
+                who = pinfo.get("username") or pinfo.get("name") or str(chat_id)
+                blocks.append(f"=== @{who} ===\n{data}")
+    if not blocks:
+        await message.answer("«В базе пока нет переписок, чтобы рассказать о тебе.»")
+        return
+    await message.bot.send_chat_action(message.chat.id, "typing")
+    try:
+        text = await asyncio.to_thread(db_ask, SPY_ME_RULES, "\n\n".join(blocks)[:12000])
+    except Exception:
+        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
+        return
+    await message.answer(f"👤 <b>О тебе</b>\n\n{text}", parse_mode="HTML")
+
+
+@dp.message(Command("repley"))
+async def cmd_repley(message: Message) -> None:
+    parts = (message.text or "").split()
+    names = [p for p in parts[1:] if p.startswith("@")]
+    if len(names) >= 2:
+        await spy_pair(message, names[0], names[1])
+        return
+    SPY_WAIT[message.from_user.id] = "pair"
+    await message.answer("«Пришли два юзернейма через пробел: @ник1 @ник2»")
+
+
+@dp.message(Command("tgyou"))
+async def cmd_tgyou(message: Message) -> None:
+    parts = (message.text or "").split()
+    names = [p for p in parts[1:] if p.startswith("@")]
+    if names:
+        await spy_person(message, names[0])
+        return
+    SPY_WAIT[message.from_user.id] = "one"
+    await message.answer("«Пришли один юзернейм: @ник»")
+
+
+@dp.message(Command("abaytme"))
+async def cmd_abaytme(message: Message) -> None:
+    await spy_me(message)
+
+
 @dp.message(Command("users"))
 async def cmd_users(message: Message) -> None:
     if not is_admin(message):
@@ -1312,15 +1443,6 @@ async def cb_menu_main(callback: CallbackQuery) -> None:
 
     connected, link = await asyncio.to_thread(parts)
     await push_card(callback, menu_text(connected, uid), menu_keyboard(link))
-
-
-@dp.callback_query(F.data == "menu_commands")
-async def cb_menu_commands(callback: CallbackQuery) -> None:
-    await callback.answer()
-    if callback.from_user is None:
-        return
-    connected = connected_for(callback.from_user.id)
-    await push_card(callback, commands_text(connected), back_keyboard())
 
 
 @dp.callback_query(F.data == "conn_status")
@@ -1781,6 +1903,22 @@ async def on_text(message: Message) -> None:
     if len(text) > 6000:
         await message.answer("Слишком длинное сообщение, сократи до 6000 символов.")
         return
+    spy = SPY_WAIT.pop(uid, None)
+    if spy:
+        names = re.findall(r"@([A-Za-z0-9_]{3,64})", text)
+        if spy == "pair":
+            if len(names) < 2:
+                SPY_WAIT[uid] = "pair"
+                await message.answer("Нужно два юзернейма: @ник1 @ник2")
+                return
+            await spy_pair(message, "@" + names[0], "@" + names[1])
+        else:
+            if not names:
+                SPY_WAIT[uid] = "one"
+                await message.answer("Нужен юзернейм: @ник")
+                return
+            await spy_person(message, "@" + names[0])
+        return
     if MIRROR_WAIT.pop(uid, False):
         token = text.strip()
         if ":" not in token or len(token) < 20:
@@ -1898,6 +2036,9 @@ async def main() -> None:
         from aiogram.types import BotCommand
         await bot.set_my_commands([
             BotCommand(command="start", description="Главное меню"),
+            BotCommand(command="repley", description="Разбор диалога двух людей"),
+            BotCommand(command="tgyou", description="Круг общения по юзернейму"),
+            BotCommand(command="abaytme", description="Что известно обо мне"),
             BotCommand(command="users", description="Пользователи — админ"),
             BotCommand(command="broadcast", description="Рассылка — админ"),
             BotCommand(command="tech", description="Техническое состояние — админ"),

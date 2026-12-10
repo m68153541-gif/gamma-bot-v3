@@ -3,6 +3,7 @@
 <head>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -352,7 +353,9 @@ const DATA = {c:0, s:{ch:0,ms:0,dl:0,ed:0,md:0}, d:[], st:{}, mods:[], adm:0, ow
 
 const CMDS = [
   {c:'/start', t:'Главное меню', d:'Профиль, статус и кнопки.', k:'gen'},
-  {c:'/adm', t:'Подключение Business', d:'Как привязать Telegram Business.', k:'gen'},
+  {c:'/repley @ник1 @ник2', t:'Разбор диалога', d:'Тон, цель общения и кем приходятся друг другу.', k:'spy'},
+  {c:'/tgyou @ник', t:'Круг общения', d:'Все собеседники человека и кто он для них.', k:'spy'},
+  {c:'/abaytme', t:'Обо мне', d:'Что известно о тебе, лучший друг и возможная пара.', k:'spy'},
 
   {c:'/users', t:'Пользователи', d:'Список всех, кто писал боту. Только админ.', k:'adm'},
   {c:'/broadcast', t:'Рассылка', d:'Сообщение всем пользователям. Только админ.', k:'adm'},

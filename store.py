@@ -538,7 +538,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
     now = time.time()
     if hit and not force and now - hit[0] < LINK_TTL:
         return hit[1]
-    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v9/"
+    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v10/"
     
     if not force:
         token = panel_token(user_id)
@@ -579,7 +579,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
         ).decode().rstrip("=")
         return base + "#z=" + blob
 
-    base = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v9/"
+    base = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v10/"
     
     link = build(payload)
     while len(link) > 3500 and any(d.get("m") for d in payload["d"]):
