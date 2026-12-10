@@ -43,6 +43,58 @@ AS $$
     LIMIT 1;
 $$;
 
+CREATE TABLE IF NOT EXISTS mirrors(
+    user_id BIGINT PRIMARY KEY,
+    token TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE OR REPLACE FUNCTION panel_set(p_token text, p_key text, p_value text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE uid bigint;
+BEGIN
+    SELECT user_id INTO uid FROM panel_cache
+     WHERE token = p_token AND expires_at > now() LIMIT 1;
+    IF uid IS NULL THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'token');
+    END IF;
+    INSERT INTO settings(user_id, key, value) VALUES (uid, p_key, p_value)
+    ON CONFLICT(user_id, key) DO UPDATE SET value = EXCLUDED.value;
+    RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION panel_mirror(p_token text, p_bot_token text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE uid bigint;
+BEGIN
+    SELECT user_id INTO uid FROM panel_cache
+     WHERE token = p_token AND expires_at > now() LIMIT 1;
+    IF uid IS NULL THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'token');
+    END IF;
+    IF p_bot_token IS NULL OR length(p_bot_token) < 20 OR position(':' in p_bot_token) = 0 THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'format');
+    END IF;
+    INSERT INTO mirrors(user_id, token) VALUES (uid, p_bot_token)
+    ON CONFLICT(user_id) DO UPDATE SET token = EXCLUDED.token, created_at = now();
+    RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION panel_set(text, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION panel_set(text, text, text) TO anon, authenticated;
+REVOKE ALL ON FUNCTION panel_mirror(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION panel_mirror(text, text) TO anon, authenticated;
+
 REVOKE ALL ON FUNCTION panel_media(text, bigint) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION panel_media(text, bigint) TO anon, authenticated;
 
