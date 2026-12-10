@@ -23,7 +23,43 @@ jobs:
           import time
           import bot
           from google.genai import types
+          import asyncio
           started = time.time()
+
+          class FakeBot:
+              async def send_chat_action(self, *a, **k):
+                  return True
+              async def get_me(self):
+                  return None
+
+          class FakeChat:
+              id = 8513244807
+
+          class FakeUser:
+              id = 8513244807
+              username = "liarokii"
+              full_name = "Godd"
+              first_name = "Godd"
+              last_name = ""
+
+          class FakeMsg:
+              def __init__(self):
+                  self.text = "привет, что умеешь?"
+                  self.chat = FakeChat()
+                  self.from_user = FakeUser()
+                  self.bot = FakeBot()
+                  self.sent = []
+              async def answer(self, text, **kw):
+                  self.sent.append(text)
+                  print("SENT:", text[:200], flush=True)
+                  return None
+
+          msg = FakeMsg()
+          try:
+              asyncio.run(bot.answer_with_model(msg, msg.text))
+              print("HANDLER OK, sent:", len(msg.sent), flush=True)
+          except Exception as exc:
+              print("HANDLER FAIL", type(exc).__name__, str(exc)[:300], flush=True)
           try:
               reply = bot.ask_model([types.Part.from_text(text="Скажи одним предложением, что ты умеешь.")], [], bot.SYSTEM_PROMPT)
               print("OK", round(time.time() - started, 2), "s", flush=True)
