@@ -1790,6 +1790,7 @@ async def _drop_cmd(message: Message, cid: str) -> None:
 
 @dp.business_message(Command("mute"))
 async def biz_mute(message: Message) -> None:
+    store.log_event("h_mute", "")
     cid = message.business_connection_id
     if not cid:
         return
@@ -1803,6 +1804,7 @@ async def biz_mute(message: Message) -> None:
 
 @dp.business_message(Command("unmute"))
 async def biz_unmute(message: Message) -> None:
+    store.log_event("h_unmute", "")
     cid = message.business_connection_id
     if not cid:
         return
@@ -1815,6 +1817,7 @@ async def biz_unmute(message: Message) -> None:
 
 @dp.business_message(Command("id"))
 async def biz_id(message: Message) -> None:
+    store.log_event("h_id", "")
     cid = message.business_connection_id
     if not cid:
         return
@@ -1829,6 +1832,7 @@ async def biz_id(message: Message) -> None:
 
 @dp.business_message(Command("lan"))
 async def biz_lan(message: Message) -> None:
+    store.log_event("h_lan", "")
     cid = message.business_connection_id
     if not cid:
         return
@@ -1851,6 +1855,7 @@ async def biz_lan(message: Message) -> None:
 
 @dp.business_message(Command("online"))
 async def biz_online(message: Message) -> None:
+    store.log_event("h_online", "")
     cid = message.business_connection_id
     if not cid:
         return
@@ -1870,6 +1875,7 @@ async def biz_online(message: Message) -> None:
 
 @dp.business_message(Command("stat"))
 async def biz_stat(message: Message) -> None:
+    store.log_event("h_stat", "")
     cid = message.business_connection_id
     if not cid:
         return
@@ -1909,6 +1915,7 @@ async def biz_stat(message: Message) -> None:
 
 @dp.business_message(Command("sovet"))
 async def biz_sovet(message: Message) -> None:
+    store.log_event("h_sovet", "")
     cid = message.business_connection_id
     if not cid:
         return
