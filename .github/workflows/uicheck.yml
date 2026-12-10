@@ -41,6 +41,21 @@ jobs:
               with urllib.request.urlopen(req, timeout=20) as r:
                   return r.read().decode()
 
+          store.refresh_panel(uid)
+          import json as js2
+          last = store._one("SELECT id, ts, chat_id, text FROM messages WHERE connection_id IS NOT NULL ORDER BY id DESC LIMIT 1")
+          print("last_msg:", last, flush=True)
+          payload_raw = call("panel_get", {"p_token": tok})
+          print("panel chars:", len(payload_raw or ""), flush=True)
+          if payload_raw and last:
+              data = js2.loads(payload_raw)
+              found = False
+              for d in data.get("d") or []:
+                  for m in d.get("m") or []:
+                      if int(m.get("id") or 0) == int(last["id"]):
+                          found = True
+              print("last_in_panel:", found, "dialogs:", len(data.get("d") or []), flush=True)
+
           print("SET:", call("panel_set", {"p_token": tok, "p_key": "autoai", "p_value": "0"}), flush=True)
           print("MIRROR:", call("panel_mirror", {"p_token": tok, "p_bot_token": "bad"}), flush=True)
           print("settings autoai:", store.get_setting(uid, "autoai", "?"), flush=True)
