@@ -917,10 +917,19 @@ function bind(){
     }
 
     if (e.target.id === 'copyId') { copy($('#userId').textContent, 'ID скопирован'); return; }
-    if (e.target.id === 'btnRefresh') { location.reload(); return; }
+    if (e.target.id === 'btnRefresh') {
+      pullPanel().then(ok => {
+        if (ok) { renderArchive(); renderDeleted(); renderBurn(); toast('Архив обновлён'); }
+        else { location.reload(); }
+      });
+      return;
+    }
     if (e.target.id === 'btnClose') { if (tg) tg.close(); return; }
     if (e.target.id === 'archRefresh') {
-      pullPanel().then(ok => { renderArchive(); toast(ok ? 'Обновлено' : 'Не удалось обновить'); });
+      pullPanel().then(ok => {
+        if (ok) { renderArchive(); toast('Архив обновлён'); }
+        else { toast('Не удалось обновить — открой Панельку заново'); }
+      });
       return;
     }
     if (e.target.id === 'bizBtn') { openBot('connect'); return; }
