@@ -401,9 +401,9 @@ async def send_menu(message: Message, note: str = "") -> None:
     uid = message.from_user.id
     print(f"[menu] меню для {uid}, заметка: {note or '-'}", flush=True)
     try:
-        asyncio.create_task(refresh_connections(message.bot, uid))
+        await asyncio.wait_for(refresh_connections(message.bot, uid), timeout=6)
     except Exception as exc:
-        print(f"[menu] проверка не запустилась: {type(exc).__name__}", flush=True)
+        print(f"[menu] проверка не завершилась: {type(exc).__name__}", flush=True)
     def build_parts():
         ids = store.panel_cids(uid)
         on = store.panel_connected(ids)
