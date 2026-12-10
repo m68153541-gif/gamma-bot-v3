@@ -187,6 +187,14 @@
   body.compact .card,body.compact .prompt{padding:10px 11px;border-radius:12px}
   body.compact .dlg{padding:7px 9px;margin-bottom:6px}
   body.compact .sec{margin:12px 2px 7px}
+
+  .modalWrap{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50}
+  .modal{width:100%;max-width:400px;background:#14161b;border:1px solid #2a2f38;border-radius:18px;padding:16px;max-height:80vh;overflow:auto}
+  .modal h3{margin:0 0 10px;font-size:16px}
+  .modal p,.modal li{font-size:13px;line-height:1.5;color:#c9d1d9}
+  .modal .x{position:absolute;top:10px;right:12px}
+  .modalTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .modal input{width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid #2a2f38;background:#0f1115;color:#fff}
 </style>
 </head>
 <body>
@@ -322,6 +330,8 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div id="modalRoot"></div>
+
 
 <script>
 const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
@@ -836,6 +846,42 @@ const SUPA_KEY = 'sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9';
 
 
 
+
+function closeModal(){
+  const r = document.getElementById('modalRoot');
+  if (r) r.innerHTML = '';
+}
+function openModal(title, bodyHtml, actionsHtml){
+  const r = document.getElementById('modalRoot');
+  if (!r) return;
+  r.innerHTML = '<div class="modalWrap" data-modal-close="1"><div class="modal">' +
+    '<div class="modalTop"><h3>' + title + '</h3><button class="circ" data-modal-close="1" style="width:30px;height:30px">✕</button></div>' +
+    '<div class="mbody">' + bodyHtml + '</div>' +
+    (actionsHtml ? '<div class="btnrow" style="margin-top:12px">' + actionsHtml + '</div>' : '') +
+    '</div></div>';
+}
+function guideHtml(){
+  return '<p><b>Telegram → Настройки → Аккаунт → Автоматизация чатов</b></p>' +
+    '<ol><li>Выбери в списке <b>@' + (DATA.b || 'gamma_valtbot') + '</b>.</li>' +
+    '<li>Нажми «Разрешить» и включи все пункты: чтение, ответы, удаление.</li>' +
+    '<li>Вернись сюда и нажми «Обновить».</li></ol>' +
+    '<p>Нужен Telegram Premium. Без разрешений Telegram не передаёт сообщения.</p>';
+}
+async function rpc(name, payload){
+  const res = await fetch(SUPA_URL + '/rest/v1/rpc/' + name, {
+    method: 'POST',
+    headers: {'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) return null;
+  return await res.json();
+}
+async function saveSetting(key, value){
+  if (!DATA.t) return false;
+  const r = await rpc('panel_set', {p_token: DATA.t, p_key: key, p_value: String(value)});
+  return !!(r && r.ok);
+}
+
 async function playMedia(id){
   if (!id) { toast('Медиа без файла'); return; }
   toast('Загружаю…');
@@ -986,11 +1032,20 @@ function bind(){
     if (tr) {
       const k = tr.dataset.toggle;
       if (k === 'autoai' || k === 'afk') {
+        if (!connNow) {
+          openModal('Сначала подключи бота',
+            '<p>Эти режимы работают только при подключённом Telegram Business. Без него бот не видит личные сообщения.</p>',
+            '<button class="btn primary" id="toGuide">Инструкция</button>');
+          haptic();
+          return;
+        }
         const on = shownToggle(k);
         pendSet(k, on ? '0' : '1');
         applyToggles();
-        openBot((k === 'autoai' ? 'ai_' : 'afk_') + (on ? 'off' : 'on'));
-        toast(on ? 'Выключится в боте — подтверди там' : 'Включится в боте — подтверди там');
+        saveSetting(k, on ? '0' : '1').then(ok => {
+          if (!ok) { pendSet(k, null); applyToggles(); toast('Не удалось сохранить'); }
+          else { toast(on ? 'Выключено' : 'Включено'); }
+        });
         haptic();
         return;
       }
@@ -1018,15 +1073,38 @@ function bind(){
       });
       return;
     }
-    if (e.target.id === 'bizBtn') { openBot('connect'); return; }
+    if (e.target.id === 'bizBtn') { openModal('Как подключить', guideHtml()); return; }
+    if (e.target.id === 'toGuide') { openModal('Как подключить', guideHtml()); return; }
+    if (e.target.dataset && e.target.dataset.modalClose) { closeModal(); return; }
+    if (e.target.id === 'mirrorGo') {
+      const inp = document.getElementById('mirrorTok');
+      const val = (inp && inp.value || '').trim();
+      if (!val) { toast('Введи токен'); return; }
+      rpc('panel_mirror', {p_token: DATA.t || '', p_bot_token: val}).then(r => {
+        if (r && r.ok) { openModal('Бот создан', '<p>Токен принят. Копия поднимется в течение минуты и будет отвечать так же, как основной бот.</p>', ''); }
+        else {
+          const why = (r && r.error === 'format') ? 'Токен не похож на токен бота: он должен содержать двоеточие.' :
+                      (r && r.error === 'token') ? 'Нет доступа: открой Панельку из меню бота.' :
+                      'Сервер не принял токен. Попробуй ещё раз.';
+          openModal('Бот не создан', '<p>' + why + '</p>', '');
+        }
+      });
+      return;
+    }
     if (e.target.id === 'afkTextSave') {
       const txt = ($('#autoPrompt').value || '').trim();
       if (!txt) { toast('Напишите, что отвечать'); return; }
-      openBot('afktext');
-      toast('Пришлите этот текст боту в чат');
+      if (!connNow) { openModal('Сначала подключи бота', '<p>Без Telegram Business автоответ не работает.</p>', '<button class="btn primary" id="toGuide">Инструкция</button>'); return; }
+      saveSetting('afk_text', txt).then(ok => toast(ok ? 'Текст сохранён' : 'Не удалось сохранить'));
       return;
     }
-    if (e.target.id === 'personalBtn') { openBot('mirror'); return; }
+    if (e.target.id === 'personalBtn') {
+      openModal('Создать зеркало',
+        '<p>Пришли токен нового бота из @BotFather (/newbot). Копия будет отвечать так же, как основной бот.</p>' +
+        '<input id="mirrorTok" placeholder="123456789:AA...">',
+        '<button class="btn primary" id="mirrorGo">Продолжить</button>');
+      return;
+    }
     if (e.target.id === 'bcastBtn') { $('#bcastModal').classList.remove('hide'); return; }
     if (e.target.id === 'bcastCancel') { $('#bcastModal').classList.add('hide'); return; }
     if (e.target.id === 'bcastSend') {
