@@ -1561,7 +1561,12 @@ async def save_media_copy(message: Message, cid: str) -> None:
         data = buf.getvalue()
         if not data or len(data) > 5 * 1024 * 1024:
             return
-        mime = "audio/ogg" if kind in {"voice", "round"} else "video/mp4" if kind in {"video", "video_note"} else "image/jpeg"
+        if kind == "voice":
+            mime = "audio/ogg"
+        elif kind in {"round", "video_note", "video"}:
+            mime = "video/mp4"
+        else:
+            mime = "image/jpeg"
         await asyncio.to_thread(store.save_media_blob, mid, mime, base64.b64encode(data).decode())
         print(f"[media] сохранено в базу: id={mid} {len(data)} байт", flush=True)
     except Exception as exc:
@@ -1660,6 +1665,12 @@ async def _handle_business_message(message: Message) -> None:
             media_kind(message),
             file_of(message),
         )
+        try:
+            dropped = await asyncio.to_thread(store.enforce_chat_limit, message.chat.id, 4000)
+            if dropped:
+                print(f"[limit] чат {message.chat.id}: удалено старых {dropped}", flush=True)
+        except Exception as exc:
+            print(f"[limit] не сработал: {type(exc).__name__}", flush=True)
         try:
             kind_saved = media_kind(message)
             store.log_event("biz_saved" + ("_" + kind_saved if kind_saved else ""), cid)

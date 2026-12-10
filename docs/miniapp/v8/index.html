@@ -197,6 +197,9 @@
   .modal .x{position:absolute;top:10px;right:12px}
   .modalTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .modal input{width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid #2a2f38;background:#0f1115;color:#fff}
+
+  .roundvid{width:180px;height:180px;border-radius:50%;object-fit:cover;display:block;margin:6px auto;background:#000}
+  .roundpreview{width:64px;height:64px;border-radius:50%;background:#1e232b;display:flex;align-items:center;justify-content:center;font-size:20px;color:#8fd6a4;cursor:pointer}
 </style>
 </head>
 <body>
@@ -603,10 +606,14 @@ function renderChat(id, mode){
                 mode === 'media' ? 'медиа' : 'сообщений';
   const kindName = {voice:'Голосовое', round:'Кружок', video_note:'Кружок', video:'Видео', photo:'Фото'};
   const msgs = only.map(m => {
+    const isR = (m.md === 'round' || m.md === 'video_note');
     const body = m.md
-      ? '<div class="mediaSlot" data-play="' + (m.id || '') + '">' +
-          '<button class="btn ghost" data-play="' + (m.id || '') + '">▶ ' +
-          (kindName[m.md] || 'Открыть') + '</button></div>'
+      ? (isR
+          ? '<div class="mediaSlot" data-play="' + (m.id || '') + '">' +
+              '<div class="roundpreview" data-play="' + (m.id || '') + '">▶</div></div>'
+          : '<div class="mediaSlot" data-play="' + (m.id || '') + '">' +
+              '<button class="btn ghost" data-play="' + (m.id || '') + '">▶ ' +
+              (kindName[m.md] || 'Открыть') + '</button></div>')
       : esc(m.t);
     return '<div class="msg ' + (m.r === 'me' ? 'me' : '') + '">' +
       (m.r === 'me' ? '' : avatar(d.n, d.u, 'mav')) +
@@ -946,8 +953,13 @@ async function playMedia(id){
     const data = await res.json();
     if (!data || !data.data) { toast('Файл ещё не сохранён'); return; }
     const src = 'data:' + (data.mime || 'application/octet-stream') + ';base64,' + data.data;
+    let kind = '';
+    DATA.d.forEach(dd => (dd.m || []).forEach(mm => { if (String(mm.id) === String(id)) kind = mm.md; }));
+    const isRound = (kind === 'round' || kind === 'video_note');
     let tag = '<audio controls autoplay style="width:100%" src="' + src + '"></audio>';
-    if ((data.mime || '').indexOf('video') === 0) tag = '<video controls autoplay playsinline style="width:100%;border-radius:12px" src="' + src + '"></video>';
+    if ((data.mime || '').indexOf('video') === 0) {
+      tag = '<video controls autoplay playsinline class="' + (isRound ? 'roundvid' : '') + '" style="width:100%;border-radius:12px" src="' + src + '"></video>';
+    }
     if ((data.mime || '').indexOf('image') === 0) tag = '<img style="width:100%;border-radius:12px" src="' + src + '">';
     const box = document.getElementById('mediaBox');
     if (box) {

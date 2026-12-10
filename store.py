@@ -538,7 +538,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
     now = time.time()
     if hit and not force and now - hit[0] < LINK_TTL:
         return hit[1]
-    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v8/"
+    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v9/"
     
     if not force:
         token = panel_token(user_id)
@@ -579,7 +579,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
         ).decode().rstrip("=")
         return base + "#z=" + blob
 
-    base = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v8/"
+    base = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v9/"
     
     link = build(payload)
     while len(link) > 3500 and any(d.get("m") for d in payload["d"]):
@@ -800,3 +800,28 @@ def drop_mirror(user_id: int) -> None:
         _write("DELETE FROM mirrors WHERE user_id = %s", (int(user_id),))
     except Exception:
         pass
+
+
+def enforce_chat_limit(chat_id: int, keep: int = 4000) -> int:
+    """Держит не больше keep сообщений на чат: старые удаляются из базы."""
+    try:
+        row = _one("SELECT COUNT(*) AS c FROM messages WHERE chat_id = %s", (int(chat_id),))
+        total = int((row or {}).get("c") or 0)
+        if total <= keep:
+            return 0
+        gone = _rows(
+            "DELETE FROM messages WHERE chat_id = %s AND id NOT IN ("
+            "  SELECT id FROM messages WHERE chat_id = %s ORDER BY id DESC LIMIT %s"
+            ") RETURNING id",
+            (int(chat_id), int(chat_id), int(keep)),
+        )
+        ids = [int(r["id"]) for r in gone]
+        if ids:
+            marks = ",".join(["%s"] * len(ids))
+            try:
+                _write(f"DELETE FROM media_blobs WHERE message_id IN ({marks})", tuple(ids))
+            except Exception:
+                pass
+        return len(ids)
+    except Exception:
+        return 0
