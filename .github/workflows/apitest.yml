@@ -77,6 +77,18 @@ jobs:
               try:
                   with u2.urlopen(req2, timeout=20) as rr:
                       print("MEDIA", mid, rr.status, rr.read().decode()[:80], flush=True)
+          req3 = u2.Request(
+              "https://nuvzzcdmxyqezchqbhjs.supabase.co/rest/v1/rpc/panel_delete_media",
+              data=json.dumps({"p_token": tok, "p_id": mid}).encode(),
+              headers={"apikey": "sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9",
+                       "Authorization": "Bearer sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9",
+                       "Content-Type": "application/json"},
+              method="POST")
+          try:
+              with u2.urlopen(req3, timeout=20) as rr3:
+                  print("DELETE TEST", mid, rr3.status, rr3.read().decode()[:120], flush=True)
+          except Exception as e:
+              print("DELETE FAIL", str(e)[:200], flush=True)
               except Exception as e:
                   print("MEDIA FAIL", mid, str(e)[:200], flush=True)
           PY
