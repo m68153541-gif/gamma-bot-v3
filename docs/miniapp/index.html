@@ -993,6 +993,7 @@ function boot(){
     }
     DATA.c = p.c ? 1 : 0; DATA.s = p.s || DATA.s; DATA.d = p.d || []; DATA.st = p.st || {};
     DATA.adm = p.adm || 0; DATA.own = p.own || {}; DATA.sec = p.sec || {};
+    DATA.t = p.t || ''; DATA.b = p.b || DATA.b; DATA.id = p.id || DATA.id;
     const installedList = (DATA.st && DATA.st.mods) ? DATA.st.mods : [];
     state.installed = {};
     installedList.forEach(m => { state.installed[m] = true; });
