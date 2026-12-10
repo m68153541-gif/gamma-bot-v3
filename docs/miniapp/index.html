@@ -5,6 +5,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -309,6 +310,7 @@
     <div class="subchips" id="cmdChips">
       <button class="subchip on" data-cfilter="gen">Общие</button>
       <button class="subchip" data-cfilter="use">Полезные</button>
+      <button class="subchip" data-cfilter="spy">Слежка</button>
       <button class="subchip" data-cfilter="adm" id="admChip">Админские</button>
     </div>
     <div class="search">🔍<input id="cmdSearch" placeholder="Поиск по команде"></div>
@@ -362,9 +364,9 @@ const CMDS = [
   {c:'/id', t:'ID собеседника', d:'Показывает чат и юзернейм.', k:'use'},
   {c:'/online', t:'Статус в сети', d:'Раз в 10 секунд отправляет и удаляет точку.', k:'use'},
 
-  {c:'/repley @ник1 @ник2', t:'Разбор диалога', d:'Темы, тон, кто кому кем приходится.', k:'use'},
-  {c:'/tgyou @ник', t:'Круг общения', d:'Все собеседники человека.', k:'use'},
-  {c:'/abaytme', t:'Обо мне', d:'Что известно о тебе и кто твоя пара.', k:'use'},
+  {c:'/repley @ник1 @ник2', t:'Разбор диалога', d:'Темы, тон, кто кому кем приходится.', k:'spy'},
+  {c:'/tgyou @ник', t:'Круг общения', d:'Все собеседники человека.', k:'spy'},
+  {c:'/abaytme', t:'Обо мне', d:'Что известно о тебе и кто твоя пара.', k:'spy'},
 
   {c:'/users', t:'Пользователи', d:'Список всех, кто писал боту. Админ.', k:'adm'},
   {c:'/broadcast', t:'Рассылка', d:'Сообщение всем. Админ.', k:'adm'},

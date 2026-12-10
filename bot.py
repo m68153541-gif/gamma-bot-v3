@@ -1771,128 +1771,6 @@ async def save_media_copy(message: Message, cid: str) -> None:
         print(f"[media] не сохранено: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
 
 
-@dp.business_message()
-async def on_business_message(message: Message) -> None:
-    try:
-        await _handle_business_message(message)
-    except Exception as exc:
-        import traceback
-        print(f"[business] КРАШ: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
-        traceback.print_exc()
-        try:
-            store.log_event("biz_error_" + type(exc).__name__, str(message.business_connection_id or "")[:60])
-        except Exception:
-            pass
-
-
-async def _handle_business_message(message: Message) -> None:
-    cid = message.business_connection_id
-    if not cid:
-        return
-    print(f"[business] message cid={cid} chat={message.chat.id} media={media_kind(message)}", flush=True)
-    if known_conn(cid) is None:
-        try:
-            fresh = await refresh_one(message.bot, cid)
-            print(f"[business] новое подключение найдено: {cid} -> {bool(fresh)}", flush=True)
-        except Exception as exc:
-            print(f"[business] подключение не определилось: {type(exc).__name__}", flush=True)
-    text = (message.text or message.caption or "").strip() or placeholder(message)
-    sender = message.from_user
-    owner = ""
-    owner_id = None
-    try:
-        info = (store.connections().get(cid) or {})
-    except Exception:
-        info = {}
-    if not info or not info.get("enabled"):
-        fresh = await refresh_one(message.bot, cid)
-        if fresh:
-            info = fresh
-        elif not info:
-            info = {
-                "user_id": sender.id if sender else None,
-                "username": (sender.username if sender else "") or "",
-                "name": (sender.full_name if sender else "") or "подключённый аккаунт",
-                "enabled": True,
-                "can_reply": True,
-                "rights": {},
-            }
-            try:
-                store.save_connection(cid, info)
-            except Exception:
-                pass
-    owner = info.get("username") or ""
-    owner_id = info.get("user_id")
-    from_me = sender is not None and owner_id is not None and int(sender.id) == int(owner_id)
-    peer_username = "" if from_me else (sender.username if sender else "")
-    peer_name = "" if from_me else (sender.full_name if sender else "")
-    if from_me:
-        chat = message.chat
-        peer_username = getattr(chat, "username", "") or ""
-        peer_name = getattr(chat, "full_name", "") or ""
-    muted = None
-    try:
-        muted = store.get_mute(cid, message.chat.id)
-    except Exception:
-        muted = None
-    if muted and not from_me:
-        try:
-            await message.bot.delete_business_messages(
-                business_connection_id=cid, message_ids=[message.message_id]
-            )
-            print(f"[mute] сообщение от {message.chat.id} удалено", flush=True)
-        except Exception as exc:
-            print(f"[mute] удалить не удалось: {type(exc).__name__}", flush=True)
-        return
-    if info and info.get("enabled") is False:
-        print(f"[business] архив заморожен для {cid}, сообщение не сохранено", flush=True)
-        return
-    try:
-        await asyncio.to_thread(
-            store.save_business_message,
-            cid,
-            message.chat.id,
-            owner,
-            peer_username,
-            peer_name,
-            "me" if from_me else "peer",
-            text,
-            sender.id if sender else None,
-            (owner if from_me else peer_username),
-            message.message_id,
-            media_kind(message),
-            file_of(message),
-        )
-        try:
-            dropped = await asyncio.to_thread(store.enforce_chat_limit, message.chat.id, 4000)
-            if dropped:
-                print(f"[limit] чат {message.chat.id}: удалено старых {dropped}", flush=True)
-        except Exception as exc:
-            print(f"[limit] не сработал: {type(exc).__name__}", flush=True)
-        try:
-            kind_saved = media_kind(message)
-            store.log_event("biz_saved" + ("_" + kind_saved if kind_saved else ""), cid)
-        except Exception:
-            pass
-    except Exception as exc:
-        print(f"[business] не сохранено: {type(exc).__name__}: {str(exc)[:160]}", flush=True)
-        try:
-            store.log_event("biz_save_error_" + type(exc).__name__, cid)
-        except Exception:
-            pass
-
-    await save_media_copy(message, cid)
-    try:
-        owner_uid = int(info.get("user_id") or 0)
-        now_ts = time.monotonic()
-        if owner_uid and now_ts - PANEL_LAST.get(owner_uid, 0) > 10:
-            PANEL_LAST[owner_uid] = now_ts
-            asyncio.create_task(asyncio.to_thread(store.refresh_panel, owner_uid))
-    except Exception:
-        pass
-    await maybe_auto_reply(message)
-
-
 async def _drop_cmd(message: Message, cid: str) -> None:
     try:
         await message.bot.delete_business_messages(
@@ -2046,6 +1924,130 @@ async def biz_sovet(message: Message) -> None:
     await message.bot.send_message(
         message.chat.id, "💡 " + pretty(advice), business_connection_id=cid
     )
+
+
+
+
+@dp.business_message()
+async def on_business_message(message: Message) -> None:
+    try:
+        await _handle_business_message(message)
+    except Exception as exc:
+        import traceback
+        print(f"[business] КРАШ: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
+        traceback.print_exc()
+        try:
+            store.log_event("biz_error_" + type(exc).__name__, str(message.business_connection_id or "")[:60])
+        except Exception:
+            pass
+
+
+async def _handle_business_message(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    print(f"[business] message cid={cid} chat={message.chat.id} media={media_kind(message)}", flush=True)
+    if known_conn(cid) is None:
+        try:
+            fresh = await refresh_one(message.bot, cid)
+            print(f"[business] новое подключение найдено: {cid} -> {bool(fresh)}", flush=True)
+        except Exception as exc:
+            print(f"[business] подключение не определилось: {type(exc).__name__}", flush=True)
+    text = (message.text or message.caption or "").strip() or placeholder(message)
+    sender = message.from_user
+    owner = ""
+    owner_id = None
+    try:
+        info = (store.connections().get(cid) or {})
+    except Exception:
+        info = {}
+    if not info or not info.get("enabled"):
+        fresh = await refresh_one(message.bot, cid)
+        if fresh:
+            info = fresh
+        elif not info:
+            info = {
+                "user_id": sender.id if sender else None,
+                "username": (sender.username if sender else "") or "",
+                "name": (sender.full_name if sender else "") or "подключённый аккаунт",
+                "enabled": True,
+                "can_reply": True,
+                "rights": {},
+            }
+            try:
+                store.save_connection(cid, info)
+            except Exception:
+                pass
+    owner = info.get("username") or ""
+    owner_id = info.get("user_id")
+    from_me = sender is not None and owner_id is not None and int(sender.id) == int(owner_id)
+    peer_username = "" if from_me else (sender.username if sender else "")
+    peer_name = "" if from_me else (sender.full_name if sender else "")
+    if from_me:
+        chat = message.chat
+        peer_username = getattr(chat, "username", "") or ""
+        peer_name = getattr(chat, "full_name", "") or ""
+    muted = None
+    try:
+        muted = store.get_mute(cid, message.chat.id)
+    except Exception:
+        muted = None
+    if muted and not from_me:
+        try:
+            await message.bot.delete_business_messages(
+                business_connection_id=cid, message_ids=[message.message_id]
+            )
+            print(f"[mute] сообщение от {message.chat.id} удалено", flush=True)
+        except Exception as exc:
+            print(f"[mute] удалить не удалось: {type(exc).__name__}", flush=True)
+        return
+    if info and info.get("enabled") is False:
+        print(f"[business] архив заморожен для {cid}, сообщение не сохранено", flush=True)
+        return
+    try:
+        await asyncio.to_thread(
+            store.save_business_message,
+            cid,
+            message.chat.id,
+            owner,
+            peer_username,
+            peer_name,
+            "me" if from_me else "peer",
+            text,
+            sender.id if sender else None,
+            (owner if from_me else peer_username),
+            message.message_id,
+            media_kind(message),
+            file_of(message),
+        )
+        try:
+            dropped = await asyncio.to_thread(store.enforce_chat_limit, message.chat.id, 4000)
+            if dropped:
+                print(f"[limit] чат {message.chat.id}: удалено старых {dropped}", flush=True)
+        except Exception as exc:
+            print(f"[limit] не сработал: {type(exc).__name__}", flush=True)
+        try:
+            kind_saved = media_kind(message)
+            store.log_event("biz_saved" + ("_" + kind_saved if kind_saved else ""), cid)
+        except Exception:
+            pass
+    except Exception as exc:
+        print(f"[business] не сохранено: {type(exc).__name__}: {str(exc)[:160]}", flush=True)
+        try:
+            store.log_event("biz_save_error_" + type(exc).__name__, cid)
+        except Exception:
+            pass
+
+    await save_media_copy(message, cid)
+    try:
+        owner_uid = int(info.get("user_id") or 0)
+        now_ts = time.monotonic()
+        if owner_uid and now_ts - PANEL_LAST.get(owner_uid, 0) > 10:
+            PANEL_LAST[owner_uid] = now_ts
+            asyncio.create_task(asyncio.to_thread(store.refresh_panel, owner_uid))
+    except Exception:
+        pass
+    await maybe_auto_reply(message)
 
 
 @dp.edited_business_message()
