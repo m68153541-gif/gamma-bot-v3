@@ -165,10 +165,8 @@ def menu_keyboard(link: str | None = None, business_off: bool = False) -> Inline
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [panel, InlineKeyboardButton(text="⚡ Команды", callback_data="menu_commands")],
-            [
-                InlineKeyboardButton(text="📡 Статус", callback_data="conn_status"),
-                InlineKeyboardButton(text="🆘 Помощь", url=SUPPORT_URL),
-            ],
+            [InlineKeyboardButton(text="📡 Статус", callback_data="conn_status"),
+             InlineKeyboardButton(text="🆘 Помощь", url=SUPPORT_URL)],
         ]
         + ([[InlineKeyboardButton(text="⚙️ Включить Business Mode", url="https://t.me/BotFather")]]
            if business_off else [])
@@ -182,28 +180,16 @@ def back_keyboard() -> InlineKeyboardMarkup:
 
 
 def menu_text(connected: bool, user_id: int = 0, business_off: bool = False) -> str:
-    try:
-        total = len(store.connections()) if int(user_id) == ADMIN_ID else len(store.panel_cids(user_id))
-    except Exception:
-        total = 0
-    status = "Активен" if connected else "Не подключён"
+    status = "«Активен»" if connected else "«Не подключён»"
     mark = "✅" if connected else "⚪"
     return (
         "«💠 Главное меню»\n\n"
-        "«A-Gamma 2»\n\n"
-        "«Главная менюшка»\n\n"
-        f"«t.me/{BOT_USERNAME}»\n\n"
+        f"«A-Gamma 2» · «t.me/{BOT_USERNAME}»\n\n"
         "<blockquote>"
-        f"«🥳 Первое появление · {store.first_seen(user_id)}»\n"
-        f"«🔗 Подключений · {total}»\n"
-        f"«{mark} Бизнес-бот · {status}»"
-        "</blockquote>\n"
-        "«Входящие, удалённые и отредактированные сообщения сохраняются автоматически.»"
-        + ("\n\n«⚙️ Business Mode у бота выключен: @BotFather → /mybots → бот → Bot Settings → Business Mode.»"
-           if business_off else "")
-        + ("" if connected or business_off else
-           "\n\n«⚪ Статус не пришёл? Удали бота из Автоматизации чатов и добавь заново:"
-           " Telegram присылает подключение только в момент, когда оно создаётся.»")
+        f"«🎉 Первое появление · {store.first_seen(user_id)}»\n"
+        f"«{mark} Бизнес-бот · {status.strip('«»')}»"
+        "</blockquote>"
+        + ("\n\n«⚙️ Включи Business Mode в @BotFather»" if business_off else "")
     )
 
 
