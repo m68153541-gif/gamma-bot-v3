@@ -552,8 +552,21 @@ async def answer_with_model(message: Message, text: str) -> None:
 
     await message.bot.send_chat_action(message.chat.id, "typing")
     try:
+        store.log_event("ask", str(uid))
+    except Exception:
+        pass
+    try:
         reply = await asyncio.to_thread(ask_model, [types.Part.from_text(text=text)], past, instruction)
+        try:
+            store.log_event("ask_ok", str(uid))
+        except Exception:
+            pass
     except Exception as exc:
+        try:
+            store.log_event("ask_error_" + type(exc).__name__, str(uid))
+        except Exception:
+            pass
+        print(f"[ask] ошибка модели: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
         await message.answer(
             "😔 Не получилось получить ответ, попробуй ещё раз.\n"
             f"Деталь: {type(exc).__name__}"
