@@ -546,7 +546,7 @@ function renderArchive(){
         '<p>Здесь только кружки, голосовые и фото из переписок.</p></div>';
       return;
     }
-    $('#archList').innerHTML = feed.map(x => '<div class="dlg" data-dlg="' + esc(x.d.i) + '">' +
+    $('#archList').innerHTML = feed.map(x => '<div class="dlg" data-media="' + (x.m.id || '') + '">' +
       avatar(x.d.n, x.d.u, 'av') +
       '<div class="grow"><div class="nm">' + esc(x.d.n) + ' <span class="badge m">' + x.kind + '</span></div>' +
       '<div class="pv">' + esc(x.m.t || 'без подписи') + '</div>' +
@@ -578,10 +578,17 @@ function renderArchive(){
   $('#archList').innerHTML = note + list.map(dialogCard).join('');
 }
 
-function renderChat(id){
+function renderChat(id, mode){
   const d = DATA.d.find(x => String(x.i) === String(id));
   if (!d) { openPage('archive'); return; }
-  const msgs = (d.m || []).map(m =>
+  mode = mode || 'all';
+  const only = (d.m || []).filter(m =>
+    mode === 'del' ? !!m.x :
+    mode === 'edit' ? !!m.e :
+    mode === 'media' ? !!m.md : true);
+  const title = mode === 'del' ? 'удалённых' : mode === 'edit' ? 'изменённых' :
+                mode === 'media' ? 'медиа' : 'сообщений';
+  const msgs = only.map(m =>
     '<div class="msg ' + (m.r === 'me' ? 'me' : '') + '">' +
       (m.r === 'me' ? '' : avatar(d.n, d.u, 'mav')) +
       '<div><div class="bub">' + esc(m.t) + (m.x ? ' <span class="tagd">удалено</span>' : '') +
@@ -592,7 +599,7 @@ function renderChat(id){
     avatar(d.n, d.u, 'av') +
     '<div class="grow"><div class="nm" style="font-size:15px;font-weight:600">' + esc(d.n) + '</div>' +
     '<div style="font-size:11.5px;color:var(--dim)">' + (d.u ? '@' + esc(d.u) : 'юзернейм скрыт') +
-    ' · ' + d.c + ' сообщений</div></div>' +
+    ' · ' + only.length + ' ' + title + '</div></div>' +
     '<button class="circ" data-copy-username="' + esc(d.u) + '" style="width:34px;height:34px;font-size:13px">⧉</button></div>' +
     (msgs || '<div class="empty"><div class="big">💬</div><h3>Сообщений нет</h3><p>В этом диалоге пока пусто.</p></div>') +
     '<div class="hint">Показаны последние сообщения. Полный разбор — «Слежка» в командах.</div>';
@@ -604,7 +611,8 @@ function renderDeleted(){
   const total = DATA.s.dl || 0;
   $('#delCount').textContent = total;
   $('#delList').innerHTML = total
-    ? list.map(d => '<div class="card"><div class="row">' + avatar(d.n, d.u, 'av') + '<div class="grow"><h3>' + esc(d.n) +
+    ? list.map(d => '<div class="card" data-dlg="' + esc(d.i) + '" data-mode="del" data-back="deleted"><div class="row">' +
+        avatar(d.n, d.u, 'av') + '<div class="grow"><h3>' + esc(d.n) +
         '</h3><p>Удалено: ' + d.dl + ' · всего в диалоге ' + d.c + '</p></div></div></div>').join('')
     : '<div class="empty"><div class="big">🗑</div><h3>Удалённых нет</h3><p>Сообщения, удалённые в подключённом чате, останутся здесь.</p></div>';
 }
@@ -614,7 +622,8 @@ function renderBurn(){
   const total = DATA.s.md || 0;
   $('#burnCount').textContent = total;
   $('#burnList').innerHTML = total
-    ? list.map(d => '<div class="card"><div class="row">' + avatar(d.n, d.u, 'av') + '<div class="grow"><h3>' + esc(d.n) +
+    ? list.map(d => '<div class="card" data-dlg="' + esc(d.i) + '" data-mode="media" data-back="burn"><div class="row">' +
+        avatar(d.n, d.u, 'av') + '<div class="grow"><h3>' + esc(d.n) +
         '</h3><p>Медиа: ' + d.md + ' · сообщений: ' + d.c + '</p></div></div></div>').join('')
     : '<div class="empty"><div class="big">⏱</div><h3>Медиа нет</h3><p>Фото, видео, голосовые и файлы считаются здесь.</p></div>';
 }
@@ -868,7 +877,7 @@ function bind(){
     if (tab) { openPage(tab.dataset.go); beep(); return; }
 
     const dlg = e.target.closest('[data-dlg]');
-    if (dlg) { renderChat(dlg.dataset.dlg); return; }
+    if (dlg) { renderChat(dlg.dataset.dlg, dlg.dataset.mode || 'all'); return; }
 
     if (e.target.dataset.back) { openPage(e.target.dataset.back); return; }
 
