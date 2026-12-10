@@ -65,6 +65,12 @@ jobs:
           print("events:", store.last_events(25), flush=True)
           print("stats:", store.db_stats(), flush=True)
           try:
+              print("media rows:", store._one("SELECT COUNT(*) AS c FROM messages WHERE media <> ''"), flush=True)
+              print("media by kind:", store._rows("SELECT media, COUNT(*) AS c FROM messages WHERE media <> '' GROUP BY media"), flush=True)
+              print("blobs:", store._one("SELECT COUNT(*) AS c FROM media_blobs"), flush=True)
+          except Exception as exc:
+              print("media err", type(exc).__name__, flush=True)
+          try:
               print("mutes:", store._rows("SELECT connection_id, chat_id, muted_username, created_at FROM mutes"), flush=True)
           except Exception as exc:
               print("mutes err", type(exc).__name__, flush=True)
