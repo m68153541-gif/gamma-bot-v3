@@ -1542,7 +1542,6 @@ async def _save_connection_event(connection) -> None:
         pass
 
 
-@dp.business_message()
 async def save_media_copy(message: Message, cid: str) -> None:
     """Скачивает медиа из чата и кладёт в базу, чтобы Панелька его проигрывала."""
     kind = media_kind(message)
@@ -1569,6 +1568,7 @@ async def save_media_copy(message: Message, cid: str) -> None:
         print(f"[media] не сохранено: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
 
 
+@dp.business_message()
 async def on_business_message(message: Message) -> None:
     try:
         await _handle_business_message(message)
