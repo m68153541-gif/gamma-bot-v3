@@ -1195,11 +1195,14 @@ def pretty(text: str) -> str:
 
 
 SPY_PAIR_RULES = (
-    "Перескажи переписку двух людей кратко, 5–7 строк: тон общения, о чём говорят, "
-    "с какой целью, кем они друг другу приходятся — друзья, приятели, пара, начинающая пара, "
-    "коллеги, родня. ВАЖНО: если они обсуждают чью-то пару или отношения третьих лиц — это НЕ значит, "
-    "что они сами пара. Отношения определяй только по тому, как они обращаются друг к другу. "
-    "Не используй звёздочки и Markdown. Догадки помечай словом «похоже»."
+    "Разбери переписку двух людей подробно, 8–12 строк. Обязательно: "
+    "1) тон общения и как он меняется; 2) 3–5 тем, о чём говорят чаще всего; "
+    "3) кто проявляет инициативу и кто больше заинтересован; "
+    "4) кем они приходятся друг другу — друзья, приятели, пара, начинающая пара, коллеги, родня; "
+    "5) два-три предположения о развитии отношений, каждое со слова «похоже». "
+    "ВАЖНО: обсуждение чужой пары или отношений третьих лиц НЕ значит, что они сами пара. "
+    "Отношения определяй только по обращениям и инициативе друг к другу. "
+    "Не используй звёздочки и Markdown."
 )
 
 SPY_LIST_RULES = (
@@ -1888,6 +1891,161 @@ async def _handle_business_message(message: Message) -> None:
     except Exception:
         pass
     await maybe_auto_reply(message)
+
+
+async def _drop_cmd(message: Message, cid: str) -> None:
+    try:
+        await message.bot.delete_business_messages(
+            business_connection_id=cid, message_ids=[message.message_id]
+        )
+    except Exception:
+        pass
+
+
+@dp.business_message(Command("mute"))
+async def biz_mute(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    peer = getattr(message.chat, "username", "") or str(message.chat.id)
+    try:
+        store.set_mute(cid, message.chat.id, peer, message.from_user.id if message.from_user else 0)
+    except Exception:
+        pass
+    await _drop_cmd(message, cid)
+
+
+@dp.business_message(Command("unmute"))
+async def biz_unmute(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    try:
+        store.drop_mute(cid, message.chat.id)
+    except Exception:
+        pass
+    await _drop_cmd(message, cid)
+
+
+@dp.business_message(Command("id"))
+async def biz_id(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    peer = message.chat.id
+    name = getattr(message.chat, "username", "") or ""
+    await _drop_cmd(message, cid)
+    await message.bot.send_message(
+        message.chat.id, f"🆔 id: {peer}" + (f" · @{name}" if name else ""),
+        business_connection_id=cid,
+    )
+
+
+@dp.business_message(Command("lan"))
+async def biz_lan(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    target = message.reply_to_message
+    if target is None:
+        await _drop_cmd(message, cid)
+        return
+    src = (target.text or target.caption or "").strip()
+    await _drop_cmd(message, cid)
+    if not src:
+        return
+    try:
+        out = await asyncio.to_thread(
+            db_ask, "Переведи текст на русский, сохраняя смысл и тон. Ответь только переводом.", src
+        )
+    except Exception:
+        return
+    await message.bot.send_message(message.chat.id, pretty(out), business_connection_id=cid)
+
+
+@dp.business_message(Command("online"))
+async def biz_online(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    await _drop_cmd(message, cid)
+    for _ in range(30):
+        try:
+            sent = await message.bot.send_message(
+                message.chat.id, "·", business_connection_id=cid
+            )
+            await asyncio.sleep(10)
+            await message.bot.delete_business_messages(
+                business_connection_id=cid, message_ids=[sent.message_id]
+            )
+        except Exception:
+            return
+
+
+@dp.business_message(Command("stat"))
+async def biz_stat(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    await _drop_cmd(message, cid)
+    rows = []
+    try:
+        rows = store.peer_messages(cid, message.chat.id, 400)
+    except Exception:
+        pass
+    if not rows:
+        return
+    owner_msgs = sum(1 for r in rows if (r.get("role") or "") == "me")
+    peer_msgs = len(rows) - owner_msgs
+    total = len(rows) or 1
+    owner_pct = round(owner_msgs * 100 / total)
+    peer_pct = 100 - owner_pct
+    data = "\n".join(
+        f"{'владелец' if (r.get('role') or '') == 'me' else 'собеседник'}: {(r.get('text') or '')[:200]}"
+        for r in rows[-120:]
+    )
+    try:
+        advice = await asyncio.to_thread(
+            db_ask,
+            "По переписке оцени интерес каждого и дай короткий совет, как стать ближе. "
+            "Не используй звёздочки. Догадки помечай «похоже».",
+            data,
+        )
+    except Exception:
+        advice = ""
+    head = (f"📊 <b>Статистика</b>\n"
+            f"владелец: {owner_msgs} ({owner_pct}%)\n"
+            f"собеседник: {peer_msgs} ({peer_pct}%)")
+    await message.bot.send_message(
+        message.chat.id, head + "\n\n" + pretty(advice), business_connection_id=cid
+    )
+
+
+@dp.business_message(Command("sovet"))
+async def biz_sovet(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    await _drop_cmd(message, cid)
+    try:
+        rows = store.peer_messages(cid, message.chat.id, 120)
+    except Exception:
+        rows = []
+    data = "\n".join(f"{(r.get('author_username') or 'собеседник')}: {(r.get('text') or '')[:200]}" for r in rows)
+    if not data:
+        return
+    try:
+        advice = await asyncio.to_thread(
+            db_ask,
+            "Проанализируй переписку и дай обоим один небольшой совет, как стать ближе. "
+            "Если обсуждается проблема — предложи решение. Не используй звёздочки.",
+            data,
+        )
+    except Exception:
+        return
+    await message.bot.send_message(
+        message.chat.id, "💡 " + pretty(advice), business_connection_id=cid
+    )
 
 
 @dp.edited_business_message()
