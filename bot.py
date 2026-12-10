@@ -1177,10 +1177,29 @@ async def promt_step(message: Message, text: str, state: dict) -> None:
     await run_prompt(message, key, [text.strip()])
 
 
+TOPIC_LABELS = ("начинающая пара", "возможная будущая пара", "возможная пара",
+                "будущая пара", "лучший друг", "лучшая подруга", "друзья", "приятели",
+                "коллеги", "родня", "родственник", "пара")
+
+
+def pretty(text: str) -> str:
+    """Убирает звёздочки, темы делает жирными, юзернеймы подчёркнутыми."""
+    import html as _html
+    out = _html.escape(text or "", quote=False)
+    out = out.replace("**", "").replace("__", "")
+    out = out.replace("*", "")
+    for label in sorted(TOPIC_LABELS, key=len, reverse=True):
+        out = re.sub(rf"(?i)(?<![\w>]){re.escape(label)}(?![\w<])", f"<b>{label}</b>", out)
+    out = re.sub(r"(?<![\w>])@([A-Za-z0-9_]{3,64})", r"<u>@\1</u>", out)
+    return out
+
+
 SPY_PAIR_RULES = (
     "Перескажи переписку двух людей кратко, 5–7 строк: тон общения, о чём говорят, "
     "с какой целью, кем они друг другу приходятся — друзья, приятели, пара, начинающая пара, "
-    "коллеги, родня. Догадки помечай словом «похоже». Только по этим сообщениям."
+    "коллеги, родня. ВАЖНО: если они обсуждают чью-то пару или отношения третьих лиц — это НЕ значит, "
+    "что они сами пара. Отношения определяй только по тому, как они обращаются друг к другу. "
+    "Не используй звёздочки и Markdown. Догадки помечай словом «похоже»."
 )
 
 SPY_LIST_RULES = (
@@ -1191,8 +1210,10 @@ SPY_LIST_RULES = (
 
 SPY_ME_RULES = (
     "Опиши владельца аккаунта по его перепискам: характер, интересы, стиль, о чём говорит чаще всего. "
-    "Затем отдельно: кто, похоже, лучший друг, кто возможная пара или будущая пара — с обоснованием. "
-    "Догадки помечай «похоже». До 15 строк."
+    "Обязательно перечисли ВСЕХ собеседников, которые встречаются в переписках, с их @юзернеймами. "
+    "Затем отдельно: кто, похоже, лучший друг, кто возможная пара или будущая пара — с обоснованием "
+    "именно из того, как они общаются между собой. Не путай обсуждение чужой пары с отношениями владельца. "
+    "Не используй звёздочки и Markdown. Догадки помечай «похоже». До 20 строк."
 )
 
 SPY_WAIT: dict = {}
@@ -1221,27 +1242,49 @@ def owner_blocks(username: str, per_peer: int = 20, max_peers: int = 25):
     return blocks
 
 
+COMPARE_RULES = (
+    "Тебе даны две переписки с владельцем аккаунта. Для каждого человека укажи: кем он приходится владельцу, "
+    "о чём общаются, тон. Затем отдельной строкой — знают ли эти двое друг друга (по упоминаниям). "
+    "ВАЖНО: обсуждение чужой пары не делает их парой. Не используй звёздочки и Markdown."
+)
+
+
 async def spy_pair(message: Message, first: str, second: str) -> None:
     uid = message.from_user.id
+    a = first.lstrip("@")
+    b = second.lstrip("@")
     pair = find_pair(uid, first, second)
-    if not pair:
-        await message.answer(f"«В базе нет диалога @{first.lstrip('@')} и @{second.lstrip('@')}.»")
-        return
-    cid, chat_id = pair
-    data = transcript(cid, chat_id)
-    if not data:
-        await message.answer("«В базе нет сообщений этого диалога.»")
-        return
+    if pair:
+        cid, chat_id = pair
+        data = transcript(cid, chat_id)
+        if not data:
+            await message.answer("«В базе нет сообщений этого диалога.»")
+            return
+        instruction = SPY_PAIR_RULES
+        head = f"🕵️ <b>@{a} ↔ @{b}</b>"
+    else:
+        p1 = find_peer(uid, first)
+        p2 = find_peer(uid, second)
+        if not p1 and not p2:
+            await message.answer(f"«В базе нет @{a} и @{b}.»")
+            return
+        if not p1 or not p2:
+            missing = a if not p1 else b
+            await message.answer(f"«В базе нет @{missing}.»")
+            return
+        cid1, chat1, _ = p1
+        cid2, chat2, _ = p2
+        data = (f"=== @{a} ===\n" + transcript(cid1, chat1)
+                + f"\n\n=== @{b} ===\n" + transcript(cid2, chat2))
+        instruction = COMPARE_RULES
+        head = f"🕵️ <b>@{a}</b> и <b>@{b}</b>"
     await message.bot.send_chat_action(message.chat.id, "typing")
     try:
-        text = await asyncio.to_thread(db_ask, SPY_PAIR_RULES, data)
+        text = await asyncio.to_thread(db_ask, instruction, data)
     except Exception:
         await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
         return
-    await message.answer(
-        f"🕵️ <b>@{first.lstrip('@')} ↔ @{second.lstrip('@')}</b>\n\n{text}",
-        parse_mode="HTML",
-    )
+    await message.answer(head + "\n\n" + pretty(text), parse_mode="HTML")
 
 
 async def spy_person(message: Message, username: str) -> None:
@@ -1256,7 +1299,7 @@ async def spy_person(message: Message, username: str) -> None:
     except Exception:
         await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
         return
-    await message.answer(f"👥 <b>Круг общения @{username.lstrip('@')}</b>\n\n{text}", parse_mode="HTML")
+    await message.answer(f"👥 <b>Круг общения @{username.lstrip('@')}</b>\n\n" + pretty(text), parse_mode="HTML")
 
 
 async def spy_me(message: Message) -> None:
@@ -1281,7 +1324,7 @@ async def spy_me(message: Message) -> None:
     except Exception:
         await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
         return
-    await message.answer(f"👤 <b>О тебе</b>\n\n{text}", parse_mode="HTML")
+    await message.answer(f"👤 <b>О тебе</b>\n\n" + pretty(text), parse_mode="HTML")
 
 
 @dp.message(Command("repley"))
