@@ -300,6 +300,21 @@ def known_conn(cid: str) -> dict | None:
     return info
 
 
+def rights_dict(conn) -> dict:
+    """rights в aiogram бывает и моделью, и словарём — приводим к dict."""
+    value = getattr(conn, "rights", None)
+    if value is None:
+        return {}
+    if hasattr(value, "model_dump"):
+        try:
+            return value.model_dump()
+        except Exception:
+            return {}
+    if isinstance(value, dict):
+        return value
+    return {}
+
+
 async def refresh_one(bot, cid: str) -> dict | None:
     """Спросить у Telegram статус одного подключения."""
     try:
@@ -330,8 +345,7 @@ async def refresh_one(bot, cid: str) -> dict | None:
         "name": conn.user.full_name,
         "enabled": conn.is_enabled,
         "can_reply": conn.can_reply,
-        "rights": (getattr(conn, "rights", None).model_dump()
-                   if getattr(conn, "rights", None) else {}),
+        "rights": rights_dict(conn),
     }
     was = bool(before.get("enabled"))
     now = bool(fresh["enabled"])
@@ -1885,8 +1899,7 @@ async def _save_connection_event(connection) -> None:
         "name": connection.user.full_name,
         "enabled": connection.is_enabled,
         "can_reply": connection.can_reply,
-        "rights": (getattr(connection, "rights", None).model_dump()
-                     if getattr(connection, "rights", None) else {}),
+        "rights": rights_dict(connection),
     }
     saved = False
     for attempt in range(2):
