@@ -64,4 +64,12 @@ jobs:
           print("connections:", store.connections(), flush=True)
           print("events:", store.last_events(25), flush=True)
           print("stats:", store.db_stats(), flush=True)
+          try:
+              print("mutes:", store._rows("SELECT connection_id, chat_id, muted_username, created_at FROM mutes"), flush=True)
+          except Exception as exc:
+              print("mutes err", type(exc).__name__, flush=True)
+          try:
+              print("last msgs:", store._rows("SELECT id, chat_id, ts, left(text, 40) AS t FROM messages WHERE connection_id IS NOT NULL ORDER BY id DESC LIMIT 5"), flush=True)
+          except Exception as exc:
+              print("msgs err", type(exc).__name__, flush=True)
           PY
