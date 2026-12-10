@@ -876,9 +876,16 @@ async function rpc(name, payload){
   if (!res.ok) return null;
   return await res.json();
 }
+function currentToken(){
+  if (DATA.t) return DATA.t;
+  const m = (location.hash || '').match(/t=([A-Za-z0-9_-]{16,})/);
+  if (m) { DATA.t = m[1]; return DATA.t; }
+  return '';
+}
 async function saveSetting(key, value){
-  if (!DATA.t) return false;
-  const r = await rpc('panel_set', {p_token: DATA.t, p_key: key, p_value: String(value)});
+  const tok = currentToken();
+  if (!tok) return false;
+  const r = await rpc('panel_set', {p_token: tok, p_key: key, p_value: String(value)});
   return !!(r && r.ok);
 }
 
@@ -893,7 +900,7 @@ async function playMedia(id){
         'Authorization': 'Bearer ' + SUPA_KEY,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ p_token: DATA.t || '', p_id: Number(id) })
+      body: JSON.stringify({ p_token: currentToken(), p_id: Number(id) })
     });
     if (!res.ok) { toast('Не удалось открыть файл'); return; }
     const data = await res.json();
@@ -933,7 +940,7 @@ async function pullPanelToken(token){
 }
 
 async function pullPanel(){
-  const token = DATA.t;
+  const token = currentToken();
   if (!token) return false;
   try {
     const res = await fetch(SUPA_URL + '/rest/v1/rpc/panel_get', {
@@ -1080,7 +1087,7 @@ function bind(){
       const inp = document.getElementById('mirrorTok');
       const val = (inp && inp.value || '').trim();
       if (!val) { toast('Введи токен'); return; }
-      rpc('panel_mirror', {p_token: DATA.t || '', p_bot_token: val}).then(r => {
+      rpc('panel_mirror', {p_token: currentToken(), p_bot_token: val}).then(r => {
         if (r && r.ok) { openModal('Бот создан', '<p>Токен принят. Копия поднимется в течение минуты и будет отвечать так же, как основной бот.</p>', ''); }
         else {
           const why = (r && r.error === 'format') ? 'Токен не похож на токен бота: он должен содержать двоеточие.' :
