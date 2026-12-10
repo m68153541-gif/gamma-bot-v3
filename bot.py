@@ -526,7 +526,9 @@ async def answer_with_model(message: Message, text: str) -> None:
     last_request[uid] = now
 
     try:
-        mode, history = await asyncio.to_thread(store.prepare_answer, uid, text, HISTORY_TURNS)
+        mode, history = await asyncio.wait_for(
+            asyncio.to_thread(store.prepare_answer, uid, text, HISTORY_TURNS), timeout=6
+        )
     except Exception as exc:
         print(f"[ask] история не получена: {type(exc).__name__}", flush=True)
         mode, history = "normal", []
@@ -565,7 +567,10 @@ async def answer_with_model(message: Message, text: str) -> None:
         )
         return
 
-    await asyncio.to_thread(store.add_message, "model", reply, uid)
+    try:
+        await asyncio.wait_for(asyncio.to_thread(store.add_message, "model", reply, uid), timeout=6)
+    except Exception as exc:
+        print(f"[ask] ответ не сохранён: {type(exc).__name__}", flush=True)
     for chunk in [reply[i:i + TG_LIMIT] for i in range(0, len(reply), TG_LIMIT)]:
         await message.answer(chunk)
 
@@ -1600,7 +1605,7 @@ async def on_business_message(message: Message) -> None:
     try:
         owner_uid = int(info.get("user_id") or 0)
         now_ts = time.monotonic()
-        if owner_uid and now_ts - PANEL_LAST.get(owner_uid, 0) > 5:
+        if owner_uid and now_ts - PANEL_LAST.get(owner_uid, 0) > 120:
             PANEL_LAST[owner_uid] = now_ts
             asyncio.create_task(asyncio.to_thread(store.refresh_panel, owner_uid))
     except Exception:
