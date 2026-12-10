@@ -76,6 +76,12 @@ jobs:
           except Exception as exc:
               import traceback; traceback.print_exc()
 
+          try:
+              sample = "**Итог**: @Valetxcreator — возможная пара, а @liarokii лучший друг. Мы обсуждали чью-то пару."
+              print("PRETTY:", botmod.pretty(sample), flush=True)
+          except Exception:
+              import traceback; traceback.print_exc()
+
           print("SET:", call("panel_set", {"p_token": tok, "p_key": "autoai", "p_value": "0"}), flush=True)
           print("MIRROR:", call("panel_mirror", {"p_token": tok, "p_bot_token": "bad"}), flush=True)
           print("settings autoai:", store.get_setting(uid, "autoai", "?"), flush=True)
