@@ -16,6 +16,8 @@ jobs:
       - name: Syntax and settings rpc
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: |
           python - <<'PY'
           import io, re, json, urllib.request
@@ -55,6 +57,21 @@ jobs:
                       if int(m.get("id") or 0) == int(last["id"]):
                           found = True
               print("last_in_panel:", found, "dialogs:", len(data.get("d") or []), flush=True)
+
+          try:
+              import bot as botmod
+              owner = (store.connections().get(sorted(store.connections())[0]) or {}).get("username") or ""
+              peers_rows = store._rows("SELECT connection_id, chat_id, username FROM peers WHERE username <> '' LIMIT 5")
+              print("owner:", owner, "peers:", peers_rows, flush=True)
+              if owner and peers_rows:
+                  found = botmod.find_pair(984, owner, peers_rows[0]["username"])
+                  print("find_pair(owner, peer):", bool(found), found, flush=True)
+                  if found:
+                      pair = found
+                      data = botmod.transcript(pair[0], pair[1], 50)
+                      print("transcript lines:", len(data.splitlines()), flush=True)
+          except Exception as exc:
+              import traceback; traceback.print_exc()
 
           print("SET:", call("panel_set", {"p_token": tok, "p_key": "autoai", "p_value": "0"}), flush=True)
           print("MIRROR:", call("panel_mirror", {"p_token": tok, "p_bot_token": "bad"}), flush=True)
