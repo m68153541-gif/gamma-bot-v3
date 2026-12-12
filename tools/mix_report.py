@@ -88,7 +88,6 @@ def main() -> None:
                             % (str(cid)[-6:], name, uid, r["id"], r["chat_id"], n2)
                         )
                     break
-        _ = other
     for s in samples:
         print("   " + s, flush=True)
     print("   total:", n, flush=True)
