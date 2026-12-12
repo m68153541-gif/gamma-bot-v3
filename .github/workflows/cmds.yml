@@ -28,15 +28,35 @@ jobs:
           os.environ.setdefault("DATABASE_URL", "postgresql://u:p@127.0.0.1:5432/none")
           import bot as B
 
+          RESULTS = []
+
+          def add(name, text):
+              RESULTS.append((name, text))
+              print(f"{name:16} {text}", flush=True)
+
           class FakeBot:
               def __init__(self):
                   self.calls = []
-              async def delete_business_messages(self, **kw):
-                  self.calls.append(("del", kw.get("message_ids")))
+
+              async def __call__(self, method):
+                  name = type(method).__name__
+                  if name == "SendMessage":
+                      self.calls.append(("send", str(method.text)[:60]))
+                      return type("M", (), {"message_id": 99})()
+                  if name == "DeleteBusinessMessages":
+                      self.calls.append(("del", list(method.message_ids or [])))
+                      return True
+                  self.calls.append((name.lower(), ""))
                   return True
+
+              async def delete_business_messages(self, **kw):
+                  self.calls.append(("del", list(kw.get("message_ids") or [])))
+                  return True
+
               async def send_message(self, chat_id, text, **kw):
-                  self.calls.append(("send", str(text)[:40]))
+                  self.calls.append(("send", str(text)[:60]))
                   return type("M", (), {"message_id": 99})()
+
               async def get_me(self):
                   return type("Me", (), {"username": "gamma_valtbot", "id": 1})()
 
@@ -66,30 +86,29 @@ jobs:
               B.db_ask = lambda instruction, data: "короткий совет"
               B.pretty = lambda t: t
 
-              cases = []
-
-              async def run(name, text, handler, must, reply=None):
+              async def run(name, handler, must, text=None, reply=None, need_del=True):
                   m, fb = make(text=text, reply=reply)
                   try:
                       await handler(m)
                   except Exception as exc:
-                      cases.append((name, "CRASH " + type(exc).__name__ + " " + str(exc)[:80]))
+                      add(name, "CRASH " + type(exc).__name__ + " " + str(exc)[:80])
                       return
                   kinds = [c[0] for c in fb.calls]
                   joined = " ".join(str(c[1]) for c in fb.calls)
-                  ok = ("del" in kinds) and ("send" in kinds) and (must.lower() in joined.lower())
-                  cases.append((name, "OK" if ok else "FAIL " + str(fb.calls)))
+                  ok = ("send" in kinds) and (must.lower() in joined.lower())
+                  if need_del:
+                      ok = ok and ("del" in kinds)
+                  add(name, "OK" if ok else "FAIL " + str(fb.calls))
 
-              await run("mute", "/mute", B.biz_mute, "выключены")
-              await run("unmute", "/unmute", B.biz_unmute, "включены")
-              await run("id", "/id", B.biz_id, "id:")
-              await run("lan-no-reply", "/lan", B.biz_lan, "ответь")
+              await run("mute", B.biz_mute, "выключены", "/mute")
+              await run("unmute", B.biz_unmute, "включены", "/unmute")
+              await run("id", B.biz_id, "id:", "/id")
+              await run("lan-no-reply", B.biz_lan, "ответь", "/lan")
               reply = make(text="hello")[0]
-              await run("lan-reply", "/lan", B.biz_lan, "перевод", reply=reply)
-              await run("stat", "/stat", B.biz_stat, "статистика")
-              await run("sovet", "/sovet", B.biz_sovet, "💡")
+              await run("lan-reply", B.biz_lan, "перевод", "/lan", reply=reply)
+              await run("stat", B.biz_stat, "статистика", "/stat")
+              await run("sovet", B.biz_sovet, "💡", "/sovet")
 
-              # /online: один цикл, дальше рвём сон
               m, fb = make(text="/online")
               real_sleep = asyncio.sleep
               async def boom(_):
@@ -102,36 +121,37 @@ jobs:
               finally:
                   asyncio.sleep = real_sleep
               calls = [c[0] for c in fb.calls]
-              cases.append(("online", "OK" if ("del" in calls and "send" in calls) else "FAIL " + str(fb.calls)))
+              add("online", "OK" if ("del" in calls and "send" in calls) else "FAIL " + str(fb.calls))
 
-              # запасной разбор, когда фильтр Command не сработал
               m, fb = make(text="/id")
               await B._handle_business_message(m)
               calls = [c[0] for c in fb.calls]
-              cases.append(("fallback-id", "OK" if ("del" in calls and "send" in calls) else "FAIL " + str(fb.calls)))
+              add("fallback-id", "OK" if ("del" in calls and "send" in calls) else "FAIL " + str(fb.calls))
 
-              # команды в личном чате
               for name, handler, must in (("p-id", B.cmd_id, "id:"), ("p-stat", B.cmd_stat, "чатов")):
                   m, fb = make(text="/x", cid=None)
-                  await handler(m)
+                  try:
+                      await handler(m)
+                  except Exception as exc:
+                      add(name, "CRASH " + type(exc).__name__ + " " + str(exc)[:80])
+                      continue
                   joined = " ".join(str(c[1]) for c in fb.calls)
-                  cases.append((name, "OK" if must.lower() in joined.lower() else "FAIL " + str(fb.calls)))
+                  add(name, "OK" if must.lower() in joined.lower() else "FAIL " + str(fb.calls))
 
-              # одноразовые сообщения
               class Obj:
                   def __init__(self, **kw):
                       self.__dict__.update(kw)
-              plain = Obj(photo=None, video=None, voice=None, video_note=None, audio=None, document=None,
-                          animation=None, model_extra={})
-              one = Obj(photo=Obj(file_id="x", model_extra={"ttl_seconds": 10}), video=None, voice=None,
-                        video_note=None, audio=None, document=None, animation=None, model_extra={})
-              cases.append(("one-time-plain", "OK" if not B.is_one_time(plain) else "FAIL detected plain"))
-              cases.append(("one-time-flag", "OK" if B.is_one_time(one) else "FAIL missed ttl"))
 
-              for row in cases:
-                  print(f"{row[0]:16} {row[1]}", flush=True)
-              bad = [r for r in cases if not r[1].startswith("OK")]
-              print("ИТОГО:", len(cases) - len(bad), "из", len(cases), "ок", flush=True)
+              plain = Obj(photo=None, video=None, voice=None, video_note=None, audio=None,
+                          document=None, animation=None, model_extra={})
+              one = Obj(photo=Obj(file_id="x", model_extra={"ttl_seconds": 10}), video=None,
+                        voice=None, video_note=None, audio=None, document=None, animation=None,
+                        model_extra={})
+              add("one-time-plain", "OK" if not B.is_one_time(plain) else "FAIL detected plain")
+              add("one-time-flag", "OK" if B.is_one_time(one) else "FAIL missed ttl")
+
+              bad = [r for r in RESULTS if not r[1].startswith("OK")]
+              print("ИТОГО:", len(RESULTS) - len(bad), "из", len(RESULTS), "ок", flush=True)
               await B.bot.session.close()
 
           asyncio.run(main())
