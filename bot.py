@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.4.1"
+BOT_VERSION = "3.4.2"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -743,6 +743,32 @@ class UserTracker(BaseMiddleware):
         return await handler(event, data)
 
 
+class OnlyOwnChat(BaseMiddleware):
+    """Обычные команды работают только в личном чате с ботом.
+
+    Сообщение из бизнес-чата Telegram доставляет ещё и как обычное сообщение.
+    Из-за этого одна и та же команда срабатывала дважды: бизнес-обработчик
+    отвечал в переписку с собеседником, а обычный — вторым сообщением туда же.
+    В личном чате chat.id совпадает с id автора, в бизнес-чате — нет.
+    """
+
+    async def __call__(self, handler, event, data):
+        try:
+            if getattr(event, "business_connection_id", None):
+                return None
+            chat = getattr(event, "chat", None)
+            user = getattr(event, "from_user", None)
+            if chat is not None and user is not None and int(chat.id) != int(user.id):
+                try:
+                    store.log_event("skip_biz_as_msg", "")
+                except Exception:
+                    pass
+                return None
+        except Exception:
+            pass
+        return await handler(event, data)
+
+
 class EventLog(BaseMiddleware):
     async def __call__(self, handler, event, data):
         try:
@@ -786,6 +812,7 @@ class GateMiddleware(BaseMiddleware):
 
 
 dp.update.outer_middleware(EventLog())
+dp.message.middleware(OnlyOwnChat())
 dp.message.middleware(GateMiddleware())
 dp.message.middleware(UserTracker())
 
