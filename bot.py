@@ -2488,18 +2488,15 @@ async def _handle_business_message(message: Message) -> None:
         if fresh:
             info = fresh
         elif not info:
-            info = {
-                "user_id": sender.id if sender else None,
-                "username": (sender.username if sender else "") or "",
-                "name": (sender.full_name if sender else "") or "подключённый аккаунт",
-                "enabled": True,
-                "can_reply": True,
-                "rights": {},
-            }
+            # Владельца подключения знает только Telegram. Если он не ответил,
+            # сообщение сохраняем без владельца, но не приписываем отправителю:
+            # иначе отправитель получал бы доступ к чужому архиву.
+            info = {}
             try:
-                store.save_connection(cid, info)
+                store.log_event("conn_owner_unknown", cid)
             except Exception:
                 pass
+            print(f"[business] владелец {cid} неизвестен, сообщение без привязки", flush=True)
     owner = info.get("username") or ""
     owner_id = info.get("user_id")
     from_me = sender is not None and owner_id is not None and int(sender.id) == int(owner_id)
