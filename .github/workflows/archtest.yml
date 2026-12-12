@@ -21,10 +21,14 @@ jobs:
           import store
           store.init()
           cid = "archtest_cid"
-          store.save_business_message(cid, 111, "owner", "anna", "Anna", "peer", "привет от Анны", 111, "anna", 1, "", "")
-          store.save_business_message(cid, 111, "owner", "anna", "Anna", "me", "ответ владельца", 999, "owner", 2, "", "")
-          store.save_business_message(cid, 222, "owner", "boris", "Boris", "peer", "сообщение Бориса", 222, "boris", 3, "", "")
-          archive = store.panel_archive([cid])
+          owner = 999
+          store.save_connection(cid, {"user_id": owner, "enabled": True, "username": "owner"})
+          store.save_business_message(cid, 111, "owner", "anna", "Anna", "peer", "привет от Анны", 111, "anna", 1, "", "", owner_id=owner)
+          store.save_business_message(cid, 111, "owner", "anna", "Anna", "me", "ответ владельца", owner, "owner", 2, "", "", owner_id=owner)
+          store.save_business_message(cid, 222, "owner", "boris", "Boris", "peer", "сообщение Бориса", 222, "boris", 3, "", "", owner_id=owner)
+          dropped = store.save_business_message(cid, 111, "owner", "anna", "Anna", "peer", "чужой автор", 777, "stranger", 4, "", "", owner_id=owner)
+          print("FOREIGN_DROPPED:", dropped == 0, flush=True)
+          archive = store.panel_archive(owner)
           for d in archive:
               print("DIALOG", d["u"], d["n"], "msgs=", len(d["m"]), flush=True)
               for m in d["m"]:
@@ -32,8 +36,11 @@ jobs:
           ids = [d["i"] for d in archive]
           print("CHATS:", sorted(ids), flush=True)
           print("SEPARATED:", len(set(ids)) == len(ids) == 2, flush=True)
+          print("ONLY_MINE:", all(d["r"] in ("me", "in") for x in archive for d in x["m"]), flush=True)
           store._write("DELETE FROM messages WHERE connection_id = %s", (cid,))
           store._write("DELETE FROM peers WHERE connection_id = %s", (cid,))
           store._write("DELETE FROM chats WHERE connection_id = %s", (cid,))
+          store._write("DELETE FROM dialogs WHERE owner_user_id = %s", (owner,))
+          store._write("DELETE FROM connections WHERE connection_id = %s", (cid,))
           print("cleaned", flush=True)
           PY

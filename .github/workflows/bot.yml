@@ -50,7 +50,7 @@ jobs:
               'callback_data="conn_status"',
               "@dp.business_message()",
               "refresh_one(",
-              "def panel_archive(cids, dialogs: int = 200",
+              "def panel_archive(user_id, dialogs: int = 200",
           ]
           for item in required:
               if item not in bot and item not in st:
