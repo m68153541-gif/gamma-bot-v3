@@ -65,6 +65,8 @@ BOT_VERSION = "3.2.0"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v23/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v23/cover.png?v=4").strip()
+HEARTBEAT_KEY = (os.getenv("HEARTBEAT_KEY") or "heartbeat").strip()
+MIRRORS_OFF = (os.getenv("MIRRORS_OFF") or "").strip().lower() in ("1", "true", "yes", "on")
 MIRROR_URL = "https://t.me/newbot/gamma_zyzabot/agamma_mirror_bot"
 SUPPORT_URL = "https://t.me/liarokii"
 GUIDE_ANDROID = "https://telegram.org/faq#business"
@@ -600,7 +602,7 @@ async def heartbeat_loop() -> None:
     """Пишет метку жизни в базу, чтобы сторож знал, что бот жив."""
     while True:
         try:
-            await asyncio.to_thread(store.set_setting, 0, "heartbeat", store.now_iso())
+            await asyncio.to_thread(store.set_setting, 0, HEARTBEAT_KEY, store.now_iso())
         except Exception:
             pass
         await asyncio.sleep(60)
@@ -1687,6 +1689,9 @@ async def cb_mode_toggle(callback: CallbackQuery) -> None:
 
 @dp.callback_query(F.data == "mirror")
 async def cb_mirror(callback: CallbackQuery) -> None:
+    if MIRRORS_OFF:
+        await callback.answer("В тестовой копии личные боты отключены", show_alert=True)
+        return
     await callback.answer()
     if callback.from_user is None:
         return
@@ -2937,7 +2942,8 @@ async def main() -> None:
     asyncio.create_task(cleanup_loop())
     asyncio.create_task(heartbeat_loop())
     asyncio.create_task(watch_connections(bot))
-    asyncio.create_task(mirrors_loop())
+    if not MIRRORS_OFF:
+        asyncio.create_task(mirrors_loop())
     print("[boot] перехожу в polling, жду /start", flush=True)
     while True:
         try:
