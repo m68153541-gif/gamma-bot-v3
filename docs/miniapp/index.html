@@ -9,6 +9,11 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -212,6 +217,178 @@
   .voicebar .vp{width:28px;height:28px;border-radius:50%;background:#2a3340;display:flex;align-items:center;justify-content:center;font-size:12px;color:#8fd6a4}
   .voicebar .wave{flex:1;height:14px;background:repeating-linear-gradient(90deg,#43536a 0 2px,transparent 2px 5px);border-radius:3px}
   .voicebar .dur{font-size:11px;color:#8b98a7;min-width:26px;text-align:right}
+
+  /* ============================ ЗИМА 2.0 ============================ */
+  :root{ --ice:#c9e9ff; --ice2:#7ec8f0; --ice3:#4f9dc4; }
+  body{
+    background:
+      radial-gradient(1100px 480px at 12% -16%, rgba(90,180,235,.22), transparent 62%),
+      radial-gradient(820px 400px at 94% -6%, rgba(150,120,235,.15), transparent 64%),
+      radial-gradient(900px 520px at 50% 110%, rgba(205,240,255,.09), transparent 62%),
+      linear-gradient(180deg,#050b14 0%, #071322 46%, #040910 100%);
+    background-attachment:fixed;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.5;
+    background-image:
+      radial-gradient(1.4px 1.4px at 22% 14%, rgba(230,248,255,.9), transparent),
+      radial-gradient(1.4px 1.4px at 71% 9%, rgba(200,230,255,.75), transparent),
+      radial-gradient(1.6px 1.6px at 46% 26%, rgba(215,240,255,.6), transparent),
+      radial-gradient(1.2px 1.2px at 88% 32%, rgba(190,225,255,.55), transparent),
+      radial-gradient(1.2px 1.2px at 8% 44%, rgba(200,230,255,.5), transparent);
+    background-size:360px 300px, 420px 340px, 300px 280px, 480px 380px, 260px 240px;
+  }
+  .flake{color:#e6f4ff;text-shadow:0 0 7px rgba(180,225,255,.45)}
+  .snow i{text-shadow:0 0 8px rgba(180,225,255,.5)}
+  @keyframes wfall0{0%{transform:translate3d(0,-14px,0)}100%{transform:translate3d(-26px,106vh,0) rotate(160deg)}}
+  @keyframes wfall1{0%{transform:translate3d(0,-14px,0)}100%{transform:translate3d(22px,106vh,0) rotate(280deg)}}
+  @keyframes wfall2{0%{transform:translate3d(0,-14px,0)}100%{transform:translate3d(-10px,106vh,0) rotate(-220deg)}}
+
+  .head{position:relative;padding:14px 14px 11px;border-radius:20px;
+    background:linear-gradient(180deg,rgba(30,58,88,.62),rgba(8,18,30,.28));
+    border:1px solid rgba(170,215,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 22px 44px -34px #000}
+  .head::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:20px;
+    border-radius:20px 20px 46% 46% / 20px 20px 26px 26px;
+    background:linear-gradient(180deg,rgba(238,249,255,.30),rgba(238,249,255,0));pointer-events:none}
+  .head h1{background:linear-gradient(180deg,#ffffff,#b3d9f4);-webkit-background-clip:text;
+    background-clip:text;color:transparent}
+  .caps{color:#8fb9d8}
+  .circ{background:linear-gradient(180deg,rgba(38,66,96,.85),rgba(12,24,38,.9));
+    border-color:rgba(170,215,255,.18);color:#cfe8fb;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
+  .icicles{display:flex;gap:9px;justify-content:space-between;padding:0 18px;height:17px;
+    margin:-7px 0 9px;pointer-events:none;position:relative;z-index:3}
+  .icicles i{width:3px;border-radius:0 0 3px 3px;
+    background:linear-gradient(180deg,rgba(232,246,255,.9),rgba(150,205,240,.12));
+    opacity:.72;box-shadow:0 0 7px rgba(180,225,255,.28)}
+
+  .user,.card,.dlg,.cmd,.prompt,.search,.empty,.chathead{
+    background:linear-gradient(180deg,rgba(28,50,78,.62),rgba(8,17,28,.78));
+    border:1px solid rgba(170,215,255,.13);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 16px 32px -28px #000;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .dlg{position:relative;overflow:hidden}
+  .dlg::after{content:"❄";position:absolute;right:-6px;top:-18px;font-size:58px;line-height:1;
+    color:rgba(190,225,255,.055);pointer-events:none}
+  .dlg:active{background:linear-gradient(180deg,rgba(42,76,108,.8),rgba(12,26,40,.88))}
+  .dlg.sel{border-color:#63b6dc;
+    background:linear-gradient(180deg,rgba(42,86,118,.72),rgba(10,24,38,.86));
+    box-shadow:inset 0 0 0 1px rgba(120,200,255,.26), 0 0 26px -14px rgba(120,200,255,.6)}
+  .av,.ava,.ico,.mav{box-shadow:inset 0 0 0 1px rgba(190,225,255,.22)}
+  .av,.ava{background:linear-gradient(180deg,#264a68,#152c42)}
+
+  .sec{color:#8fb4d2;letter-spacing:.16em}
+  .sec .stitle{background:linear-gradient(90deg,#eaf7ff,#9ccdee);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .cnt{background:linear-gradient(180deg,rgba(38,66,96,.9),rgba(14,28,44,.9));
+    border:1px solid rgba(170,215,255,.14);color:#c6e2f7}
+
+  .chips .chip{background:linear-gradient(180deg,rgba(24,48,74,.7),rgba(10,22,36,.8));
+    border:1px solid rgba(170,215,255,.13);color:#a9c4dc}
+  .chip.on{background:linear-gradient(180deg,#2f6e93,#1b3f5b);border-color:#5eb0d6;color:#f4fbff;
+    box-shadow:0 0 0 1px rgba(120,200,255,.16), 0 8px 20px -12px rgba(30,126,168,.9)}
+  .subchip.on{background:rgba(30,58,88,.7);color:#e2f2ff;border-color:rgba(170,215,255,.2)}
+
+  .search{background:linear-gradient(180deg,rgba(20,40,62,.8),rgba(9,20,32,.85))}
+  .search input::placeholder{color:#6f8aa3}
+
+  .tabs{background:linear-gradient(180deg,rgba(10,22,36,.88),rgba(5,11,20,.98));
+    border-top:1px solid rgba(170,215,255,.18);
+    box-shadow:0 -20px 34px -30px #000}
+  .tabs::before{content:"";position:absolute;left:0;right:0;top:-16px;height:16px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(190,225,255,0),rgba(190,225,255,.08))}
+  .tab.on{color:#bfe6ff;text-shadow:0 0 14px rgba(140,215,255,.6)}
+
+  .btn{background:linear-gradient(180deg,rgba(30,58,88,.8),rgba(12,26,40,.9));
+    border:1px solid rgba(170,215,255,.16);color:#e3f1fd}
+  .btn.primary{background:linear-gradient(180deg,#30708f,#1c445e);border-color:#4f9dc4;color:#f2fbff}
+  .btn.ghost{background:rgba(18,36,56,.5);border-color:rgba(170,215,255,.14);color:#b9d3e6}
+  .btn.danger{background:linear-gradient(180deg,#5c2632,#3a1620);border-color:#7a3644;color:#ffc7d2}
+
+  .sw{background:#22374d;box-shadow:inset 0 0 0 1px rgba(170,215,255,.12)}
+  .sw::after{background:#9fb9cf}
+  .sw.on{background:linear-gradient(180deg,#7fe0c8,#3fb79a);box-shadow:0 0 16px -4px rgba(127,224,200,.5)}
+
+  .empty .big{background:linear-gradient(180deg,#1c3a58,#0a1a2c);
+    border-color:rgba(170,215,255,.18);box-shadow:inset 0 0 22px rgba(140,215,255,.12)}
+  .empty h3{color:#eaf7ff}
+
+  .selbar{position:sticky;top:6px;z-index:30;display:flex;align-items:center;gap:10px;
+    padding:10px 12px;border-radius:16px;margin-bottom:10px;
+    background:linear-gradient(180deg,rgba(16,34,54,.97),rgba(8,18,30,.97));
+    border:1px solid rgba(170,215,255,.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 18px 30px -24px #000;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .selbar b{flex:1;font-size:14.5px;font-weight:600;color:#eaf7ff}
+  .selbar .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+    background:linear-gradient(180deg,rgba(38,66,96,.9),rgba(12,24,38,.95));
+    border:1px solid rgba(170,215,255,.16);color:#cfe8fb;font-size:15px}
+  .selbar .ic:active{transform:scale(.93)}
+  .selbar .ic.del{background:linear-gradient(180deg,#5c2632,#38141d);border-color:#7a3644;color:#ffb3c0}
+  .pick{width:23px;height:23px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+    border:2px solid rgba(150,200,235,.45);background:rgba(8,18,30,.55)}
+  .pick.on{background:linear-gradient(180deg,#7fe0c8,#3fb79a);border-color:#7fe0c8;
+    box-shadow:0 0 0 3px rgba(127,224,200,.14)}
+  .pick.on::after{content:"✓";color:#05291f;font-size:13px;font-weight:800;line-height:1}
+
+  .modalWrap{background:radial-gradient(600px 300px at 50% 0%,rgba(40,90,130,.35),rgba(3,7,12,.86))}
+  .modal{background:linear-gradient(180deg,rgba(26,48,74,.97),rgba(8,16,26,.98));
+    border:1px solid rgba(170,215,255,.18);backdrop-filter:blur(14px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 30px 60px -40px #000}
+  .modal input{background:rgba(8,18,30,.85);border-color:rgba(170,215,255,.16)}
+  .toast{background:linear-gradient(180deg,rgba(24,48,74,.97),rgba(10,22,36,.98));
+    border-color:rgba(170,215,255,.22);box-shadow:0 12px 26px -18px #000}
+  .hint{color:#7d97ad}
+
+  /* ---------- ЗИМА 2.1: доработки ---------- */
+  .sec .stitle{background:none;-webkit-text-fill-color:#d8ecff;color:#d8ecff;
+    text-shadow:0 0 14px rgba(130,200,245,.35), 0 1px 0 rgba(255,255,255,.12)}
+  .sec{color:#a8c8e2}
+  .cnt{color:#dcefff;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+  .chip.on{text-shadow:0 0 10px rgba(160,225,255,.45)}
+
+  .snowfall::before{content:"";position:absolute;right:-90px;top:-140px;width:340px;height:340px;
+    border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle at 50% 50%, rgba(215,240,255,.22) 0%, rgba(180,220,255,.10) 38%, transparent 68%);
+    filter:blur(4px)}
+  .snowfall::after{content:"";position:absolute;left:0;right:0;bottom:0;height:180px;pointer-events:none;
+    background:linear-gradient(180deg, transparent, rgba(190,225,255,.05))}
+
+  .icicles{height:20px;gap:11px;padding:0 20px;align-items:flex-start}
+  .icicles i{width:5px;border-radius:0 0 60% 60%;
+    background:linear-gradient(180deg, rgba(240,250,255,.95), rgba(140,200,240,.10));
+    box-shadow:0 0 9px rgba(180,225,255,.30)}
+
+  .empty{position:relative;overflow:hidden}
+  .empty::before{content:"❄";position:absolute;right:-18px;bottom:-40px;font-size:150px;line-height:1;
+    color:rgba(190,225,255,.045);pointer-events:none}
+
+  .dlg{padding-top:12px;padding-bottom:12px}
+  .selbar .ic#selAll{color:#a9e9d6}
+
+  /* ---------- ЗИМА 2.2 ---------- */
+  .icicles i{clip-path:polygon(50% 100%, 0 0, 100% 0);width:7px;
+    background:linear-gradient(180deg, rgba(244,252,255,.95), rgba(150,205,240,.18));
+    box-shadow:none;opacity:.8}
+  .dlg::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;pointer-events:none;
+    background:linear-gradient(90deg, transparent, rgba(226,244,255,.35), transparent)}
+  .dlg::after{color:rgba(190,225,255,.08)}
+  .card .btn.ghost{margin-top:8px}
+  #liveStamp{color:#a9d5ef}
+
+  /* ---------- ЗИМА 2.3: аватары ---------- */
+  .av,.ava,.mav{position:relative;overflow:hidden}
+  .av img,.ava img,.mav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+    border-radius:50%;opacity:0;transition:opacity .2s}
+  .av .avL,.ava .avL,.mav .avL{position:relative;z-index:1;color:#eef8ff;font-weight:700;
+    text-shadow:0 1px 2px rgba(0,0,0,.35)}
+
+  /* ---------- ЗИМА 2.4: слой снега ---------- */
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+  #snow i{position:absolute;top:-10px;color:#dcecff;line-height:1;display:block;
+    animation-timing-function:linear;animation-iteration-count:infinite;
+    text-shadow:0 0 7px rgba(180,225,255,.4)}
 </style>
 </head>
 <body>
@@ -458,11 +635,11 @@ function avatarStyle(name){
 
 function avatar(name, username, cls){
   const st = avatarStyle(name);
-  const letter = '<span>' + esc(initials(name)) + '</span>';
+  const letter = '<span class="avL">' + esc(initials(name)) + '</span>';
   if (!username) return '<div class="' + cls + '" style="' + st + '">' + letter + '</div>';
-  return '<div class="' + cls + '" style="' + st + '"><img src="https://t.me/i/userpic/320/' +
-    encodeURIComponent(username) + '.jpg" alt="" loading="lazy" ' +
-    'onerror="this.style.display=\'none\'"></div>';
+  return '<div class="' + cls + '" style="' + st + '">' + letter +
+    '<img src="https://t.me/i/userpic/320/' + encodeURIComponent(username) + '.jpg" alt="" loading="lazy" ' +
+    'onload="this.style.opacity=1" onerror="this.remove()"></div>';
 }
 
 function defaults(){ return {haptic:true, sound:false, compact:false}; }
@@ -614,8 +791,8 @@ function renderArchive(){
       (DATA.d.length ? 'Смените фильтр или запрос.' : 'Сообщений ещё не было.') + '</p></div>';
     return;
   }
-  const note = '<div class="card" style="border-color:#2c3a33;background:#161d19;margin-bottom:10px">' +
-    '<p style="font-size:12.5px;color:#9fc7b4" id="liveStamp">Архив подтягивается автоматически.</p>' +
+  const note = '<div class="card" style="margin-bottom:10px">' +
+    '<p style="font-size:12.5px;color:#a9d5ef" id="liveStamp">Архив подтягивается автоматически.</p>' +
     '<button class="btn ghost" style="margin-top:8px" id="archRefresh">Обновить сейчас</button></div>';
   $('#archList').innerHTML = note + list.map(dialogCard).join('');
   decorateSelection();
@@ -940,28 +1117,53 @@ let pressTimer = null, pressId = null;
 function makeSnow(){
   const box = document.getElementById('snow');
   if (!box) return;
-  const chars = ['❄','❅','·','✻'];
-  for (let i = 0; i < 26; i++) {
+  box.innerHTML = '';
+  const glyphs = ['❄','❅','❆','✻','•'];
+  const size = [8, 12, 18], alpha = [0.26, 0.42, 0.66], dur = [28, 19, 12];
+  for (let i = 0; i < 38; i++) {
+    const tier = i % 3;
     const el = document.createElement('i');
-    el.textContent = chars[i % chars.length];
-    el.style.left = Math.random() * 100 + '%';
-    el.style.fontSize = (6 + Math.random() * 12) + 'px';
-    el.style.animationDuration = (7 + Math.random() * 10) + 's';
-    el.style.animationDelay = (-Math.random() * 12) + 's';
+    el.textContent = glyphs[i % glyphs.length];
+    el.style.left = (Math.random() * 100).toFixed(2) + '%';
+    el.style.top = (-Math.random() * 100).toFixed(2) + 'vh';
+    el.style.fontSize = (size[tier] + Math.random() * 4).toFixed(1) + 'px';
+    el.style.opacity = (alpha[tier] + Math.random() * 0.1).toFixed(2);
+    el.style.animationName = 'wfall' + tier;
+    el.style.animationDuration = (dur[tier] + Math.random() * 8).toFixed(1) + 's';
+    el.style.animationDelay = (-Math.random() * 40).toFixed(1) + 's';
+    el.style.filter = tier === 2 ? 'blur(.6px)' : 'none';
+    el.style.willChange = 'transform';
     box.appendChild(el);
   }
 }
 
+function makeIcicles(){
+  const head = document.querySelector('.head');
+  if (!head || document.querySelector('.icicles')) return;
+  const row = document.createElement('div');
+  row.className = 'icicles';
+  for (let i = 0; i < 18; i++) {
+    const sp = document.createElement('i');
+    sp.style.height = (6 + Math.random() * 14).toFixed(1) + 'px';
+    sp.style.width = (4 + Math.random() * 3).toFixed(1) + 'px';
+    sp.style.opacity = (0.45 + Math.random() * 0.4).toFixed(2);
+    row.appendChild(sp);
+  }
+  head.insertAdjacentElement('afterend', row);
+}
+
 
 function decorateSelection(){
+  document.querySelectorAll('#archList .pick').forEach(p => p.remove());
+  document.querySelectorAll('#archList .dlg.sel').forEach(el => el.classList.remove('sel'));
   if (!selActive()) return;
-  document.querySelectorAll('#archList [data-dlg], #archList [data-media]').forEach(el => {
-    if (el.querySelector(':scope > .pick')) return;
+  document.querySelectorAll('#archList > [data-dlg], #archList > [data-media]').forEach(el => {
     const id = el.dataset.dlg || el.dataset.media;
     const on = state.sel.ids.indexOf(String(id)) >= 0;
+    el.classList.toggle('sel', on);
     const pick = document.createElement('span');
     pick.className = 'pick' + (on ? ' on' : '');
-    pick.style.marginRight = '8px';
+    pick.style.marginRight = '9px';
     el.insertBefore(pick, el.firstChild);
   });
 }
@@ -979,14 +1181,21 @@ function selToggle(id){
   renderSelBar(); renderArchive();
 }
 function selCancel(){ state.sel = {mode:null, ids:[]}; renderSelBar(); renderArchive(); }
+function selAll(){
+  const nodes = document.querySelectorAll('#archList > [data-dlg], #archList > [data-media]');
+  state.sel.ids = Array.prototype.map.call(nodes, el => String(el.dataset.dlg || el.dataset.media));
+  renderSelBar(); renderArchive();
+}
 function renderSelBar(){
   const host = document.getElementById('selHost');
   if (!host) return;
   if (!selActive()) { host.innerHTML = ''; return; }
   host.innerHTML = '<div class="selbar"><div class="ic" id="selX">✕</div>' +
     '<b>Выбрано ' + state.sel.ids.length + '</b>' +
+    '<div class="ic" id="selAll">✓</div>' +
     '<div class="ic del" id="selDel">🗑</div></div>';
   const x = document.getElementById('selX'); if (x) x.onclick = selCancel;
+  const a = document.getElementById('selAll'); if (a) a.onclick = selAll;
   const d = document.getElementById('selDel'); if (d) d.onclick = selDelete;
 }
 async function selDelete(){
@@ -1361,6 +1570,7 @@ function boot(){
   initUser(); bind(); applyToggles();
   renderCommands('');
   makeSnow();
+  makeIcicles();
   startLive();
   bindPress();
   renderArchive(); renderDeleted(); renderBurn();
