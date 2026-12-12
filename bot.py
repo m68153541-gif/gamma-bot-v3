@@ -2709,6 +2709,51 @@ async def cmd_id(message: Message) -> None:
     )
 
 
+@dp.message(Command("alias"))
+async def cmd_alias(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    arg = _cmd_arg(message).lstrip("@")
+    mine = store.own_aliases(uid)
+    if not arg:
+        listing = ", ".join(str(i) for i in mine) if mine else "нет"
+        await message.answer(
+            "🔗 <b>Вторые аккаунты</b>\n"
+            f"привязаны: <code>{listing}</code>\n\n"
+            "Добавить: <code>/alias 123456789</code>\n"
+            "Убрать: <code>/alias -123456789</code>\n\n"
+            "Диалоги с этими аккаунтами не показываются в архиве — "
+            "это ваша же переписка с самим собой.",
+            parse_mode="HTML",
+        )
+        return
+    remove = arg.startswith("-")
+    value = arg.lstrip("-").strip()
+    if not value.isdigit():
+        await message.answer("⚠️ Нужен числовой ID: /alias 123456789")
+        return
+    target = int(value)
+    if target == int(uid):
+        await message.answer("⚠️ Это ваш собственный ID, он и так учитывается.")
+        return
+    if remove:
+        gone = store.drop_alias(uid, target)
+        await message.answer(
+            ("🔗 Аккаунт %s больше не считается своим." % target) if gone
+            else ("⚠️ Аккаунта %s в списке не было." % target)
+        )
+        return
+    store.add_alias(uid, target)
+    try:
+        store.refresh_panel(uid)
+    except Exception:
+        pass
+    await message.answer(
+        f"✅ Аккаунт <code>{target}</code> привязан как ваш.\n"
+        "Диалог с ним скроется из архива.",
+        parse_mode="HTML",
+    )
+
+
 @dp.message(Command("stat"))
 async def cmd_stat(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
