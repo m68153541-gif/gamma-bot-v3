@@ -479,15 +479,30 @@ def panel_archive(cids, dialogs: int = 200, per_dialog: int = 100):
         return out
     marks = ",".join(["%s"] * len(cids))
     params = tuple(cids)
+    try:
+        owners = {
+            cid: int((info or {}).get("user_id") or 0)
+            for cid, info in (connections() or {}).items()
+        }
+    except Exception:
+        owners = {}
+
+    def role_of(row):
+        """Настоящий автор важнее сохранённого role: старые записи путали стороны."""
+        author = row.get("author_id")
+        owner = owners.get(row.get("connection_id") or "")
+        if author is not None and owner:
+            return "me" if int(author) == int(owner) else "in"
+        return "me" if (row.get("role") or "") == "me" else "in"
     for d in out:
         rows = _rows(
-            f"SELECT id, role, text, ts, deleted, edited, media, file_id, author_username, burn FROM messages"
+            f"SELECT id, role, author_id, text, ts, deleted, edited, media, file_id, author_username, burn FROM messages"
             f" WHERE chat_id = %s AND connection_id IN ({marks}) ORDER BY id DESC LIMIT %s",
             tuple([d["i"]] + list(params) + [per_dialog]),
         )
         d["m"] = [
             {
-                "r": "me" if (r["role"] or "") == "me" else "in",
+                "r": role_of(r),
                 "t": (r["text"] or "")[:300],
                 "s": (r["ts"] or "")[11:16],
                 "x": int(r["deleted"] or 0),

@@ -17,6 +17,7 @@ on:
       - "tools/check_owners.py"
       - "tools/archive_report.py"
       - "tools/mute_diag.py"
+      - "tools/role_report.py"
       - ".github/workflows/owners.yml"
 
 concurrency:
@@ -44,6 +45,16 @@ jobs:
             python -u tools/archive_report.py --refresh
           else
             python -u tools/archive_report.py
+          fi
+      - name: Проверить стороны переписки
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FIX: ${{ inputs.fix }}
+        run: |
+          if [ "$FIX" = "true" ]; then
+            python -u tools/role_report.py --fix
+          else
+            python -u tools/role_report.py
           fi
       - name: Диагностика мута
         env:
