@@ -415,6 +415,32 @@ def peer_messages_for(user_id, connection_id, chat_id, limit: int = 60):
 
 # ---------------- РїР°РЅРµР»СЊ ----------------
 
+def own_aliases(user_id: int):
+    """ID вторых аккаунтов, которые пользователь сам привязал к себе."""
+    raw = get_setting(int(user_id), "aliases", "")
+    out = []
+    for part in (raw or "").split(","):
+        part = part.strip()
+        if part.isdigit():
+            out.append(int(part))
+    return out
+
+
+def add_alias(user_id: int, alias_id: int):
+    ids = set(own_aliases(user_id))
+    ids.add(int(alias_id))
+    set_setting(int(user_id), "aliases", ",".join(str(i) for i in sorted(ids)))
+
+
+def drop_alias(user_id: int, alias_id: int) -> bool:
+    ids = set(own_aliases(user_id))
+    if int(alias_id) not in ids:
+        return False
+    ids.discard(int(alias_id))
+    set_setting(int(user_id), "aliases", ",".join(str(i) for i in sorted(ids)))
+    return True
+
+
 def panel_dialogs(cids, limit: int = 200):
     """Один диалог на собеседника, даже если он писал при разных подключениях."""
     if not cids:
@@ -424,10 +450,14 @@ def panel_dialogs(cids, limit: int = 200):
     self_ids = set()
     try:
         conns = connections() or {}
+        owners = set()
         for cid in cids:
             uid = int((conns.get(cid) or {}).get("user_id") or 0)
             if uid:
+                owners.add(uid)
                 self_ids.add(uid)
+        for uid in owners:
+            self_ids.update(own_aliases(uid))
     except Exception:
         pass
     rows = _rows(
