@@ -535,6 +535,16 @@ async def maybe_auto_reply(message: Message) -> None:
         print(f"[afk] отправка не удалась: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
 
 
+async def heartbeat_loop() -> None:
+    """Пишет метку жизни в базу, чтобы сторож знал, что бот жив."""
+    while True:
+        try:
+            await asyncio.to_thread(store.set_setting, 0, "heartbeat", store.now_iso())
+        except Exception:
+            pass
+        await asyncio.sleep(60)
+
+
 async def cleanup_loop() -> None:
     while True:
         await asyncio.sleep(3600)
@@ -2296,6 +2306,7 @@ async def main() -> None:
     except Exception as exc:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     asyncio.create_task(cleanup_loop())
+    asyncio.create_task(heartbeat_loop())
     asyncio.create_task(watch_connections(bot))
     asyncio.create_task(mirrors_loop())
     print("[boot] перехожу в polling, жду /start", flush=True)

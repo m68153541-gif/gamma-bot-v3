@@ -1,0 +1,56 @@
+name: Bot watchdog
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Is bot alive
+        id: alive
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          from datetime import datetime, timezone
+          import store
+          store.init()
+          raw = store.get_setting(0, "heartbeat", "")
+          print("heartbeat:", raw, flush=True)
+          alive = False
+          if raw:
+              try:
+                  ts = datetime.fromisoformat(raw)
+                  if ts.tzinfo is None:
+                      ts = ts.replace(tzinfo=timezone.utc)
+                  alive = (datetime.now(timezone.utc) - ts).total_seconds() < 900
+              except Exception:
+                  alive = False
+          print("alive:", alive, flush=True)
+          with open("alive.txt", "w") as f:
+              f.write("1" if alive else "0")
+          PY
+      - name: Restart bot
+        if: hashFiles('alive.txt') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          alive=$(cat alive.txt)
+          echo "alive=$alive"
+          if [ "$alive" != "1" ]; then
+            gh workflow run bot.yml -R "${{ github.repository }}" ||             gh workflow run bot.yml -R "${{ github.repository }}"
+            echo "bot restart requested"
+          fi
