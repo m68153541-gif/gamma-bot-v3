@@ -117,6 +117,48 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION panel_delete_chat(p_token text, p_chat bigint)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE uid bigint; ok boolean;
+BEGIN
+    SELECT user_id INTO uid FROM panel_cache
+     WHERE token = p_token AND expires_at > now() LIMIT 1;
+    IF uid IS NULL THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'token');
+    END IF;
+    SELECT true INTO ok
+      FROM messages m
+      JOIN connections k ON k.connection_id = m.connection_id
+     WHERE m.chat_id = p_chat AND (k.info::json->>'user_id')::bigint = uid
+     LIMIT 1;
+    IF ok IS NULL THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'notfound');
+    END IF;
+    DELETE FROM media_blobs WHERE message_id IN (
+        SELECT m.id FROM messages m
+        JOIN connections k ON k.connection_id = m.connection_id
+        WHERE m.chat_id = p_chat AND (k.info::json->>'user_id')::bigint = uid
+    );
+    DELETE FROM messages m USING connections k
+     WHERE m.connection_id = k.connection_id AND m.chat_id = p_chat
+       AND (k.info::json->>'user_id')::bigint = uid;
+    DELETE FROM peers p USING connections k
+     WHERE p.connection_id = k.connection_id AND p.chat_id = p_chat
+       AND (k.info::json->>'user_id')::bigint = uid;
+    DELETE FROM chats c USING connections k
+     WHERE c.connection_id = k.connection_id AND c.chat_id = p_chat
+       AND (k.info::json->>'user_id')::bigint = uid;
+    RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION panel_delete_chat(text, bigint) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION panel_delete_chat(text, bigint) TO anon, authenticated;
+
 REVOKE ALL ON FUNCTION panel_delete_media(text, bigint) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION panel_delete_media(text, bigint) TO anon, authenticated;
 
