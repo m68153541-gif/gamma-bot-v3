@@ -105,7 +105,7 @@ jobs:
               await run("id", B.biz_id, "id:", "/id")
               await run("lan-no-reply", B.biz_lan, "ответь", "/lan")
               reply = make(text="hello")[0]
-              await run("lan-reply", B.biz_lan, "перевод", "/lan", reply=reply)
+              await run("lan-reply", B.biz_lan, "🌐", "/lan", reply=reply)
               await run("stat", B.biz_stat, "статистика", "/stat")
               await run("sovet", B.biz_sovet, "💡", "/sovet")
 
@@ -152,7 +152,6 @@ jobs:
 
               bad = [r for r in RESULTS if not r[1].startswith("OK")]
               print("ИТОГО:", len(RESULTS) - len(bad), "из", len(RESULTS), "ок", flush=True)
-              await B.bot.session.close()
 
           asyncio.run(main())
           PY
