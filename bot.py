@@ -431,6 +431,28 @@ def safe_link(connected: bool, cids, uid: int) -> str:
     return MINIAPP_URL
 
 
+MENU_BTN_LAST: dict = {}
+
+
+async def sync_menu_button(bot, uid: int, link: str) -> None:
+    """Кнопка «Панелька» у каждого своя: ссылка со свежим токеном."""
+    if not link or not uid:
+        return
+    now = time.monotonic()
+    if now - MENU_BTN_LAST.get(int(uid), 0) < 60:
+        return
+    MENU_BTN_LAST[int(uid)] = now
+    try:
+        from aiogram.types import MenuButtonWebApp
+        await bot.set_chat_menu_button(
+            chat_id=int(uid),
+            menu_button=MenuButtonWebApp(text="🐸 Панелька", web_app=WebAppInfo(url=link)),
+        )
+        print(f"[menu] кнопка Панельки обновлена для {uid}", flush=True)
+    except Exception as exc:
+        print(f"[menu] кнопка Панельки не обновилась для {uid}: {type(exc).__name__}", flush=True)
+
+
 async def send_menu(message: Message, note: str = "") -> None:
     uid = message.from_user.id
     print(f"[menu] меню для {uid}, заметка: {note or '-'}", flush=True)
@@ -445,6 +467,7 @@ async def send_menu(message: Message, note: str = "") -> None:
         return on, safe_link(on, ids, uid)
 
     connected, link = await asyncio.to_thread(build_parts)
+    await sync_menu_button(message.bot, uid, link)
     business_off = False
     try:
         me = await asyncio.wait_for(message.bot.get_me(), timeout=3)
@@ -606,6 +629,23 @@ async def heartbeat_loop() -> None:
         except Exception:
             pass
         await asyncio.sleep(60)
+
+
+async def panel_refresh_loop() -> None:
+    """Держит снимок панели свежим, даже если пользователь её не открывал."""
+    while True:
+        try:
+            owners = set()
+            for info in store.connections().values():
+                uid = int(info.get("user_id") or 0)
+                if uid:
+                    owners.add(uid)
+            for uid in owners:
+                await asyncio.to_thread(store.refresh_panel, uid)
+            print(f"[panel] снимки обновлены: {len(owners)}", flush=True)
+        except Exception as exc:
+            print(f"[panel] обновление не прошло: {type(exc).__name__}", flush=True)
+        await asyncio.sleep(300)
 
 
 async def cleanup_loop() -> None:
@@ -1908,12 +1948,15 @@ async def _save_connection_event(connection) -> None:
         sender = BOT if BOT is not None else getattr(connection, "bot", None)
         if sender is None:
             return
+        connected = store.panel_connected(cids)
+        link = store.panel_link(connected, cids, connection.user.id)
         await sender.send_message(
             chat_id=connection.user.id,
-            text=head + menu_text(store.panel_connected(cids)),
+            text=head + menu_text(connected),
             parse_mode="HTML",
-            reply_markup=menu_keyboard(store.panel_link(store.panel_connected(cids), cids, connection.user.id)),
+            reply_markup=menu_keyboard(link),
         )
+        await sync_menu_button(sender, connection.user.id, link)
     except Exception:
         pass
 
@@ -2937,6 +2980,7 @@ async def main() -> None:
     except Exception as exc:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     asyncio.create_task(cleanup_loop())
+    asyncio.create_task(panel_refresh_loop())
     asyncio.create_task(heartbeat_loop())
     asyncio.create_task(watch_connections(bot))
     if not MIRRORS_OFF:
