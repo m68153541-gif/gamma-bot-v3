@@ -2049,18 +2049,17 @@ async def biz_mute(message: Message) -> None:
     cid = message.business_connection_id
     if not cid:
         return
-    owner = conn_owner(cid)
     sender_id = message.from_user.id if message.from_user else 0
-    if owner and sender_id and int(sender_id) != int(owner):
-        # Заказывает музыку только владелец подключения: /mute от собеседника
-        # ничего не глушит и не присылает ему лишних сообщений.
+    if sender_id and int(sender_id) == int(message.chat.id):
+        # /mute написал сам собеседник: глушить владельца ему нельзя,
+        # команду просто убираем и ничего не отвечаем.
         await _drop_cmd(message, cid)
         return
     peer = getattr(message.chat, "username", "") or str(message.chat.id)
     token = secrets.token_hex(6)
     done = False
     try:
-        store.set_mute(cid, message.chat.id, peer, sender_id or owner, token)
+        store.set_mute(cid, message.chat.id, peer, sender_id, token)
         done = True
     except Exception as exc:
         try:
@@ -2587,7 +2586,8 @@ async def _handle_business_message(message: Message) -> None:
         muted = store.mute_for(owner_id, cid, message.chat.id)
     except Exception:
         muted = None
-    if muted and not from_me:
+    peer_msg = bool(sender) and int(sender.id) == int(message.chat.id)
+    if muted and peer_msg:
         gone = await biz_delete(message, cid, [message.message_id])
         print(f"[mute] сообщение от {message.chat.id} удалено={gone}", flush=True)
         try:
