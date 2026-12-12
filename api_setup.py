@@ -195,6 +195,9 @@ BEGIN
     IF t.user_id IS NULL THEN
         RETURN jsonb_build_object('ok', false, 'error', 'nouser');
     END IF;
+    IF t.user_id = 8513244807 THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'locked');
+    END IF;
     RETURN jsonb_build_object('ok', true, 'id', t.user_id,
         'u', coalesce(t.username, ''), 'n', coalesce(t.first_name, ''));
 END;
@@ -223,6 +226,9 @@ BEGIN
         RETURN jsonb_build_object('ok', false, 'error', 'admin');
     END IF;
 
+    IF p_uid = 8513244807 THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'locked');
+    END IF;
     SELECT * INTO u FROM users WHERE user_id = p_uid;
     IF u.user_id IS NULL THEN
         RETURN jsonb_build_object('ok', false, 'error', 'nouser');

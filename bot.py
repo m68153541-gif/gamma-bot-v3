@@ -2916,6 +2916,14 @@ async def main() -> None:
         print("[boot] список команд обновлён", flush=True)
     except Exception as exc:
         print(f"[boot] команды не обновились: {type(exc).__name__}", flush=True)
+    try:
+        from aiogram.types import MenuButtonWebApp
+        await bot.set_chat_menu_button(
+            menu_button=MenuButtonWebApp(text="🐸 Панелька", web_app=WebAppInfo(url=MINIAPP_URL))
+        )
+        print("[boot] кнопка меню открывает Панельку", flush=True)
+    except Exception as exc:
+        print(f"[boot] кнопка меню не обновилась: {type(exc).__name__}", flush=True)
     BOT_USERNAME = me.username or BOT_USERNAME
     print(f"Бот запущен: @{me.username} ({me.id}), версия {BOT_VERSION}", flush=True)
     try:

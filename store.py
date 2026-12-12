@@ -1,4 +1,4 @@
-"""store.py вЂ” СЃР»РѕР№ Р±Р°Р·С‹ (Neon Postgres). Р‘РµР· РєР»СЋС‡РµР№ РІ РєРѕРґРµ: С‚РѕР»СЊРєРѕ DATABASE_URL РёР· РѕРєСЂСѓР¶РµРЅРёСЏ."""
+"""store.py — слой базы (Neon Postgres). Без ключей в коде: только DATABASE_URL из окружения."""
 
 import base64
 import json
@@ -179,7 +179,7 @@ INDEXES = [
 
 def init() -> None:
     if not _use_db():
-        raise RuntimeError("DATABASE_URL РЅРµ Р·Р°РґР°РЅ")
+        raise RuntimeError("DATABASE_URL не задан")
     for statement in [s.strip() for s in SCHEMA.split(";") if s.strip()]:
         _write(statement)
     for statement in INDEXES:
@@ -416,7 +416,7 @@ def peer_messages_for(user_id, connection_id, chat_id, limit: int = 60):
 # ---------------- РїР°РЅРµР»СЊ ----------------
 
 def panel_dialogs(cids, limit: int = 200):
-    """РћРґРёРЅ РґРёР°Р»РѕРі РЅР° СЃРѕР±РµСЃРµРґРЅРёРєР°, РґР°Р¶Рµ РµСЃР»Рё РѕРЅ РїРёСЃР°Р» РїСЂРё СЂР°Р·РЅС‹С… РїРѕРґРєР»СЋС‡РµРЅРёСЏС…."""
+    """Один диалог на собеседника, даже если он писал при разных подключениях."""
     if not cids:
         return []
     marks = ",".join(["%s"] * len(cids))
@@ -556,7 +556,7 @@ def save_panel_cache(user_id: int, payload: dict, days: int = 30) -> str:
 
 
 def refresh_panel(user_id: int) -> None:
-    """РџРµСЂРµСЃРѕР±РёСЂР°РµС‚ СЃРЅРёРјРѕРє Р°СЂС…РёРІР° РґР»СЏ РџР°РЅРµР»СЊРєРё."""
+    """Пересобирает снимок архива для Панельки."""
     try:
         cids = panel_cids(user_id)
         panel_link(panel_connected(cids), cids, int(user_id), force=True)
@@ -755,7 +755,7 @@ def is_viewer(user_id: int) -> bool:
 
 
 def cleanup_old(hours: int = 720) -> int:
-    """РЈРґР°Р»СЏРµС‚ Р±РёР·РЅРµСЃ-СЃРѕРѕР±С‰РµРЅРёСЏ СЃС‚Р°СЂС€Рµ N С‡Р°СЃРѕРІ, С‡С‚РѕР±С‹ Р±Р°Р·Р° РЅРµ РїСѓС…Р»Р°."""
+    """Удаляет бизнес-сообщения старше N часов, чтобы база не пухла."""
     from datetime import timedelta
 
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
@@ -781,8 +781,8 @@ def db_stats() -> dict:
     }
 
 
-_MONTHS = ["СЏРЅРІР°СЂСЏ", "С„РµРІСЂР°Р»СЏ", "РјР°СЂС‚Р°", "Р°РїСЂРµР»СЏ", "РјР°СЏ", "РёСЋРЅСЏ",
-           "РёСЋР»СЏ", "Р°РІРіСѓСЃС‚Р°", "СЃРµРЅС‚СЏР±СЂСЏ", "РѕРєС‚СЏР±СЂСЏ", "РЅРѕСЏР±СЂСЏ", "РґРµРєР°Р±СЂСЏ"]
+_MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня",
+           "июля", "августа", "сентября", "октября", "ноября", "декабря"]
 
 
 def first_seen(user_id: int) -> str:
@@ -794,11 +794,11 @@ def first_seen(user_id: int) -> str:
     if row:
         stamp = row.get("first_seen") or row.get("last_seen") or ""
     if not stamp:
-        return "СЃРµРіРѕРґРЅСЏ"
+        return "сегодня"
     try:
         d = datetime.fromisoformat(stamp[:19])
     except Exception:
-        return "СЃРµРіРѕРґРЅСЏ"
+        return "сегодня"
     return f"{d.day} {_MONTHS[d.month - 1]} {d.year}"
 
 
@@ -871,7 +871,7 @@ def drop_mirror(user_id: int) -> None:
 
 
 def enforce_chat_limit(chat_id: int, keep: int = 4000) -> int:
-    """Р”РµСЂР¶РёС‚ РЅРµ Р±РѕР»СЊС€Рµ keep СЃРѕРѕР±С‰РµРЅРёР№ РЅР° С‡Р°С‚: СЃС‚Р°СЂС‹Рµ СѓРґР°Р»СЏСЋС‚СЃСЏ РёР· Р±Р°Р·С‹."""
+    """Держит не больше keep сообщений на чат: старые удаляются из базы."""
     try:
         row = _one("SELECT COUNT(*) AS c FROM messages WHERE chat_id = %s", (int(chat_id),))
         total = int((row or {}).get("c") or 0)

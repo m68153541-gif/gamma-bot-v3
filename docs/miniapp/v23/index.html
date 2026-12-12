@@ -178,11 +178,11 @@
 
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(15,18,23,.97);
     backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;
-    padding:6px 4px calc(6px + env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none}
+    padding:5px 3px calc(5px + env(safe-area-inset-bottom));overflow:hidden;justify-content:space-between}
   .tabs::-webkit-scrollbar{display:none}
-  .tab{flex:0 0 auto;min-width:68px;text-align:center;color:#677486;font-size:10px;padding:3px 4px;
+  .tab{flex:1 1 0;min-width:0;text-align:center;color:#677486;font-size:8.4px;padding:2px 0;letter-spacing:-.2px;
     cursor:pointer;border:none;background:none;font-family:inherit}
-  .tab .g{display:block;font-size:18px;line-height:1.2;margin-bottom:3px;opacity:.7}
+  .tab .g{display:block;font-size:16px;line-height:1.15;margin-bottom:2px;opacity:.7}
   .tab.on{color:var(--accent)}
   .tab.on .g{opacity:1}
 
@@ -230,8 +230,8 @@
   .roundpreview .rdur{position:absolute;right:14px;bottom:10px;font-size:11px;color:#dfeaf7;background:rgba(8,12,16,.65);border-radius:9px;padding:1px 6px}
   .roundpreview .rdur:empty{display:none}
   /* ---------- админская проверка ---------- */
-  #checkModal{position:fixed;inset:0;z-index:60;background:rgba(4,8,13,.72);display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}
-  #checkModal .sheet{width:100%;max-width:520px;background:#131b24;border:1px solid #26313d;border-radius:22px 22px 0 0;padding:18px 16px 22px}
+  #checkModal{position:fixed;inset:0;z-index:60;background:rgba(4,8,13,.72);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(3px)}
+  #checkModal .sheet{width:100%;max-width:520px;max-height:86vh;overflow:auto;background:#131b24;border:1px solid #26313d;border-radius:20px;padding:18px 16px 20px}
   #checkModal h3{font-size:16px;font-weight:700;margin-bottom:6px;color:#e8f2ff}
   #checkModal p{font-size:12.5px;color:#93a6ba;margin-bottom:12px}
   #checkInput{width:100%;background:#0e151d;border:1px solid #2a3a4b;border-radius:12px;padding:11px 13px;color:#e8f2ff;font-size:14px}
@@ -246,6 +246,7 @@
   #viewBanner{position:fixed;left:10px;right:10px;top:8px;z-index:55;display:flex;align-items:center;gap:10px;background:rgba(150,90,20,.92);border:1px solid rgba(255,190,110,.5);border-radius:14px;padding:8px 12px;font-size:12.5px;color:#fff6e6}
   #viewBanner span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #viewBanner .btn{padding:5px 11px;font-size:12px}
+  .viewmode .wrap{padding-top:58px}
   .viewmode .toggle,.viewmode .sw,.viewmode select,.viewmode textarea{pointer-events:none;opacity:.65}
   .viewmode #viewBanner .btn{pointer-events:auto;opacity:1}
   #checkModal.hide,#loadScreen.hide,#viewBanner.hide{display:none !important}
@@ -560,6 +561,15 @@
         <h3>Меню проверки</h3>
         <p style="margin-bottom:10px">Введите юзернейм — откроется меню этого пользователя: его модули, архив и настройки.</p>
         <button class="btn primary" id="checkOpen">Перейти в меню проверки</button>
+      </div>
+    </div>
+
+    <div id="backBlock" class="hide">
+      <div class="sec"><span class="stitle" data-snow>Возврат</span></div>
+      <div class="card">
+        <h3>Вы в меню другого пользователя</h3>
+        <p style="margin-bottom:10px">Вернитесь в своё меню — вернутся ваш архив, модули и настройки.</p>
+        <button class="btn primary" id="backOwn">Обратно в своё меню</button>
       </div>
     </div>
   </section>
@@ -1133,18 +1143,30 @@ function openPage(page){
   window.scrollTo(0,0); haptic();
 }
 
-function initUser(){
+function renderProfile(){
+  const av = $('#ava'), nm = $('#userName'), id = $('#userId');
+  if (!av || !nm) return;
   const u = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
-  const name = u ? [u.first_name, u.last_name].filter(Boolean).join(' ') : 'Гость';
-  $('#userName').textContent = name;
-  $('#userId').textContent = u ? u.id : '—';
-  const av = $('#ava');
-  if (u && u.photo_url) { av.innerHTML = '<img src="' + u.photo_url + '" alt="">'; }
-  else if (u && u.username) { av.innerHTML = '<img src="https://t.me/i/userpic/320/' +
-    encodeURIComponent(u.username) + '.jpg" alt="" onerror="this.style.display=\'none\'">'; }
-  av.style.cssText += ';' + avatarStyle(name);
+  const view = DATA.view;
+  const name = view
+    ? (view.n || (view.u ? '@' + view.u : 'Пользователь'))
+    : (u ? [u.first_name, u.last_name].filter(Boolean).join(' ') : (DATA.n || 'Гость'));
+  nm.textContent = name;
+  if (id) id.textContent = view ? (view.id || '—') : (u ? u.id : (DATA.id || '—'));
+  const uname = view ? (view.u || '') : (u && u.username ? u.username : '');
+  const photo = (!view && u && u.photo_url) ? u.photo_url : '';
+  av.innerHTML = '';
+  av.style.background = avatarStyle(name).replace('background:', '');
+  if (photo) {
+    av.innerHTML = '<img src="' + photo + '" alt="">';
+  } else if (uname) {
+    av.innerHTML = '<img src="https://t.me/i/userpic/320/' + encodeURIComponent(uname) +
+      '.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentNode.classList.add(\'hasimg\')" onerror="this.remove()">';
+  }
   if (!av.querySelector('img')) av.textContent = initials(name);
 }
+
+function initUser(){ renderProfile(); }
 
 function snow(){
   const sf = $('#snowfall');
@@ -1647,7 +1669,8 @@ function bind(){
 
     const cp = e.target.closest('[data-copy]');
     if (cp) {
-      const text = cp.dataset.copy || '';
+      const raw = cp.dataset.copy || '';
+      const text = raw.trim().split(/\s+/)[0];
       if (!text) { toast('У этой кнопки нет команды'); return; }
       copy(text, 'Команда скопирована: ' + text);
       return;
@@ -1785,6 +1808,9 @@ let ownData = null;
 function syncAdmin(){
   const cb = document.getElementById('checkBlock');
   if (cb) cb.classList.toggle('hide', !DATA.adm);
+  const bb = document.getElementById('backBlock');
+  if (bb) bb.classList.toggle('hide', !DATA.view);
+  renderProfile();
 
   const vb = document.getElementById('viewBanner');
   const nm = document.getElementById('viewName');
@@ -1855,6 +1881,7 @@ async function submitCheckMenu(){
   if (!r || r.ok !== true) {
     if (r && r.error === 'nouser') show('Пользователя нет');
     else if (r && r.error === 'admin') show('Функция только для админов');
+    else if (r && r.error === 'locked') show('Меню главного админа закрыто');
     else show('Не удалось проверить, попробуйте ещё раз');
     return;
   }
@@ -1897,6 +1924,8 @@ function bindCheck(){
   if (cancel) cancel.addEventListener('click', () => document.getElementById('checkModal').style.display='none');
   const back = document.getElementById('viewBack');
   if (back) back.addEventListener('click', backToOwn);
+  const backOwn = document.getElementById('backOwn');
+  if (backOwn) backOwn.addEventListener('click', backToOwn);
   const inp = document.getElementById('checkInput');
   if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitCheckMenu(); });
 }
