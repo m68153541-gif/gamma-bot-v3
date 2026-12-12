@@ -421,6 +421,15 @@ def panel_dialogs(cids, limit: int = 200):
         return []
     marks = ",".join(["%s"] * len(cids))
     params = tuple(cids)
+    self_ids = set()
+    try:
+        conns = connections() or {}
+        for cid in cids:
+            uid = int((conns.get(cid) or {}).get("user_id") or 0)
+            if uid:
+                self_ids.add(uid)
+    except Exception:
+        pass
     rows = _rows(
         f"SELECT chat_id, username, name, last_seen FROM peers WHERE connection_id IN ({marks})",
         params,
@@ -428,6 +437,8 @@ def panel_dialogs(cids, limit: int = 200):
     agg = {}
     for r in rows:
         chat_id = int(r["chat_id"])
+        if chat_id in self_ids:
+            continue
         cur = agg.get(chat_id)
         if cur is None:
             agg[chat_id] = {
