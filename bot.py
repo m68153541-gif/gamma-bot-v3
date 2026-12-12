@@ -2971,12 +2971,23 @@ async def main() -> None:
         print(f"[boot] кнопка меню не обновилась: {type(exc).__name__}", flush=True)
     BOT_USERNAME = me.username or BOT_USERNAME
     print(f"Бот запущен: @{me.username} ({me.id}), версия {BOT_VERSION}", flush=True)
+    known: dict = {}
     try:
         known = store.connections()
         for cid in list(known):
             await refresh_one(bot, cid)
         if known:
             print(f"Подключений проверено при старте: {len(known)}", flush=True)
+    except Exception as exc:
+        print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
+    try:
+        owners = {int((store.connections().get(cid) or {}).get("user_id") or 0) for cid in known}
+        owners.discard(0)
+        for uid in owners:
+            ids = store.panel_cids(uid)
+            await sync_menu_button(bot, uid, store.panel_link(store.panel_connected(ids), ids, uid))
+        if owners:
+            print(f"[menu] кнопки Панельки обновлены при старте: {len(owners)}", flush=True)
     except Exception as exc:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     asyncio.create_task(cleanup_loop())
