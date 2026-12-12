@@ -7,6 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -233,6 +234,7 @@
   </div>
 
   <section data-page="archive">
+<div id="selHost"></div>
 <div id="mediaBox" class="hide"></div>
     <div class="sec"><span class="stitle" data-snow>Диалоги</span> <span class="cnt" id="archCount">0</span></div>
     <div class="chips" id="archChips">
@@ -345,6 +347,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="snow" id="snow"></div>
 <div id="modalRoot"></div>
 
 
@@ -930,13 +933,83 @@ async function saveSetting(key, value){
 
 
 let pressTimer = null, pressId = null;
+
+function makeSnow(){
+  const box = document.getElementById('snow');
+  if (!box) return;
+  const chars = ['❄','❅','·','✻'];
+  for (let i = 0; i < 26; i++) {
+    const el = document.createElement('i');
+    el.textContent = chars[i % chars.length];
+    el.style.left = Math.random() * 100 + '%';
+    el.style.fontSize = (6 + Math.random() * 12) + 'px';
+    el.style.animationDuration = (7 + Math.random() * 10) + 's';
+    el.style.animationDelay = (-Math.random() * 12) + 's';
+    box.appendChild(el);
+  }
+}
+
+function selActive(){ return !!(state.sel && state.sel.mode); }
+function selStart(mode, id){
+  state.sel = {mode: mode, ids: [String(id)]};
+  renderSelBar(); renderArchive();
+}
+function selToggle(id){
+  const key = String(id);
+  const i = state.sel.ids.indexOf(key);
+  if (i >= 0) state.sel.ids.splice(i, 1); else state.sel.ids.push(key);
+  if (!state.sel.ids.length) state.sel = {mode:null, ids:[]};
+  renderSelBar(); renderArchive();
+}
+function selCancel(){ state.sel = {mode:null, ids:[]}; renderSelBar(); renderArchive(); }
+function renderSelBar(){
+  const host = document.getElementById('selHost');
+  if (!host) return;
+  if (!selActive()) { host.innerHTML = ''; return; }
+  host.innerHTML = '<div class="selbar"><div class="ic" id="selX">✕</div>' +
+    '<b>Выбрано ' + state.sel.ids.length + '</b>' +
+    '<div class="ic del" id="selDel">🗑</div></div>';
+  const x = document.getElementById('selX'); if (x) x.onclick = selCancel;
+  const d = document.getElementById('selDel'); if (d) d.onclick = selDelete;
+}
+async function selDelete(){
+  const mode = state.sel.mode;
+  const ids = state.sel.ids.slice();
+  openModal('Удалить', '<p>Удалить выбранное (' + ids.length + ')? Восстановить будет нельзя.</p>',
+    '<button class="btn danger" id="selYes">Удалить</button>');
+  const btn = document.getElementById('selYes');
+  if (btn) btn.onclick = async () => {
+    let ok = 0;
+    for (const id of ids) {
+      const name = mode === 'chat' ? 'panel_delete_chat' : 'panel_delete_media';
+      const key = mode === 'chat' ? 'p_chat' : 'p_id';
+      const r = await rpc(name, {p_token: currentToken(), [key]: Number(id)});
+      if (r && r.ok) {
+        ok++;
+        if (mode === 'chat') {
+          DATA.d = DATA.d.filter(d => String(d.i) !== String(id));
+        } else {
+          DATA.d.forEach(dd => { dd.m = (dd.m || []).filter(mm => String(mm.id) !== String(id)); });
+        }
+      }
+    }
+    state.sel = {mode:null, ids:[]};
+    closeModal(); renderSelBar(); renderArchive(); renderBurn();
+    toast('Удалено: ' + ok);
+  };
+}
+
 function bindPress(){
   document.addEventListener('touchstart', e => {
+    const chatEl = e.target.closest('[data-dlg]');
     const el = e.target.closest('[data-media],[data-play]');
-    if (!el) return;
-    pressId = el.dataset.media || el.dataset.play;
+    if (!chatEl && !el) return;
     clearTimeout(pressTimer);
-    pressTimer = setTimeout(() => { if (pressId) { haptic(); askDeleteMedia(pressId); } }, 550);
+    pressTimer = setTimeout(() => {
+      haptic();
+      if (chatEl) selStart('chat', chatEl.dataset.dlg);
+      else selStart('media', el.dataset.media || el.dataset.play);
+    }, 550);
   }, {passive:true});
   ['touchend','touchmove','touchcancel'].forEach(ev =>
     document.addEventListener(ev, () => clearTimeout(pressTimer), {passive:true}));
@@ -1088,7 +1161,10 @@ function bind(){
     if (tab) { openPage(tab.dataset.go); beep(); return; }
 
     const dlg = e.target.closest('[data-dlg]');
-    if (dlg) { renderChat(dlg.dataset.dlg, dlg.dataset.mode || 'all'); return; }
+    if (dlg) {
+      if (selActive()) { selToggle(dlg.dataset.dlg); return; }
+      renderChat(dlg.dataset.dlg, dlg.dataset.mode || 'all'); return;
+    }
 
     if (e.target.dataset.back) { openPage(e.target.dataset.back); return; }
 
@@ -1115,7 +1191,7 @@ function bind(){
     if (ins) { installModule(ins.dataset.install); return; }
 
     const md = e.target.closest('[data-media]');
-    if (md) { playMedia(md.dataset.media); return; }
+    if (md) { if (selActive()) { selToggle(md.dataset.media); } else { playMedia(md.dataset.media); } return; }
     const vc = e.target.closest('[data-voice]');
     if (vc) { playVoice(vc.dataset.voice); return; }
     const pl = e.target.closest('[data-play]');
@@ -1267,6 +1343,7 @@ function boot(){
   snow();
   initUser(); bind(); applyToggles();
   renderCommands('');
+  makeSnow();
   startLive();
   bindPress();
   renderArchive(); renderDeleted(); renderBurn();
