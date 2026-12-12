@@ -36,13 +36,22 @@ jobs:
               if meth is None:
                   names = [n for n in dir(bot) if "business" in n.lower() or "delete" in n.lower()]
                   print("candidate methods:", names, flush=True)
-                  return
               import inspect
+              if meth is not None:
+                  try:
+                      await bot.delete_business_messages(business_connection_id=cid, message_ids=[999999999])
+                      print("delete probe: ok (no error)", flush=True)
+                  except Exception:
+                      print("delete probe TRACEBACK:", flush=True)
+                      traceback.print_exc()
               try:
-                  await bot.delete_business_messages(business_connection_id=cid, message_ids=[999999999])
-                  print("delete probe: ok (no error)", flush=True)
+                  res = await bot.session.make_request(
+                      bot, "deleteBusinessMessages",
+                      business_connection_id=cid, message_ids=[999999999],
+                  )
+                  print("raw make_request delete: ok", res, flush=True)
               except Exception:
-                  print("delete probe TRACEBACK:", flush=True)
+                  print("raw make_request delete TRACEBACK:", flush=True)
                   traceback.print_exc()
 
           async def main():
