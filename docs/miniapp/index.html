@@ -14,6 +14,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -389,6 +390,30 @@
   #snow i{position:absolute;top:-10px;color:#dcecff;line-height:1;display:block;
     animation-timing-function:linear;animation-iteration-count:infinite;
     text-shadow:0 0 7px rgba(180,225,255,.4)}
+
+  /* ---------- ЗИМА 3.0: мороз и мелочи ---------- */
+  body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;
+    box-shadow:inset 0 0 130px rgba(120,190,240,.10), inset 0 0 46px rgba(200,235,255,.06)}
+  .frost-top{position:fixed;top:0;left:0;right:0;height:110px;pointer-events:none;z-index:1;
+    background:linear-gradient(180deg, rgba(208,238,255,.10), transparent)}
+  .garland{display:flex;justify-content:space-between;align-items:center;padding:0 16px;
+    margin:0 0 10px;position:relative;z-index:3}
+  .garland i{width:6px;height:6px;border-radius:50%;background:#cfe9ff;
+    box-shadow:0 0 10px 2px rgba(180,225,255,.5);animation:blink 3.4s ease-in-out infinite}
+  .garland i:nth-child(3n){background:#ffd9a3;box-shadow:0 0 9px 2px rgba(255,205,140,.42)}
+  .garland i:nth-child(3n+1){background:#a9f0e0;box-shadow:0 0 9px 2px rgba(150,235,215,.42)}
+  @keyframes blink{0%,100%{opacity:.32;transform:scale(.86)}50%{opacity:1;transform:scale(1.06)}}
+  .card{position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;right:-46px;top:-46px;width:130px;height:130px;
+    border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle, rgba(190,225,255,.11), transparent 70%)}
+  .burnrow::after{content:"⌛";position:absolute;right:-4px;bottom:-18px;font-size:52px;line-height:1;
+    color:rgba(190,225,255,.06);pointer-events:none}
+  .tab.on .g{filter:drop-shadow(0 0 7px rgba(160,220,255,.7))}
+  .circ#btnRefresh.spin{animation:spin .8s linear}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .sec::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1px;
+    background:linear-gradient(90deg, rgba(190,225,255,.18), transparent 70%)}
 </style>
 </head>
 <body>
@@ -857,22 +882,26 @@ function renderDeleted(){
 function burnItems(){
   const out = [];
   DATA.d.forEach(d => (d.m || []).forEach(m => {
-    if (m.md === 'voice' || m.md === 'round' || m.md === 'video_note') out.push({d: d, m: m});
+    if (m.b) out.push({d: d, m: m});
   }));
-  return out;
+  return out.sort((a, b) => (b.m.s || '').localeCompare(a.m.s || ''));
+}
+
+function burnKind(md){
+  return ({voice: 'Голосовое', round: 'Кружок', video_note: 'Кружок', photo: 'Фото',
+           video: 'Видео', audio: 'Аудио', file: 'Файл'})[md] || 'Сообщение';
 }
 
 function renderBurn(){
   const items = burnItems();
-  const list = DATA.d.filter(d => (d.m || []).some(m => m.md === 'voice' || m.md === 'round' || m.md === 'video_note'));
-  const total = items.length;
-  $('#burnCount').textContent = total;
-  $('#burnList').innerHTML = total
-    ? items.map(x => '<div class="card" data-play="' + (x.m.id || '') + '"><div class="row">' +
+  $('#burnCount').textContent = items.length;
+  $('#burnList').innerHTML = items.length
+    ? items.map(x => '<div class="card burnrow" data-play="' + (x.m.id || '') + '"><div class="row">' +
         avatar(x.d.n, x.d.u, 'av') + '<div class="grow"><h3>' + esc(x.d.n) +
-        '</h3><p>' + (x.m.md === 'voice' ? 'Голосовое' : 'Кружок') + ' · ' + esc(x.m.s || '') +
-        '</p></div><button class="btn ghost" data-play="' + (x.m.id || '') + '">▶</button></div></div>').join('')
-    : '<div class="empty"><div class="big">⏱</div><h3>Медиа нет</h3><p>Фото, видео, голосовые и файлы считаются здесь.</p></div>';
+        '</h3><p>' + burnKind(x.m.md) + ' · исчезает после просмотра · ' + esc(x.m.s || '') +
+        '</p></div><button class="btn ghost small" data-play="' + (x.m.id || '') + '">▶</button></div></div>').join('')
+    : '<div class="empty"><div class="big">⌛</div><h3>Одноразовых нет</h3>' +
+      '<p>Здесь только сообщения с таймером: они исчезают после просмотра. Обычные фото и голосовые остаются в архиве.</p></div>';
 }
 
 function modCatalog(){ return MODULES; }
@@ -1135,6 +1164,28 @@ function makeSnow(){
     el.style.willChange = 'transform';
     box.appendChild(el);
   }
+}
+
+
+function makeGarland(){
+  const host = document.querySelector('.head');
+  if (!host || document.querySelector('.garland')) return;
+  const row = document.createElement('div');
+  row.className = 'garland';
+  for (let i = 0; i < 15; i++) {
+    const b = document.createElement('i');
+    b.style.animationDelay = (-Math.random() * 3.4).toFixed(2) + 's';
+    row.appendChild(b);
+  }
+  const ic = document.querySelector('.icicles');
+  (ic ? ic : host).insertAdjacentElement('afterend', row);
+}
+
+function makeFrost(){
+  if (document.querySelector('.frost-top')) return;
+  const f = document.createElement('div');
+  f.className = 'frost-top';
+  document.body.appendChild(f);
 }
 
 function makeIcicles(){
@@ -1570,7 +1621,9 @@ function boot(){
   initUser(); bind(); applyToggles();
   renderCommands('');
   makeSnow();
+  makeFrost();
   makeIcicles();
+  makeGarland();
   startLive();
   bindPress();
   renderArchive(); renderDeleted(); renderBurn();
