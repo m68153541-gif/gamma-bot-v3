@@ -61,7 +61,7 @@ jobs:
       - name: Panel view liarokii
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          USER_IDS: "8513244807"
+          USER_IDS: "8513244807,6169326311,5858221699"
         run: python -u tools/panel_view.py
       - name: Probe Den4ik
         env:
