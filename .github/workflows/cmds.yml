@@ -105,7 +105,8 @@ jobs:
                   add(name, "OK" if ok else "FAIL " + str(fb.calls))
 
               await run("mute", B.biz_mute, "Mute включён", "/mute")
-              await run("unmute", B.biz_unmute, "Mute снят", "/unmute")
+              kb = B.unmute_keyboard("abc")
+          add("unmute-kb", "OK" if kb.inline_keyboard[0][0].callback_data == "unm:abc" else "FAIL")
               await run("id", B.biz_id, "id:", "/id")
               await run("lan-no-reply", B.biz_lan, "ответь", "/lan")
               reply = make(text="hello")[0]

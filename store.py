@@ -146,6 +146,7 @@ CREATE TABLE IF NOT EXISTS mutes(
     created_at TEXT DEFAULT '',
     PRIMARY KEY(connection_id, chat_id)
 );
+ALTER TABLE mutes ADD COLUMN IF NOT EXISTS token TEXT DEFAULT '';
 CREATE TABLE IF NOT EXISTS settings(
     user_id BIGINT,
     key TEXT,
@@ -569,7 +570,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
     now = time.time()
     if hit and not force and now - hit[0] < LINK_TTL:
         return hit[1]
-    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v23/"
+    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v24/"
     
     if not force:
         token = panel_token(user_id)
@@ -610,7 +611,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
         ).decode().rstrip("=")
         return base + "#z=" + blob
 
-    base = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v23/"
+    base = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v24/"
     
     link = build(payload)
     while len(link) > 3500 and any(d.get("m") for d in payload["d"]):
@@ -652,14 +653,21 @@ def settings_map(user_id: int) -> dict:
 
 # ---------------- РјСѓС‚ ----------------
 
-def set_mute(connection_id: str, chat_id: int, muted_username: str, by_user_id: int) -> None:
+def set_mute(connection_id: str, chat_id: int, muted_username: str, by_user_id: int, token: str = "") -> None:
     _write(
-        "INSERT INTO mutes(connection_id, chat_id, muted_username, by_user_id, created_at)"
-        " VALUES (%s, %s, %s, %s, %s)"
+        "INSERT INTO mutes(connection_id, chat_id, muted_username, by_user_id, created_at, token)"
+        " VALUES (%s, %s, %s, %s, %s, %s)"
         " ON CONFLICT(connection_id, chat_id) DO UPDATE SET"
         " muted_username = EXCLUDED.muted_username, by_user_id = EXCLUDED.by_user_id,"
-        " created_at = EXCLUDED.created_at",
-        (connection_id, int(chat_id), (muted_username or "").lstrip("@"), int(by_user_id), now_iso()),
+        " created_at = EXCLUDED.created_at, token = EXCLUDED.token",
+        (
+            connection_id,
+            int(chat_id),
+            (muted_username or "").lstrip("@"),
+            int(by_user_id),
+            now_iso(),
+            token or "",
+        ),
     )
 
 
@@ -684,30 +692,42 @@ def user_cids(user_id) -> list:
 
 
 def mute_for(user_id, connection_id, chat_id):
-    cids = user_cids(user_id)
-    if connection_id and connection_id not in cids:
-        cids.append(connection_id)
-    if not cids:
+    """Мут действует строго в одном подключении и одном чате, не шире."""
+    if not connection_id:
         return None
-    marks = ",".join(["%s"] * len(cids))
-    return _one(
-        f"SELECT * FROM mutes WHERE chat_id = %s AND connection_id IN ({marks}) LIMIT 1",
-        (int(chat_id),) + tuple(cids),
-    )
+    try:
+        return get_mute(connection_id, chat_id)
+    except Exception:
+        return None
 
 
 def drop_mute_for(user_id, connection_id, chat_id) -> bool:
-    cids = user_cids(user_id)
-    if connection_id and connection_id not in cids:
-        cids.append(connection_id)
-    if not cids:
+    if not connection_id:
         return False
-    marks = ",".join(["%s"] * len(cids))
-    _write(
-        f"DELETE FROM mutes WHERE chat_id = %s AND connection_id IN ({marks})",
-        (int(chat_id),) + tuple(cids),
-    )
-    return True
+    try:
+        drop_mute(connection_id, chat_id)
+        return True
+    except Exception:
+        return False
+
+
+def mute_by_token(token: str):
+    if not token:
+        return None
+    try:
+        return _one("SELECT * FROM mutes WHERE token = %s LIMIT 1", (token,))
+    except Exception:
+        return None
+
+
+def drop_mute_token(token: str) -> bool:
+    if not token:
+        return False
+    try:
+        _write("DELETE FROM mutes WHERE token = %s", (token,))
+        return True
+    except Exception:
+        return False
 
 
 # ---------------- РїСЂРѕРјС‚С‹ ----------------
