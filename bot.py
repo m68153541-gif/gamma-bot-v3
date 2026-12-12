@@ -2941,7 +2941,19 @@ async def main() -> None:
     BOT = Bot(token=TELEGRAM_BOT_TOKEN, session=session,
               default=DefaultBotProperties(parse_mode=None))
     bot = BOT
-    me = await bot.get_me()
+    me = None
+    for attempt in range(6):
+        try:
+            me = await bot.get_me()
+            break
+        except Exception as exc:
+            name = type(exc).__name__
+            if "Unauthorized" in name or "InvalidToken" in name or "Forbidden" in name:
+                raise
+            print(f"[boot] Telegram не ответил ({attempt + 1}/6): {name}", flush=True)
+            await asyncio.sleep(min(10 * (attempt + 1), 60))
+    if me is None:
+        raise SystemExit("[boot] Telegram недоступен, выхожу")
     try:
         from aiogram.types import BotCommand
         await bot.set_my_commands([
