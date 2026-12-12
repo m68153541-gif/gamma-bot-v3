@@ -1639,6 +1639,62 @@ def file_of(message: Message) -> str:
     return ""
 
 
+ONE_TIME_ATTRS = (
+    "has_media_spoiler", "view_once", "is_one_time", "one_time", "self_destruct",
+    "ttl", "ttl_period", "ttl_seconds", "expires_in", "destroy_after",
+)
+
+MEDIA_ATTRS = ("photo", "video", "voice", "video_note", "audio", "document", "animation")
+
+
+def _attr_any(obj, names) -> bool:
+    if obj is None:
+        return False
+    for name in names:
+        try:
+            val = getattr(obj, name, None)
+        except Exception:
+            val = None
+        if val not in (None, False, 0, "", [], {}):
+            return True
+    extra = getattr(obj, "model_extra", None)
+    if isinstance(extra, dict):
+        for name in names:
+            if extra.get(name) not in (None, False, 0, "", [], {}):
+                return True
+    return False
+
+
+def is_one_time(message: Message) -> bool:
+    """Одноразовое (самоуничтожающееся) сообщение или медиа."""
+    if _attr_any(message, ONE_TIME_ATTRS):
+        return True
+    for name in MEDIA_ATTRS:
+        item = getattr(message, name, None)
+        if isinstance(item, (list, tuple)):
+            item = item[-1] if item else None
+        if _attr_any(item, ONE_TIME_ATTRS):
+            return True
+    return False
+
+
+def media_attr_keys(message: Message) -> str:
+    """Какие поля реально пришли у медиа — для диагностики одноразовых."""
+    keys = []
+    for name in MEDIA_ATTRS:
+        item = getattr(message, name, None)
+        if isinstance(item, (list, tuple)):
+            item = item[-1] if item else None
+        if item is None:
+            continue
+        extra = getattr(item, "model_extra", None) or {}
+        keys.extend([f"{name}.{k}" for k in extra.keys()])
+    for name in ("has_media_spoiler", "effect_id"):
+        if getattr(message, name, None) not in (None, False):
+            keys.append(name)
+    return ",".join(sorted(set(keys)))[:180]
+
+
 def placeholder(message: Message) -> str:
     if message.photo:
         return "[фото]"
@@ -1794,8 +1850,32 @@ async def _drop_cmd(message: Message, cid: str) -> None:
         await message.bot.delete_business_messages(
             business_connection_id=cid, message_ids=[message.message_id]
         )
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[cmd] удалить команду не удалось: {type(exc).__name__}", flush=True)
+        try:
+            store.log_event("drop_fail_" + type(exc).__name__, cid)
+        except Exception:
+            pass
+
+
+async def biz_say(message: Message, cid: str, text: str) -> bool:
+    """Ответ в бизнес-чат с логом, чтобы провал не терялся."""
+    try:
+        await message.bot.send_message(
+            message.chat.id, text, business_connection_id=cid, parse_mode="HTML"
+        )
+        try:
+            store.log_event("say_ok", cid)
+        except Exception:
+            pass
+        return True
+    except Exception as exc:
+        print(f"[cmd] ответ не отправлен: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
+        try:
+            store.log_event("say_fail_" + type(exc).__name__, cid)
+        except Exception:
+            pass
+        return False
 
 
 @dp.business_message(Command("mute"))
@@ -1805,11 +1885,18 @@ async def biz_mute(message: Message) -> None:
     if not cid:
         return
     peer = getattr(message.chat, "username", "") or str(message.chat.id)
+    done = False
     try:
         store.set_mute(cid, message.chat.id, peer, message.from_user.id if message.from_user else 0)
-    except Exception:
-        pass
+        done = True
+    except Exception as exc:
+        try:
+            store.log_event("mute_fail_" + type(exc).__name__, cid)
+        except Exception:
+            pass
     await _drop_cmd(message, cid)
+    await biz_say(message, cid, "🔇 Автоответы в этом чате выключены." if done
+                  else "⚠️ Не получилось выключить автоответы, попробуй ещё раз.")
 
 
 @dp.business_message(Command("unmute"))
@@ -1818,11 +1905,18 @@ async def biz_unmute(message: Message) -> None:
     cid = message.business_connection_id
     if not cid:
         return
+    done = False
     try:
         store.drop_mute(cid, message.chat.id)
-    except Exception:
-        pass
+        done = True
+    except Exception as exc:
+        try:
+            store.log_event("unmute_fail_" + type(exc).__name__, cid)
+        except Exception:
+            pass
     await _drop_cmd(message, cid)
+    await biz_say(message, cid, "🔊 Автоответы снова включены." if done
+                  else "⚠️ Не получилось включить автоответы, попробуй ещё раз.")
 
 
 @dp.business_message(Command("id"))
@@ -1834,10 +1928,7 @@ async def biz_id(message: Message) -> None:
     peer = message.chat.id
     name = getattr(message.chat, "username", "") or ""
     await _drop_cmd(message, cid)
-    await message.bot.send_message(
-        message.chat.id, f"🆔 id: {peer}" + (f" · @{name}" if name else ""),
-        business_connection_id=cid,
-    )
+    await biz_say(message, cid, f"🆔 id: {peer}" + (f" · @{name}" if name else ""))
 
 
 @dp.business_message(Command("lan"))
@@ -1847,20 +1938,22 @@ async def biz_lan(message: Message) -> None:
     if not cid:
         return
     target = message.reply_to_message
+    await _drop_cmd(message, cid)
     if target is None:
-        await _drop_cmd(message, cid)
+        await biz_say(message, cid, "↩️ Ответь командой /lan на сообщение, которое нужно перевести.")
         return
     src = (target.text or target.caption or "").strip()
-    await _drop_cmd(message, cid)
     if not src:
+        await biz_say(message, cid, "↩️ В этом сообщении нет текста для перевода.")
         return
     try:
         out = await asyncio.to_thread(
             db_ask, "Переведи текст на русский, сохраняя смысл и тон. Ответь только переводом.", src
         )
-    except Exception:
+    except Exception as exc:
+        await biz_say(message, cid, f"⚠️ Переводчик не ответил: {type(exc).__name__}")
         return
-    await message.bot.send_message(message.chat.id, pretty(out), business_connection_id=cid)
+    await biz_say(message, cid, "🌐 " + pretty(out))
 
 
 @dp.business_message(Command("online"))
@@ -1896,6 +1989,7 @@ async def biz_stat(message: Message) -> None:
     except Exception:
         pass
     if not rows:
+        await biz_say(message, cid, "📊 В этом чате пока нет сохранённых сообщений.")
         return
     owner_msgs = sum(1 for r in rows if (r.get("role") or "") == "me")
     peer_msgs = len(rows) - owner_msgs
@@ -1918,9 +2012,7 @@ async def biz_stat(message: Message) -> None:
     head = (f"📊 <b>Статистика</b>\n"
             f"владелец: {owner_msgs} ({owner_pct}%)\n"
             f"собеседник: {peer_msgs} ({peer_pct}%)")
-    await message.bot.send_message(
-        message.chat.id, head + "\n\n" + pretty(advice), business_connection_id=cid
-    )
+    await biz_say(message, cid, head + "\n\n" + pretty(advice))
 
 
 @dp.business_message(Command("sovet"))
@@ -1936,6 +2028,7 @@ async def biz_sovet(message: Message) -> None:
         rows = []
     data = "\n".join(f"{(r.get('author_username') or 'собеседник')}: {(r.get('text') or '')[:200]}" for r in rows)
     if not data:
+        await biz_say(message, cid, "💡 Пока нечего разбирать: в этом чате ещё нет сообщений.")
         return
     try:
         advice = await asyncio.to_thread(
@@ -1944,13 +2037,23 @@ async def biz_sovet(message: Message) -> None:
             "Если обсуждается проблема — предложи решение. Не используй звёздочки.",
             data,
         )
-    except Exception:
+    except Exception as exc:
+        await biz_say(message, cid, f"⚠️ Совет не получился: {type(exc).__name__}")
         return
-    await message.bot.send_message(
-        message.chat.id, "💡 " + pretty(advice), business_connection_id=cid
-    )
+    await biz_say(message, cid, "💡 " + pretty(advice))
 
 
+
+
+BIZ_COMMANDS = {
+    "mute": biz_mute,
+    "unmute": biz_unmute,
+    "id": biz_id,
+    "lan": biz_lan,
+    "online": biz_online,
+    "stat": biz_stat,
+    "sovet": biz_sovet,
+}
 
 
 @dp.business_message()
@@ -1971,6 +2074,17 @@ async def _handle_business_message(message: Message) -> None:
     cid = message.business_connection_id
     if not cid:
         return
+    raw = (message.text or "").strip()
+    if raw.startswith("/"):
+        name = raw.split()[0][1:].split("@")[0].lower()
+        handler = BIZ_COMMANDS.get(name)
+        if handler is not None:
+            try:
+                store.log_event("biz_fb_" + name, cid)
+            except Exception:
+                pass
+            await handler(message)
+            return
     print(f"[business] message cid={cid} chat={message.chat.id} media={media_kind(message)}", flush=True)
     if known_conn(cid) is None:
         try:
@@ -2070,6 +2184,19 @@ async def _handle_business_message(message: Message) -> None:
         except Exception:
             pass
 
+    try:
+        if is_one_time(message):
+            await asyncio.to_thread(store.mark_burn, cid, message.chat.id, message.message_id)
+            store.log_event("biz_burn_" + (media_kind(message) or "text"), cid)
+            print(f"[burn] одноразовое сообщение отмечено: {message.message_id}", flush=True)
+    except Exception as exc:
+        print(f"[burn] отметить не удалось: {type(exc).__name__}", flush=True)
+    if media_kind(message):
+        try:
+            store.log_event("media_attrs_" + media_kind(message), media_attr_keys(message))
+        except Exception:
+            pass
+
     await save_media_copy(message, cid)
     try:
         owner_uid = int(info.get("user_id") or 0)
@@ -2108,6 +2235,119 @@ async def on_deleted_business_messages(event) -> None:
 
 
 # ---------------- обычные сообщения ----------------
+
+# ---------------- команды в личном чате с ботом ----------------
+
+def _cmd_arg(message: Message) -> str:
+    parts = (message.text or "").split(maxsplit=1)
+    return parts[1].strip() if len(parts) > 1 else ""
+
+
+@dp.message(Command("id"))
+async def cmd_id(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    name = (message.from_user.username if message.from_user else "") or ""
+    await message.answer(
+        f"🆔 твой id: <code>{uid}</code>\n"
+        f"чат: <code>{message.chat.id}</code>" + (f"\nюзернейм: @{name}" if name else ""),
+        parse_mode="HTML",
+    )
+
+
+@dp.message(Command("stat"))
+async def cmd_stat(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    try:
+        cids = store.panel_cids(uid)
+        cnt = store.panel_counters(cids) if cids else {}
+    except Exception as exc:
+        await message.answer(f"⚠️ Не смог прочитать базу: {type(exc).__name__}")
+        return
+    if not cids:
+        await message.answer(
+            "📊 Бизнес-подключений нет.\n"
+            "Подключи: Telegram → Настройки → Аккаунт → Автоматизация чатов."
+        )
+        return
+    await message.answer(
+        "📊 <b>Твоя статистика</b>\n"
+        f"чатов: {cnt.get('ch', 0)}\n"
+        f"сообщений: {cnt.get('ms', 0)}\n"
+        f"медиа: {cnt.get('md', 0)}\n"
+        f"удалённых: {cnt.get('dl', 0)}\n"
+        f"изменённых: {cnt.get('ed', 0)}",
+        parse_mode="HTML",
+    )
+
+
+@dp.message(Command("sovet"))
+async def cmd_sovet(message: Message) -> None:
+    q = _cmd_arg(message)
+    if not q and message.reply_to_message:
+        q = (message.reply_to_message.text or message.reply_to_message.caption or "").strip()
+    if not q:
+        await message.answer(
+            "💡 Напиши вопрос: <code>/sovet как ответить на «сколько ты зарабатываешь»</code>",
+            parse_mode="HTML",
+        )
+        return
+    try:
+        out = await asyncio.to_thread(
+            db_ask,
+            "Дай короткий практичный совет по ситуации или переписке. "
+            "Не используй звёздочки, догадки помечай словом «похоже».",
+            q,
+        )
+    except Exception as exc:
+        await message.answer(f"⚠️ Модель не ответила: {type(exc).__name__}")
+        return
+    text = pretty(out)
+    for chunk in [text[i:i + TG_LIMIT] for i in range(0, len(text), TG_LIMIT)]:
+        await message.answer(chunk)
+
+
+@dp.message(Command("lan"))
+async def cmd_lan(message: Message) -> None:
+    src = _cmd_arg(message)
+    if not src and message.reply_to_message:
+        src = (message.reply_to_message.text or message.reply_to_message.caption or "").strip()
+    if not src:
+        await message.answer(
+            "↩️ Пришли текст: <code>/lan hello, how are you</code> — или ответь командой на сообщение.",
+            parse_mode="HTML",
+        )
+        return
+    try:
+        out = await asyncio.to_thread(
+            db_ask, "Переведи текст на русский, сохраняя смысл и тон. Ответь только переводом.", src
+        )
+    except Exception as exc:
+        await message.answer(f"⚠️ Переводчик не ответил: {type(exc).__name__}")
+        return
+    await message.answer("🌐 " + pretty(out))
+
+
+@dp.message(Command("mute"))
+async def cmd_mute(message: Message) -> None:
+    await message.answer(
+        "🔇 Команда работает в переписке с клиентом: открой её через бизнес-аккаунт "
+        "и отправь /mute — бот перестанет автоотвечать в этом чате."
+    )
+
+
+@dp.message(Command("unmute"))
+async def cmd_unmute(message: Message) -> None:
+    await message.answer(
+        "🔊 В переписке с клиентом отправь /unmute — автоответы в этом чате снова включатся."
+    )
+
+
+@dp.message(Command("online"))
+async def cmd_online(message: Message) -> None:
+    await message.answer(
+        "🟢 В переписке с клиентом /online держит тебя «в сети» 5 минут: бот печатает точку каждые 10 секунд."
+    )
+
 
 @dp.message(F.photo)
 async def on_photo(message: Message) -> None:
@@ -2291,6 +2531,10 @@ async def main() -> None:
             BotCommand(command="broadcast", description="Рассылка — админ"),
             BotCommand(command="tech", description="Техническое состояние — админ"),
             BotCommand(command="biz", description="Диагностика подключений — админ"),
+            BotCommand(command="id", description="Мой Telegram ID"),
+            BotCommand(command="stat", description="Статистика бизнес-архива"),
+            BotCommand(command="sovet", description="Совет по ситуации"),
+            BotCommand(command="lan", description="Перевод текста на русский"),
         ])
         print("[boot] список команд обновлён", flush=True)
     except Exception as exc:

@@ -137,6 +137,7 @@ CREATE TABLE IF NOT EXISTS messages(
     edited INTEGER DEFAULT 0
 );
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS file_id TEXT DEFAULT '';
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS burn INTEGER DEFAULT 0;
 CREATE TABLE IF NOT EXISTS mutes(
     connection_id TEXT,
     chat_id BIGINT,
@@ -359,6 +360,21 @@ def mark_deleted(connection_id: str, chat_id: int, ids) -> None:
     )
 
 
+def mark_burn(connection_id: str, chat_id: int, message_id: int) -> None:
+    _write(
+        "UPDATE messages SET burn = 1 WHERE connection_id = %s AND chat_id = %s AND message_id = %s",
+        (connection_id, int(chat_id), int(message_id)),
+    )
+
+
+def burn_messages(connection_id: str, chat_id: int, limit: int = 50):
+    return _rows(
+        "SELECT id, text, ts, media, message_id FROM messages"
+        " WHERE connection_id = %s AND chat_id = %s AND burn = 1 ORDER BY id DESC LIMIT %s",
+        (connection_id, int(chat_id), limit),
+    )
+
+
 def mark_edited(connection_id: str, chat_id: int, message_id: int, text: str) -> None:
     _write(
         "UPDATE messages SET edited = 1, text = %s WHERE connection_id = %s AND chat_id = %s AND message_id = %s",
@@ -450,7 +466,7 @@ def panel_archive(cids, dialogs: int = 200, per_dialog: int = 100):
     params = tuple(cids)
     for d in out:
         rows = _rows(
-            f"SELECT id, role, text, ts, deleted, edited, media, file_id, author_username FROM messages"
+            f"SELECT id, role, text, ts, deleted, edited, media, file_id, author_username, burn FROM messages"
             f" WHERE chat_id = %s AND connection_id IN ({marks}) ORDER BY id DESC LIMIT %s",
             tuple([d["i"]] + list(params) + [per_dialog]),
         )
@@ -462,6 +478,7 @@ def panel_archive(cids, dialogs: int = 200, per_dialog: int = 100):
                 "x": int(r["deleted"] or 0),
                 "e": int(r["edited"] or 0),
                 "md": r["media"] or "",
+                "b": int(r["burn"] or 0),
                 "f": r["file_id"] or "",
                 "id": int(r["id"]),
                 "a": (r["author_username"] or "")[:32],
