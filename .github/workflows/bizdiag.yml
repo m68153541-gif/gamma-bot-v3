@@ -45,14 +45,15 @@ jobs:
                       print("delete probe TRACEBACK:", flush=True)
                       traceback.print_exc()
               try:
-                  res = await bot.session.make_request(
-                      bot, "deleteBusinessMessages",
-                      business_connection_id=cid, message_ids=[999999999],
+                  import inspect as _i
+                  print("sig delete_message:", str(_i.signature(bot.delete_message)), flush=True)
+                  res = await bot.delete_message(
+                      chat_id=6169326311, message_id=999999999, business_connection_id=cid
                   )
-                  print("raw make_request delete: ok", res, flush=True)
+                  print("delete_message probe: ok", res, flush=True)
               except Exception:
-                  print("raw make_request delete TRACEBACK:", flush=True)
-                  traceback.print_exc()
+                  print("delete_message probe TRACEBACK:", flush=True)
+                  print(traceback.format_exc(), flush=True)
 
           async def main():
               bot = Bot(token=os.environ["TELEGRAM_BOT_TOKEN"])
