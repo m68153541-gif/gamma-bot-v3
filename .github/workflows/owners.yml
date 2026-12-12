@@ -19,6 +19,7 @@ on:
       - "tools/mute_diag.py"
       - "tools/role_report.py"
       - "tools/chats_audit.py"
+      - "tools/dup_check.py"
       - "tools/panel_dump.py"
       - ".github/workflows/owners.yml"
 
@@ -62,6 +63,10 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -u tools/chats_audit.py
+      - name: Проверка дублей
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -u tools/dup_check.py
       - name: Диагностика мута
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
