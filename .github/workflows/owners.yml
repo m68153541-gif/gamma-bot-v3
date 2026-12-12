@@ -11,6 +11,7 @@ on:
     branches: [dev]
     paths:
       - "tools/check_owners.py"
+      - "tools/archive_report.py"
       - ".github/workflows/owners.yml"
 
 concurrency:
@@ -29,6 +30,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+      - name: Отчёт по архиву
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -u tools/archive_report.py
       - name: Проверить владельцев
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
