@@ -14,6 +14,7 @@ import store
 
 
 def main() -> None:
+    refresh = "--refresh" in sys.argv
     store.init()
     conns = store.connections()
     print(f"подключений: {len(conns)}", flush=True)
@@ -79,6 +80,10 @@ def main() -> None:
             f"диалогов={len(dialogs)} чужих_подключений={len(foreign)}",
             flush=True,
         )
+        if refresh:
+            store.refresh_panel(uid)
+    if refresh:
+        print(f"кэш панели пересобран для {len(owners)} владельцев", flush=True)
 
 
 if __name__ == "__main__":

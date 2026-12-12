@@ -7,6 +7,10 @@ on:
         description: " Починить владельцев подключений в базе"
         type: boolean
         default: false
+      refresh:
+        description: " Пересобрать кэш панели"
+        type: boolean
+        default: false
   push:
     branches: [dev]
     paths:
@@ -33,7 +37,13 @@ jobs:
       - name: Отчёт по архиву
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python -u tools/archive_report.py
+          REFRESH: ${{ inputs.refresh }}
+        run: |
+          if [ "$REFRESH" = "true" ]; then
+            python -u tools/archive_report.py --refresh
+          else
+            python -u tools/archive_report.py
+          fi
       - name: Проверить владельцев
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
