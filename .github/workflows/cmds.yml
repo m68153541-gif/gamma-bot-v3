@@ -77,10 +77,14 @@ jobs:
               B.store.log_event = lambda *a, **k: None
               B.store.set_mute = lambda *a, **k: None
               B.store.drop_mute = lambda *a, **k: None
-              B.store.peer_messages = lambda *a, **k: [
+              B.store.drop_mute_for = lambda *a, **k: True
+              B.store.mute_for = lambda *a, **k: None
+              ROWS = [
                   {"role": "me", "text": "привет", "author_username": "me"},
                   {"role": "peer", "text": "здорово", "author_username": "peer"},
               ]
+              B.store.peer_messages = lambda *a, **k: ROWS
+              B.store.peer_messages_for = lambda *a, **k: ROWS
               B.store.panel_cids = lambda uid: ["test-cid"]
               B.store.panel_counters = lambda cids: {"ch": 3, "ms": 12, "md": 2, "dl": 1, "ed": 4}
               B.db_ask = lambda instruction, data: "короткий совет"
@@ -150,6 +154,7 @@ jobs:
               # mute не удаляет сообщения клиента и не мешает командам
               import time as _t
               B.store.get_mute = lambda cid, chat_id: {"muted_username": "x"}
+              B.store.mute_for = lambda *a, **k: {"muted_username": "x"}
               B.store.connections = lambda: {"test-cid": {"user_id": 999, "enabled": True}}
               B.store.save_business_message = lambda *a, **k: None
               B.store.enforce_chat_limit = lambda *a, **k: 0

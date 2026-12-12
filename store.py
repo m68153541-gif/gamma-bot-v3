@@ -398,6 +398,21 @@ def peer_messages(connection_id: str, chat_id: int, limit: int = 60):
     return list(reversed(rows))
 
 
+def peer_messages_for(user_id, connection_id, chat_id, limit: int = 60):
+    cids = user_cids(user_id)
+    if connection_id and connection_id not in cids:
+        cids.append(connection_id)
+    if not cids:
+        return []
+    marks = ",".join(["%s"] * len(cids))
+    rows = _rows(
+        "SELECT role, text, ts, author_id, author_username, media, deleted, edited FROM messages"
+        f" WHERE connection_id IN ({marks}) AND chat_id = %s ORDER BY id DESC LIMIT %s",
+        tuple(cids) + (int(chat_id), int(limit)),
+    )
+    return list(reversed(rows))
+
+
 # ---------------- панель ----------------
 
 def panel_dialogs(cids, limit: int = 200):
@@ -658,6 +673,42 @@ def get_mute(connection_id: str, chat_id: int):
 
 def drop_mute(connection_id: str, chat_id: int) -> None:
     _write("DELETE FROM mutes WHERE connection_id = %s AND chat_id = %s", (connection_id, int(chat_id)))
+
+
+def user_cids(user_id) -> list:
+    if not user_id:
+        return []
+    return [
+        cid for cid, info in connections().items()
+        if int(info.get("user_id") or 0) == int(user_id)
+    ]
+
+
+def mute_for(user_id, connection_id, chat_id):
+    cids = user_cids(user_id)
+    if connection_id and connection_id not in cids:
+        cids.append(connection_id)
+    if not cids:
+        return None
+    marks = ",".join(["%s"] * len(cids))
+    return _one(
+        f"SELECT * FROM mutes WHERE chat_id = %s AND connection_id IN ({marks}) LIMIT 1",
+        (int(chat_id),) + tuple(cids),
+    )
+
+
+def drop_mute_for(user_id, connection_id, chat_id) -> bool:
+    cids = user_cids(user_id)
+    if connection_id and connection_id not in cids:
+        cids.append(connection_id)
+    if not cids:
+        return False
+    marks = ",".join(["%s"] * len(cids))
+    _write(
+        f"DELETE FROM mutes WHERE chat_id = %s AND connection_id IN ({marks})",
+        (int(chat_id),) + tuple(cids),
+    )
+    return True
 
 
 # ---------------- промты ----------------

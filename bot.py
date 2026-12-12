@@ -6,11 +6,13 @@ import io
 import os
 import re
 import time
+from typing import List
 
 from aiogram import BaseMiddleware, Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
+from aiogram.methods import TelegramMethod
 from aiogram.types import (
     CallbackQuery,
     InlineKeyboardButton,
@@ -27,6 +29,14 @@ from google.genai import types
 import store
 
 load_dotenv()
+
+
+class DeleteBusinessMessages(TelegramMethod[bool]):
+    __returning__ = bool
+    __api_method__ = "deleteBusinessMessages"
+
+    business_connection_id: str
+    message_ids: List[int]
 
 TELEGRAM_BOT_TOKEN = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
 GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
@@ -1853,15 +1863,34 @@ async def save_media_copy(message: Message, cid: str) -> None:
         print(f"[media] не сохранено: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
 
 
-async def _drop_cmd(message: Message, cid: str) -> None:
+def conn_owner(cid: str) -> int:
     try:
-        await message.bot.delete_business_messages(
-            business_connection_id=cid, message_ids=[message.message_id]
-        )
-    except Exception as exc:
-        print(f"[cmd] удалить команду не удалось: {type(exc).__name__}", flush=True)
+        return int((store.connections().get(cid) or {}).get("user_id") or 0)
+    except Exception:
+        return 0
+
+
+async def biz_delete(message: Message, cid: str, ids) -> bool:
+    ok = True
+    for mid in ids:
         try:
-            store.log_event("drop_fail_" + type(exc).__name__, cid)
+            await message.bot(
+                DeleteBusinessMessages(business_connection_id=cid, message_ids=[int(mid)])
+            )
+        except Exception as exc:
+            ok = False
+            print(f"[del] не удалилось {mid}: {type(exc).__name__}", flush=True)
+            try:
+                store.log_event("del_fail_" + type(exc).__name__, cid)
+            except Exception:
+                pass
+    return ok
+
+
+async def _drop_cmd(message: Message, cid: str) -> None:
+    if not await biz_delete(message, cid, [message.message_id]):
+        try:
+            store.log_event("drop_fail", cid)
         except Exception:
             pass
 
@@ -1915,7 +1944,7 @@ async def biz_unmute(message: Message) -> None:
         return
     done = False
     try:
-        store.drop_mute(cid, message.chat.id)
+        store.drop_mute_for(conn_owner(cid), cid, message.chat.id)
         done = True
     except Exception as exc:
         try:
@@ -1976,12 +2005,15 @@ async def biz_online(message: Message) -> None:
             sent = await message.bot.send_message(
                 message.chat.id, "·", business_connection_id=cid
             )
-            await asyncio.sleep(10)
-            await message.bot.delete_business_messages(
-                business_connection_id=cid, message_ids=[sent.message_id]
-            )
-        except Exception:
+        except Exception as exc:
+            print(f"[online] точку не отправить: {type(exc).__name__}", flush=True)
+            try:
+                store.log_event("online_fail_" + type(exc).__name__, cid)
+            except Exception:
+                pass
             return
+        await asyncio.sleep(10)
+        await biz_delete(message, cid, [sent.message_id])
 
 
 @dp.business_message(Command("stat"))
@@ -1993,7 +2025,7 @@ async def biz_stat(message: Message) -> None:
     await _drop_cmd(message, cid)
     rows = []
     try:
-        rows = store.peer_messages(cid, message.chat.id, 400)
+        rows = store.peer_messages_for(conn_owner(cid), cid, message.chat.id, 400)
     except Exception:
         pass
     if not rows:
@@ -2136,25 +2168,16 @@ async def _handle_business_message(message: Message) -> None:
         peer_name = getattr(chat, "full_name", "") or ""
     muted = None
     try:
-        muted = store.get_mute(cid, message.chat.id)
+        muted = store.mute_for(owner_id, cid, message.chat.id)
     except Exception:
         muted = None
     if muted and not from_me:
+        gone = await biz_delete(message, cid, [message.message_id])
+        print(f"[mute] сообщение от {message.chat.id} удалено={gone}", flush=True)
         try:
-            await message.bot.delete_business_messages(
-                business_connection_id=cid, message_ids=[message.message_id]
-            )
-            print(f"[mute] сообщение от {message.chat.id} удалено", flush=True)
-            try:
-                store.log_event("mute_del", cid)
-            except Exception:
-                pass
-        except Exception as exc:
-            print(f"[mute] удалить не удалось: {type(exc).__name__}", flush=True)
-            try:
-                store.log_event("mute_del_fail_" + type(exc).__name__, cid)
-            except Exception:
-                pass
+            store.log_event("mute_del_ok" if gone else "mute_del_fail", cid)
+        except Exception:
+            pass
         return
     if owner_id is not None and int(message.chat.id) == int(owner_id):
         print(f"[business] чат с самим собой пропущен: {message.chat.id}", flush=True)
