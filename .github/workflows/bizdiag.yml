@@ -54,6 +54,23 @@ jobs:
               except Exception:
                   print("delete_message probe TRACEBACK:", flush=True)
                   print(traceback.format_exc(), flush=True)
+              try:
+                  from typing import List
+                  from aiogram.methods import TelegramMethod
+
+                  class DeleteBusinessMessages(TelegramMethod[bool]):
+                      __returning__ = bool
+                      __api_method__ = "deleteBusinessMessages"
+                      business_connection_id: str
+                      message_ids: List[int]
+
+                  res = await bot(DeleteBusinessMessages(
+                      business_connection_id=cid, message_ids=[999999999]
+                  ))
+                  print("custom method probe: ok", res, flush=True)
+              except Exception:
+                  print("custom method probe TRACEBACK:", flush=True)
+                  print(traceback.format_exc(), flush=True)
 
           async def main():
               bot = Bot(token=os.environ["TELEGRAM_BOT_TOKEN"])
