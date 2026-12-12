@@ -19,6 +19,7 @@ on:
       - "tools/mute_diag.py"
       - "tools/role_report.py"
       - "tools/panel_dump.py"
+      - "tools/mix_report.py"
       - ".github/workflows/owners.yml"
 
 concurrency:
@@ -51,6 +52,10 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -u tools/panel_dump.py 8513244807
+      - name: Сверка сторон по нику
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -u tools/mix_report.py
       - name: Проверить стороны переписки
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
