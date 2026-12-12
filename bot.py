@@ -2606,7 +2606,7 @@ async def _handle_business_message(message: Message) -> None:
         print(f"[business] архив заморожен для {cid}, сообщение не сохранено", flush=True)
         return
     try:
-        await asyncio.to_thread(
+        dialog_id = await asyncio.to_thread(
             store.save_business_message,
             cid,
             message.chat.id,
@@ -2620,9 +2620,10 @@ async def _handle_business_message(message: Message) -> None:
             message.message_id,
             media_kind(message),
             file_of(message),
+            owner_id,
         )
         try:
-            dropped = await asyncio.to_thread(store.enforce_chat_limit, message.chat.id, 4000)
+            dropped = await asyncio.to_thread(store.enforce_chat_limit, dialog_id or 0, 4000)
             if dropped:
                 print(f"[limit] чат {message.chat.id}: удалено старых {dropped}", flush=True)
         except Exception as exc:

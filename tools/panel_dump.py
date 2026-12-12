@@ -12,7 +12,7 @@ def dump(uid: int, names: dict) -> None:
         return
     me_name = names.get(uid, "")
     print("\n=== user %s @%s cids=%s" % (uid, me_name, len(cids)), flush=True)
-    for d in store.panel_archive(cids, 50, 0) or []:
+    for d in store.panel_archive(uid, 50, 0) or []:
         rows = store._rows(
             "SELECT author_id, author_username, role, COUNT(*) AS c FROM messages"
             " WHERE chat_id = %s AND connection_id IN (%s)"

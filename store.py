@@ -120,6 +120,17 @@ CREATE TABLE IF NOT EXISTS chats(
     last_seen TEXT DEFAULT '',
     PRIMARY KEY(connection_id, chat_id)
 );
+CREATE TABLE IF NOT EXISTS dialogs(
+    id BIGSERIAL PRIMARY KEY,
+    owner_user_id BIGINT NOT NULL,
+    peer_user_id BIGINT NOT NULL,
+    peer_username TEXT DEFAULT '',
+    peer_name TEXT DEFAULT '',
+    messages INTEGER DEFAULT 0,
+    last_seen TEXT DEFAULT '',
+    created_at TEXT DEFAULT '',
+    UNIQUE(owner_user_id, peer_user_id)
+);
 CREATE TABLE IF NOT EXISTS messages(
     id BIGSERIAL PRIMARY KEY,
     user_id BIGINT,
@@ -138,6 +149,7 @@ CREATE TABLE IF NOT EXISTS messages(
 );
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS file_id TEXT DEFAULT '';
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS burn INTEGER DEFAULT 0;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS dialog_id BIGINT;
 CREATE TABLE IF NOT EXISTS mutes(
     connection_id TEXT,
     chat_id BIGINT,
@@ -175,6 +187,8 @@ INDEXES = [
     "CREATE INDEX IF NOT EXISTS idx_peers_seen ON peers(connection_id, last_seen DESC)",
     "CREATE INDEX IF NOT EXISTS idx_messages_ts ON messages(ts DESC)",
     "CREATE INDEX IF NOT EXISTS idx_messages_author ON messages(author_id)",
+    "CREATE INDEX IF NOT EXISTS idx_dialogs_owner ON dialogs(owner_user_id, last_seen DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_messages_dialog ON messages(dialog_id, id DESC)",
 ]
 
 
@@ -303,12 +317,78 @@ def _conn_owner(connection_id: str) -> int:
         return 0
 
 
+def _ensure_dialog(owner_user_id, peer_user_id, peer_username="", peer_name="", stamp=""):
+    """Диалог — это пара «владелец + собеседник».
+
+    Один и тот же человек у двух владельцев даёт два независимых диалога,
+    поэтому сообщения физически не могут попасть в чужой архив.
+    """
+    try:
+        owner = int(owner_user_id or 0)
+        peer = int(peer_user_id or 0)
+    except Exception:
+        return 0
+    if not owner or not peer or owner == peer:
+        return 0
+    stamp = stamp or now_iso()
+    row = _one(
+        "INSERT INTO dialogs(owner_user_id, peer_user_id, peer_username, peer_name,"
+        " messages, last_seen, created_at)"
+        " VALUES (%s, %s, %s, %s, 0, %s, %s)"
+        " ON CONFLICT(owner_user_id, peer_user_id) DO UPDATE SET"
+        " peer_username = CASE WHEN EXCLUDED.peer_username <> '' THEN EXCLUDED.peer_username"
+        "   ELSE dialogs.peer_username END,"
+        " peer_name = CASE WHEN EXCLUDED.peer_name <> '' THEN EXCLUDED.peer_name"
+        "   ELSE dialogs.peer_name END,"
+        " last_seen = GREATEST(COALESCE(dialogs.last_seen, ''), EXCLUDED.last_seen)"
+        " RETURNING id",
+        (owner, peer, peer_username or "", peer_name or "", stamp, stamp),
+    )
+    return int((row or {}).get("id") or 0)
+
+
 def save_business_message(
     connection_id, chat_id, owner_username, peer_username, peer_name,
     role, text, author_id=None, author_username="", message_id=None, media="",
-    file_id="",
+    file_id="", owner_id=None,
 ):
+    """Пишет сообщение в диалог владельца подключения.
+
+    Владелец берётся из ответа Telegram (owner_id), иначе из connections.
+    Если владельца установить нельзя, сообщение не сохраняется: лучше потерять
+    строку, чем показать её чужому человеку.
+    """
     stamp = now_iso()
+    try:
+        peer = int(chat_id)
+    except Exception:
+        return 0
+    try:
+        owner = int(owner_id or 0)
+    except Exception:
+        owner = 0
+    if not owner:
+        owner = _conn_owner(connection_id)
+    if not owner:
+        try:
+            log_event("drop_no_owner", connection_id)
+        except Exception:
+            pass
+        return 0
+    if peer == owner:
+        return 0
+    if author_id is not None:
+        try:
+            author = int(author_id)
+        except Exception:
+            author = 0
+        if author and author not in (owner, peer):
+            try:
+                log_event("drop_foreign_author", connection_id)
+            except Exception:
+                pass
+            return 0
+        role = "me" if author == owner else "in"
     _write(
         "INSERT INTO peers(connection_id, chat_id, username, name, last_seen)"
         " VALUES (%s, %s, %s, %s, %s)"
@@ -316,7 +396,7 @@ def save_business_message(
         " username = CASE WHEN EXCLUDED.username <> '' THEN EXCLUDED.username ELSE peers.username END,"
         " name = CASE WHEN EXCLUDED.name <> '' THEN EXCLUDED.name ELSE peers.name END,"
         " last_seen = EXCLUDED.last_seen",
-        (connection_id, int(chat_id), peer_username or "", peer_name or "", stamp),
+        (connection_id, peer, peer_username or "", peer_name or "", stamp),
     )
     _write(
         "INSERT INTO chats(connection_id, chat_id, owner_username, peer_username, peer_name, messages, last_seen)"
@@ -326,29 +406,30 @@ def save_business_message(
         " peer_username = CASE WHEN EXCLUDED.peer_username <> '' THEN EXCLUDED.peer_username ELSE chats.peer_username END,"
         " peer_name = CASE WHEN EXCLUDED.peer_name <> '' THEN EXCLUDED.peer_name ELSE chats.peer_name END,"
         " messages = chats.messages + 1, last_seen = EXCLUDED.last_seen",
-        (connection_id, int(chat_id), owner_username or "", peer_username or "", peer_name or "", stamp),
+        (connection_id, peer, owner_username or "", peer_username or "", peer_name or "", stamp),
     )
-    # Не принимаем в архив чужое сообщение: если автор известен и он не владелец
-    # этого подключения, значит Telegram доставил копию через подключение другого
-    # человека. Такая запись и давала «перепутанные аккаунты».
-    if author_id is not None:
-        conn_owner = _conn_owner(connection_id)
-        if conn_owner and int(author_id) != conn_owner and role == "me":
-            try:
-                log_event("drop_foreign_author", connection_id)
-            except Exception:
-                pass
-            return
+    dialog_id = _ensure_dialog(owner, peer, peer_username, peer_name, stamp)
+    if not dialog_id:
+        try:
+            log_event("drop_no_dialog", connection_id)
+        except Exception:
+            pass
+        return 0
     _write(
         "INSERT INTO messages(user_id, role, text, ts, connection_id, chat_id, author_id,"
-        " author_username, message_id, media, file_id)"
-        " VALUES (NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        " author_username, message_id, media, file_id, dialog_id)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
         (
-            role, (text or "")[:4000], stamp, connection_id, int(chat_id),
+            None, role, (text or "")[:4000], stamp, connection_id, peer,
             author_id, (author_username or "")[:64], message_id, media or "",
-            file_id or "",
+            file_id or "", dialog_id,
         ),
     )
+    _write(
+        "UPDATE dialogs SET messages = messages + 1, last_seen = %s WHERE id = %s",
+        (stamp, dialog_id),
+    )
+    return dialog_id
 
 
 def add_message(role: str, text: str, user_id: int) -> None:
@@ -468,71 +549,56 @@ def drop_alias(user_id: int, alias_id: int) -> bool:
     return True
 
 
-def panel_dialogs(cids, limit: int = 200):
-    """Один диалог на собеседника, даже если он писал при разных подключениях."""
-    if not cids:
-        return []
-    marks = ",".join(["%s"] * len(cids))
-    params = tuple(cids)
-    self_ids = set()
+def panel_dialogs(user_id, limit: int = 200):
+    """Диалоги ровно одного владельца — отдельная строка на каждого собеседника."""
     try:
-        conns = connections() or {}
-        owners = set()
-        for cid in cids:
-            uid = int((conns.get(cid) or {}).get("user_id") or 0)
-            if uid:
-                owners.add(uid)
-                self_ids.add(uid)
-        for uid in owners:
-            self_ids.update(own_aliases(uid))
+        uid = int(user_id or 0)
+    except Exception:
+        return []
+    if not uid:
+        return []
+    self_ids = {uid}
+    try:
+        self_ids.update(own_aliases(uid))
     except Exception:
         pass
-    rows = _rows(
-        f"SELECT chat_id, username, name, last_seen FROM peers WHERE connection_id IN ({marks})",
-        params,
-    )
-    agg = {}
-    for r in rows:
-        chat_id = int(r["chat_id"])
-        if chat_id in self_ids:
-            continue
-        cur = agg.get(chat_id)
-        if cur is None:
-            agg[chat_id] = {
-                "i": chat_id,
-                "u": r["username"] or "",
-                "n": (r["name"] or r["username"] or "Р‘РµР· РёРјРµРЅРё")[:24],
-                "t": (r["last_seen"] or "")[11:16],
-                "seen": r["last_seen"] or "",
-            }
-        else:
-            if (r["last_seen"] or "") > cur["seen"]:
-                cur["seen"] = r["last_seen"] or ""
-                cur["t"] = (r["last_seen"] or "")[11:16]
-            if not cur["u"] and r["username"]:
-                cur["u"] = r["username"]
-            if (not cur["n"] or cur["n"] == "Р‘РµР· РёРјРµРЅРё") and (r["name"] or r["username"]):
-                cur["n"] = (r["name"] or r["username"])[:24]
+    try:
+        rows = _rows(
+            "SELECT id, peer_user_id, peer_username, peer_name, last_seen FROM dialogs"
+            " WHERE owner_user_id = %s ORDER BY last_seen DESC LIMIT %s",
+            (uid, int(limit)),
+        )
+    except Exception:
+        return []
     out = []
-    for chat_id, d in sorted(agg.items(), key=lambda kv: kv[1]["seen"], reverse=True)[:limit]:
+    for r in rows:
+        try:
+            pid = int(r["peer_user_id"])
+        except Exception:
+            continue
+        if pid in self_ids:
+            continue
+        did = int(r["id"])
+        name = (r["peer_name"] or r["peer_username"] or "Без имени")[:24]
         stats = _one(
-            f"SELECT COUNT(*) AS cnt,"
-            f" COALESCE(SUM(CASE WHEN deleted = 1 THEN 1 ELSE 0 END), 0) AS dl,"
-            f" COALESCE(SUM(CASE WHEN media <> '' THEN 1 ELSE 0 END), 0) AS md"
-            f" FROM messages WHERE chat_id = %s AND connection_id IN ({marks})",
-            tuple([chat_id] + list(params)),
+            "SELECT COUNT(*) AS cnt,"
+            " COALESCE(SUM(CASE WHEN deleted = 1 THEN 1 ELSE 0 END), 0) AS dl,"
+            " COALESCE(SUM(CASE WHEN media <> '' THEN 1 ELSE 0 END), 0) AS md"
+            " FROM messages WHERE dialog_id = %s",
+            (did,),
         ) or {}
         last = _one(
-            f"SELECT text, connection_id FROM messages WHERE chat_id = %s AND connection_id IN ({marks})"
-            f" ORDER BY id DESC LIMIT 1",
-            tuple([chat_id] + list(params)),
+            "SELECT text, connection_id FROM messages WHERE dialog_id = %s"
+            " ORDER BY id DESC LIMIT 1",
+            (did,),
         ) or {}
         out.append({
-            "i": chat_id,
-            "cid": last.get("connection_id") or cids[0],
-            "u": d["u"],
-            "n": d["n"],
-            "t": d["t"],
+            "i": pid,
+            "did": did,
+            "cid": last.get("connection_id") or "",
+            "u": r["peer_username"] or "",
+            "n": name,
+            "t": (r["last_seen"] or "")[11:16],
             "c": int(stats.get("cnt") or 0),
             "dl": int(stats.get("dl") or 0),
             "md": int(stats.get("md") or 0),
@@ -541,33 +607,32 @@ def panel_dialogs(cids, limit: int = 200):
     return out
 
 
-def panel_archive(cids, dialogs: int = 200, per_dialog: int = 100):
-    out = panel_dialogs(cids, dialogs)
+def panel_archive(user_id, dialogs: int = 200, per_dialog: int = 100):
+    """Архив владельца. Чужие сообщения сюда не попадают по построению."""
+    try:
+        uid = int(user_id or 0)
+    except Exception:
+        return []
+    out = panel_dialogs(uid, dialogs)
     if not out:
         return out
-    marks = ",".join(["%s"] * len(cids))
-    params = tuple(cids)
-    try:
-        owners = {
-            cid: int((info or {}).get("user_id") or 0)
-            for cid, info in (connections() or {}).items()
-        }
-    except Exception:
-        owners = {}
 
     def role_of(row):
-        """Настоящий автор важнее сохранённого role: старые записи путали стороны."""
         author = row.get("author_id")
-        owner = owners.get(row.get("connection_id") or "")
-        if author is not None and owner:
-            return "me" if int(author) == int(owner) else "in"
+        if author is not None:
+            try:
+                return "me" if int(author) == uid else "in"
+            except Exception:
+                pass
         return "me" if (row.get("role") or "") == "me" else "in"
+
     for d in out:
+        did = int(d.get("did") or 0)
         rows = _rows(
-            f"SELECT id, role, author_id, text, ts, deleted, edited, media, file_id, author_username, burn FROM messages"
-            f" WHERE chat_id = %s AND connection_id IN ({marks}) ORDER BY id DESC LIMIT %s",
-            tuple([d["i"]] + list(params) + [per_dialog]),
-        )
+            "SELECT id, role, author_id, text, ts, deleted, edited, media, file_id,"
+            " author_username, burn FROM messages WHERE dialog_id = %s ORDER BY id DESC LIMIT %s",
+            (did, int(per_dialog)),
+        ) if did else []
         d["m"] = [
             {
                 "r": role_of(r),
@@ -586,20 +651,22 @@ def panel_archive(cids, dialogs: int = 200, per_dialog: int = 100):
     return out
 
 
-def panel_counters(cids) -> dict:
-    if not cids:
+def panel_counters(user_id) -> dict:
+    try:
+        uid = int(user_id or 0)
+    except Exception:
+        uid = 0
+    if not uid:
         return {"ch": 0, "ms": 0, "dl": 0, "ed": 0, "md": 0}
-    marks = ",".join(["%s"] * len(cids))
-    params = tuple(cids)
     row = _one(
         "SELECT COUNT(*) AS ms,"
         " COALESCE(SUM(CASE WHEN deleted = 1 THEN 1 ELSE 0 END), 0) AS dl,"
         " COALESCE(SUM(CASE WHEN edited = 1 THEN 1 ELSE 0 END), 0) AS ed,"
         " COALESCE(SUM(CASE WHEN media <> '' THEN 1 ELSE 0 END), 0) AS md"
-        f" FROM messages WHERE connection_id IN ({marks})",
-        params,
+        " FROM messages WHERE dialog_id IN (SELECT id FROM dialogs WHERE owner_user_id = %s)",
+        (uid,),
     ) or {}
-    chats = _one(f"SELECT COUNT(*) AS c FROM peers WHERE connection_id IN ({marks})", params) or {}
+    chats = _one("SELECT COUNT(*) AS c FROM dialogs WHERE owner_user_id = %s", (uid,)) or {}
     return {
         "ch": int(chats.get("c") or 0),
         "ms": int(row.get("ms") or 0),
@@ -667,8 +734,8 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
         "id": int(user_id),
         "u": (info.get("username") or ""),
         "n": (info.get("first_name") or ""),
-        "s": panel_counters(cids),
-        "d": panel_archive(cids, 40, 120),
+        "s": panel_counters(user_id),
+        "d": panel_archive(user_id, 40, 120),
         "st": {
             "ai": st.get("autoai", "0"),
             "afk": st.get("afk", "0"),
@@ -972,18 +1039,24 @@ def drop_mirror(user_id: int) -> None:
         pass
 
 
-def enforce_chat_limit(chat_id: int, keep: int = 4000) -> int:
-    """Держит не больше keep сообщений на чат: старые удаляются из базы."""
+def enforce_chat_limit(dialog_id: int, keep: int = 4000) -> int:
+    """Держит не больше keep сообщений в одном диалоге: старые удаляются."""
     try:
-        row = _one("SELECT COUNT(*) AS c FROM messages WHERE chat_id = %s", (int(chat_id),))
+        did = int(dialog_id or 0)
+    except Exception:
+        return 0
+    if not did:
+        return 0
+    try:
+        row = _one("SELECT COUNT(*) AS c FROM messages WHERE dialog_id = %s", (did,))
         total = int((row or {}).get("c") or 0)
         if total <= keep:
             return 0
         gone = _rows(
-            "DELETE FROM messages WHERE chat_id = %s AND id NOT IN ("
-            "  SELECT id FROM messages WHERE chat_id = %s ORDER BY id DESC LIMIT %s"
+            "DELETE FROM messages WHERE dialog_id = %s AND id NOT IN ("
+            "  SELECT id FROM messages WHERE dialog_id = %s ORDER BY id DESC LIMIT %s"
             ") RETURNING id",
-            (int(chat_id), int(chat_id), int(keep)),
+            (did, did, int(keep)),
         )
         ids = [int(r["id"]) for r in gone]
         if ids:
