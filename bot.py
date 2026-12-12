@@ -63,8 +63,8 @@ def is_admin_id(uid) -> bool:
         return False
 BOT_VERSION = "3.2.0"
 
-MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/").strip()
-MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=4").strip()
+MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v23/").strip()
+MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v23/cover.png?v=4").strip()
 MIRROR_URL = "https://t.me/newbot/gamma_zyzabot/agamma_mirror_bot"
 SUPPORT_URL = "https://t.me/liarokii"
 GUIDE_ANDROID = "https://telegram.org/faq#business"
