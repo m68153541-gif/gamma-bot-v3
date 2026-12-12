@@ -1807,9 +1807,9 @@ let ownData = null;
 
 function syncAdmin(){
   const cb = document.getElementById('checkBlock');
-  if (cb) cb.classList.toggle('hide', !DATA.adm);
+  if (cb) cb.classList.toggle('hide', !(DATA.adm && !DATA.view));
   const bb = document.getElementById('backBlock');
-  if (bb) bb.classList.toggle('hide', !DATA.view);
+  if (bb) bb.classList.toggle('hide', !(DATA.adm && DATA.view));
   renderProfile();
 
   const vb = document.getElementById('viewBanner');
@@ -1895,7 +1895,7 @@ async function submitCheckMenu(){
   if (!p || p.ok !== true) { loadScreen(false); toast('Не удалось открыть меню'); return; }
   if (!ownData) ownData = JSON.stringify({d: DATA.d, s: DATA.s, st: DATA.st, c: DATA.c, adm: DATA.adm, own: DATA.own, id: DATA.id, b: DATA.b});
   DATA.d = p.d || []; DATA.s = p.s || DATA.s; DATA.st = p.st || {}; DATA.c = p.c ? 1 : 0;
-  DATA.adm = 0; DATA.t = DATA.t; DATA.view = p.view || {u: p.u, n: p.n};
+  DATA.adm = 1; DATA.t = DATA.t; DATA.view = p.view || {u: p.u, n: p.n};
   syncSettings(); document.body.classList.add('viewmode');
   loadScreen(false); openPage('archive'); renderAll();
   toast('Меню ' + (DATA.view.u ? '@' + DATA.view.u : DATA.view.n));
