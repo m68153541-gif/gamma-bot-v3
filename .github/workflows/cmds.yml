@@ -224,14 +224,15 @@ jobs:
               add("chat500-locked", "OK" if "установи" in joined else "FAIL " + str(nfb.calls))
 
               B.installed_modules = lambda uid: ["chat500"]
-              B.find_peer = lambda uid, q: ("test-cid", 111, {})
+              B.owner_username = lambda uid: "me"
+              B.find_peer_exact = lambda uid, q: (("test-cid", 111, {}) if q.strip().lstrip("@").lower() == "a" else None)
               cm5, c5fb = make(text="/chat500 @a @b", cid=None)
               await B.cmd_chat500(cm5)
               joined = " ".join(str(c[1]) for c in c5fb.calls)
               add("chat500", "OK" if ("@me: привет" in joined and "@peer: здорово" in joined)
                   else "FAIL " + str(c5fb.calls))
 
-              B.find_peer = lambda uid, q: None
+              B.find_peer_exact = lambda uid, q: None
               nm2, n2fb = make(text="/chat500 @ghost @ghost2", cid=None)
               await B.cmd_chat500(nm2)
               joined = " ".join(str(c[1]) for c in n2fb.calls).lower()
