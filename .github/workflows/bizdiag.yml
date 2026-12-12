@@ -29,11 +29,28 @@ jobs:
               except Exception as exc:
                   return [{"err": type(exc).__name__ + " " + str(exc)[:120]}]
 
+          async def probe_delete(bot):
+              cid = "1xbB4J9V6Ug7FwAA3t4V74I5pBQ"
+              meth = getattr(bot, "delete_business_messages", None)
+              print("has delete_business_messages:", meth is not None, flush=True)
+              if meth is None:
+                  names = [n for n in dir(bot) if "business" in n.lower() or "delete" in n.lower()]
+                  print("candidate methods:", names, flush=True)
+                  return
+              import inspect
+              try:
+                  await bot.delete_business_messages(business_connection_id=cid, message_ids=[999999999])
+                  print("delete probe: ok (no error)", flush=True)
+              except Exception:
+                  print("delete probe TRACEBACK:", flush=True)
+                  traceback.print_exc()
+
           async def main():
               bot = Bot(token=os.environ["TELEGRAM_BOT_TOKEN"])
               me = await bot.get_me()
               print("user:", me.username, me.id, flush=True)
               print("can_connect_to_business:", getattr(me, "can_connect_to_business", "нет поля"), flush=True)
+              await probe_delete(bot)
               store.init()
               try:
                   store._write("DELETE FROM connections WHERE connection_id LIKE 'test%' OR connection_id LIKE 'dummy%'")
