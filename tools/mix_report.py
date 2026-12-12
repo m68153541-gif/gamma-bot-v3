@@ -79,7 +79,6 @@ def main() -> None:
             a = int(r["author_id"])
             if a == uid:
                 continue
-            other = owners.get(None)
             for c2, (u2, n2) in owners.items():
                 if c2 != cid and int(u2) == a:
                     n += 1
