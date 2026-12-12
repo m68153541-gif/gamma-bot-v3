@@ -15,6 +15,7 @@ def dump(uid: int) -> None:
             str(cid)[-6:], info.get("username"), info.get("user_id"), info.get("enabled")), flush=True)
     data = store.panel_archive(cids, 200, 15)
     print("dialogs=%s" % len(data), flush=True)
+    print("   self_ids=%s" % sorted({int((store.connections().get(c) or {}).get("user_id") or 0) for c in cids}), flush=True)
     for d in data:
         msgs = d.get("m") or []
         authors = sorted({(m.get("a") or "") for m in msgs if m.get("a")})
