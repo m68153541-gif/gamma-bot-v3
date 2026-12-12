@@ -23,6 +23,12 @@ jobs:
           from aiogram import Bot
           import store
 
+          def q(sql):
+              try:
+                  return store._rows(sql)
+              except Exception as exc:
+                  return [{"err": type(exc).__name__ + " " + str(exc)[:120]}]
+
           async def main():
               bot = Bot(token=os.environ["TELEGRAM_BOT_TOKEN"])
               me = await bot.get_me()
@@ -62,20 +68,19 @@ jobs:
 
           asyncio.run(main())
           print("connections:", store.connections(), flush=True)
-          print("events:", store.last_events(25), flush=True)
+          print("events:", store.last_events(40), flush=True)
           print("stats:", store.db_stats(), flush=True)
-          try:
-              print("media rows:", store._one("SELECT COUNT(*) AS c FROM messages WHERE media <> ''"), flush=True)
-              print("media by kind:", store._rows("SELECT media, COUNT(*) AS c FROM messages WHERE media <> '' GROUP BY media"), flush=True)
-              print("blobs:", store._one("SELECT COUNT(*) AS c FROM media_blobs"), flush=True)
-          except Exception as exc:
-              print("media err", type(exc).__name__, flush=True)
-          try:
-              print("mutes:", store._rows("SELECT connection_id, chat_id, muted_username, created_at FROM mutes"), flush=True)
-          except Exception as exc:
-              print("mutes err", type(exc).__name__, flush=True)
-          try:
-              print("last msgs:", store._rows("SELECT id, chat_id, ts, left(text, 40) AS t FROM messages WHERE connection_id IS NOT NULL ORDER BY id DESC LIMIT 5"), flush=True)
-          except Exception as exc:
-              print("msgs err", type(exc).__name__, flush=True)
+          print("mutes:", q("SELECT connection_id, chat_id, muted_username, created_at FROM mutes"), flush=True)
+          print("conns rows:", q("SELECT connection_id, info FROM connections"), flush=True)
+          print("msg per conn/chat:", q(
+              "SELECT chat_id, connection_id, COUNT(*) AS c, "
+              "COUNT(*) FILTER (WHERE role='me') AS me_cnt, "
+              "COUNT(*) FILTER (WHERE role='peer') AS peer_cnt "
+              "FROM messages WHERE connection_id IS NOT NULL GROUP BY chat_id, connection_id "
+              "ORDER BY c DESC LIMIT 12"), flush=True)
+          print("last msgs:", q(
+              "SELECT chat_id, connection_id, role, ts, left(text, 30) AS t "
+              "FROM messages WHERE connection_id IS NOT NULL ORDER BY id DESC LIMIT 8"), flush=True)
+          print("peers:", q(
+              "SELECT connection_id, chat_id, username, last_seen FROM peers ORDER BY last_seen DESC LIMIT 10"), flush=True)
           PY
