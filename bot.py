@@ -2119,7 +2119,7 @@ def chat500_lines(uid: int, args: str):
             found = hit
             break
     if not found:
-        return None, "«📭 В базе нет переписки с " + ", ".join("@" + n for n in names[:2]) + "»"
+        return None, "«📭 Нет в базе переписки с " + ", ".join("@" + n for n in names[:2]) + "»"
     cid, chat_id, _info = found
     try:
         rows = store.peer_messages_for(uid, cid, chat_id, 500)
