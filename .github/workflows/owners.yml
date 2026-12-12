@@ -23,6 +23,7 @@ on:
       - "tools/write_audit.py"
       - "tools/owner_view.py"
       - "tools/chat_probe.py"
+      - "tools/payload_probe.py"
       - "tools/panel_dump.py"
       - ".github/workflows/owners.yml"
 
@@ -82,6 +83,10 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -u tools/chat_probe.py
+      - name: Что отдаётся панели
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -u tools/payload_probe.py
       - name: Диагностика мута
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
