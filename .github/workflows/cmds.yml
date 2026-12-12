@@ -100,8 +100,8 @@ jobs:
                       ok = ok and ("del" in kinds)
                   add(name, "OK" if ok else "FAIL " + str(fb.calls))
 
-              await run("mute", B.biz_mute, "не отвечает", "/mute")
-              await run("unmute", B.biz_unmute, "автоматически", "/unmute")
+              await run("mute", B.biz_mute, "Mute включён", "/mute")
+              await run("unmute", B.biz_unmute, "Mute снят", "/unmute")
               await run("id", B.biz_id, "id:", "/id")
               await run("lan-no-reply", B.biz_lan, "ответь", "/lan")
               reply = make(text="hello")[0]
@@ -167,13 +167,20 @@ jobs:
               except Exception as exc:
                   add("mute-keeps-msg", "CRASH " + type(exc).__name__ + " " + str(exc)[:80])
               else:
-                  add("mute-keeps-msg", "OK" if "del" not in [c[0] for c in pfb.calls]
-                      else "FAIL deleted client message")
+                  add("mute-deletes-msg", "OK" if "del" in [c[0] for c in pfb.calls]
+                      else "FAIL client message kept")
 
               cm, cfb = make(text="/id", cid="test-cid")
               await B.biz_id(cm)
               calls = [c[0] for c in cfb.calls]
               add("mute-allows-cmd", "OK" if ("del" in calls and "send" in calls) else "FAIL " + str(cfb.calls))
+
+              # команды работают и при включённом автоответе, и при mute
+              B.store.settings_map = lambda uid: {"afk": "1", "autoai": "1"}
+              stm, stfb = make(text="/stat", cid="test-cid")
+              await B.biz_stat(stm)
+              calls = [c[0] for c in stfb.calls]
+              add("cmd-with-ai-on", "OK" if ("del" in calls and "send" in calls) else "FAIL " + str(stfb.calls))
 
               # автоответ не срабатывает на команды клиента
               B.maybe_auto_reply = REAL_AUTO

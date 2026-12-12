@@ -1903,8 +1903,8 @@ async def biz_mute(message: Message) -> None:
         except Exception:
             pass
     await _drop_cmd(message, cid)
-    await biz_say(message, cid, "🔇 Бот больше не отвечает здесь автоматически. Команды работают как обычно." if done
-                  else "⚠️ Не получилось выключить автоответы, попробуй ещё раз.")
+    await biz_say(message, cid, "🔇 Mute включён: сообщения собеседника удаляются, автоответы выключены." if done
+                  else "⚠️ Не получилось включить mute, попробуй ещё раз.")
 
 
 @dp.business_message(Command("unmute"))
@@ -1923,8 +1923,8 @@ async def biz_unmute(message: Message) -> None:
         except Exception:
             pass
     await _drop_cmd(message, cid)
-    await biz_say(message, cid, "🔊 Бот снова может отвечать автоматически, когда ты офлайн." if done
-                  else "⚠️ Не получилось включить автоответы, попробуй ещё раз.")
+    await biz_say(message, cid, "🔊 Mute снят: сообщения собеседника снова принимаются." if done
+                  else "⚠️ Не получилось снять mute, попробуй ещё раз.")
 
 
 @dp.business_message(Command("id"))
@@ -2134,6 +2134,23 @@ async def _handle_business_message(message: Message) -> None:
         chat = message.chat
         peer_username = getattr(chat, "username", "") or ""
         peer_name = getattr(chat, "full_name", "") or ""
+    if muted and not from_me:
+        try:
+            await message.bot.delete_business_messages(
+                business_connection_id=cid, message_ids=[message.message_id]
+            )
+            print(f"[mute] сообщение от {message.chat.id} удалено", flush=True)
+            try:
+                store.log_event("mute_del", cid)
+            except Exception:
+                pass
+        except Exception as exc:
+            print(f"[mute] удалить не удалось: {type(exc).__name__}", flush=True)
+            try:
+                store.log_event("mute_del_fail_" + type(exc).__name__, cid)
+            except Exception:
+                pass
+        return
     if owner_id is not None and int(message.chat.id) == int(owner_id):
         print(f"[business] чат с самим собой пропущен: {message.chat.id}", flush=True)
         try:
@@ -2324,15 +2341,15 @@ async def cmd_lan(message: Message) -> None:
 @dp.message(Command("mute"))
 async def cmd_mute(message: Message) -> None:
     await message.answer(
-        "🔇 Команда работает в переписке с клиентом: открой её через бизнес-аккаунт "
-        "и отправь /mute — бот перестанет автоотвечать в этом чате."
+        "🔇 Команда работает в переписке с человеком: отправь /mute через бизнес-аккаунт — "
+        "бот будет удалять его сообщения в этом чате, пока не отправишь /unmute."
     )
 
 
 @dp.message(Command("unmute"))
 async def cmd_unmute(message: Message) -> None:
     await message.answer(
-        "🔊 В переписке с клиентом отправь /unmute — автоответы в этом чате снова включатся."
+        "🔊 В переписке отправь /unmute — сообщения собеседника снова будут приниматься."
     )
 
 
