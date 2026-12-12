@@ -100,8 +100,8 @@ jobs:
                       ok = ok and ("del" in kinds)
                   add(name, "OK" if ok else "FAIL " + str(fb.calls))
 
-              await run("mute", B.biz_mute, "выключены", "/mute")
-              await run("unmute", B.biz_unmute, "включены", "/unmute")
+              await run("mute", B.biz_mute, "не отвечает", "/mute")
+              await run("unmute", B.biz_unmute, "автоматически", "/unmute")
               await run("id", B.biz_id, "id:", "/id")
               await run("lan-no-reply", B.biz_lan, "ответь", "/lan")
               reply = make(text="hello")[0]
@@ -182,10 +182,15 @@ jobs:
               am, afb = make(text="/id", cid="test-cid")
               await B.maybe_auto_reply(am)
               add("auto-skips-cmd", "OK" if "send" not in [c[0] for c in afb.calls] else "FAIL " + str(afb.calls))
+              import contextlib, io as _io
               bm, bfb = make(text="привет", cid="test-cid")
               B.AUTO_LAST.clear()
-              await B.maybe_auto_reply(bm)
-              add("auto-afk-works", "OK" if "send" in [c[0] for c in bfb.calls] else "FAIL " + str(bfb.calls))
+              buf = _io.StringIO()
+              with contextlib.redirect_stdout(buf):
+                  await B.maybe_auto_reply(bm)
+              tail = buf.getvalue().strip().splitlines()[-2:]
+              add("auto-afk-works", "OK" if "send" in [c[0] for c in bfb.calls]
+                  else "FAIL " + str(bfb.calls) + " log=" + " | ".join(tail))
               B.AUTO_LAST.clear()
               B.store.get_mute = lambda cid, chat_id: {"muted_username": "x"}
               cm2, cfb2 = make(text="привет", cid="test-cid")
