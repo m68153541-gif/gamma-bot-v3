@@ -287,6 +287,22 @@ def panel_connected(cids) -> bool:
 
 # ---------------- СЃРѕРѕР±С‰РµРЅРёСЏ ----------------
 
+def _conn_owner(connection_id: str) -> int:
+    """Владелец подключения из таблицы connections."""
+    try:
+        row = _one(
+            "SELECT (info::json->>'user_id')::bigint AS uid FROM connections"
+            " WHERE connection_id = %s",
+            (connection_id,),
+        )
+    except Exception:
+        row = None
+    try:
+        return int((row or {}).get("uid") or 0)
+    except Exception:
+        return 0
+
+
 def save_business_message(
     connection_id, chat_id, owner_username, peer_username, peer_name,
     role, text, author_id=None, author_username="", message_id=None, media="",
@@ -312,6 +328,17 @@ def save_business_message(
         " messages = chats.messages + 1, last_seen = EXCLUDED.last_seen",
         (connection_id, int(chat_id), owner_username or "", peer_username or "", peer_name or "", stamp),
     )
+    # Не принимаем в архив чужое сообщение: если автор известен и он не владелец
+    # этого подключения, значит Telegram доставил копию через подключение другого
+    # человека. Такая запись и давала «перепутанные аккаунты».
+    if author_id is not None:
+        conn_owner = _conn_owner(connection_id)
+        if conn_owner and int(author_id) != conn_owner and role == "me":
+            try:
+                log_event("drop_foreign_author", connection_id)
+            except Exception:
+                pass
+            return
     _write(
         "INSERT INTO messages(user_id, role, text, ts, connection_id, chat_id, author_id,"
         " author_username, message_id, media, file_id)"
