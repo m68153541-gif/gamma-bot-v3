@@ -1,0 +1,86 @@
+name: bot-dev
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+  schedule:
+    - cron: "*/45 * * * *"
+
+concurrency:
+  group: bot-polling-dev
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check token
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN_DEV }}
+        run: |
+          python - <<'PY'
+          import os
+          t = os.getenv("TELEGRAM_BOT_TOKEN", "")
+          if not t or ":" not in t or len(t.split(":")[1]) < 30:
+              raise SystemExit("TELEGRAM_BOT_TOKEN_DEV не задан или битый")
+          print("Check token: ok")
+          PY
+
+  smoke:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Smoke check
+        run: |
+          python - <<'PY'
+          import ast, pathlib
+          for name in ("bot.py", "store.py"):
+              src = pathlib.Path(name).read_text(encoding="utf-8")
+              ast.parse(src, filename=name)
+          bot = pathlib.Path("bot.py").read_text(encoding="utf-8")
+          st = pathlib.Path("store.py").read_text(encoding="utf-8")
+          required = [
+              "reply_markup=menu_keyboard(",
+              'callback_data="conn_status"',
+              "@dp.business_message()",
+              "refresh_one(",
+              "def panel_archive(cids, dialogs: int = 200",
+          ]
+          for item in required:
+              if item not in bot and item not in st:
+                  raise SystemExit(f"не найдено: {item}")
+          for bad in ("AQ.Ab8RN6", "9164881857:AAG", "npg_YuBC8"):
+              if bad in bot or bad in st:
+                  raise SystemExit("в коде остался секрет")
+          print("Smoke check: ok")
+          PY
+
+  run:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run bot (dev)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN_DEV }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          HEARTBEAT_KEY: heartbeat_dev
+          MIRRORS_OFF: "1"
+        run: |
+          timeout 20400 python -u bot.py || true

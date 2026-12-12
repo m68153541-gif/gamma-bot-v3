@@ -5,6 +5,7 @@ import base64
 import io
 import os
 import random
+import secrets
 import re
 import time
 from typing import List
@@ -61,10 +62,12 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.2.0"
+BOT_VERSION = "3.3.0"
 
-MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v23/").strip()
-MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v23/cover.png?v=4").strip()
+MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v24/").strip()
+MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=5").strip()
+HEARTBEAT_KEY = (os.getenv("HEARTBEAT_KEY") or "heartbeat").strip()
+MIRRORS_OFF = (os.getenv("MIRRORS_OFF") or "").strip().lower() in ("1", "true", "yes", "on")
 MIRROR_URL = "https://t.me/newbot/gamma_zyzabot/agamma_mirror_bot"
 SUPPORT_URL = "https://t.me/liarokii"
 GUIDE_ANDROID = "https://telegram.org/faq#business"
@@ -429,6 +432,28 @@ def safe_link(connected: bool, cids, uid: int) -> str:
     return MINIAPP_URL
 
 
+MENU_BTN_LAST: dict = {}
+
+
+async def sync_menu_button(bot, uid: int, link: str) -> None:
+    """Кнопка «Панелька» у каждого своя: ссылка со свежим токеном."""
+    if not link or not uid:
+        return
+    now = time.monotonic()
+    if now - MENU_BTN_LAST.get(int(uid), 0) < 60:
+        return
+    MENU_BTN_LAST[int(uid)] = now
+    try:
+        from aiogram.types import MenuButtonWebApp
+        await bot.set_chat_menu_button(
+            chat_id=int(uid),
+            menu_button=MenuButtonWebApp(text="🐸 Панелька", web_app=WebAppInfo(url=link)),
+        )
+        print(f"[menu] кнопка Панельки обновлена для {uid}", flush=True)
+    except Exception as exc:
+        print(f"[menu] кнопка Панельки не обновилась для {uid}: {type(exc).__name__}", flush=True)
+
+
 async def send_menu(message: Message, note: str = "") -> None:
     uid = message.from_user.id
     print(f"[menu] меню для {uid}, заметка: {note or '-'}", flush=True)
@@ -443,6 +468,7 @@ async def send_menu(message: Message, note: str = "") -> None:
         return on, safe_link(on, ids, uid)
 
     connected, link = await asyncio.to_thread(build_parts)
+    await sync_menu_button(message.bot, uid, link)
     business_off = False
     try:
         me = await asyncio.wait_for(message.bot.get_me(), timeout=3)
@@ -600,10 +626,27 @@ async def heartbeat_loop() -> None:
     """Пишет метку жизни в базу, чтобы сторож знал, что бот жив."""
     while True:
         try:
-            await asyncio.to_thread(store.set_setting, 0, "heartbeat", store.now_iso())
+            await asyncio.to_thread(store.set_setting, 0, HEARTBEAT_KEY, store.now_iso())
         except Exception:
             pass
         await asyncio.sleep(60)
+
+
+async def panel_refresh_loop() -> None:
+    """Держит снимок панели свежим, даже если пользователь её не открывал."""
+    while True:
+        try:
+            owners = set()
+            for info in store.connections().values():
+                uid = int(info.get("user_id") or 0)
+                if uid:
+                    owners.add(uid)
+            for uid in owners:
+                await asyncio.to_thread(store.refresh_panel, uid)
+            print(f"[panel] снимки обновлены: {len(owners)}", flush=True)
+        except Exception as exc:
+            print(f"[panel] обновление не прошло: {type(exc).__name__}", flush=True)
+        await asyncio.sleep(300)
 
 
 async def cleanup_loop() -> None:
@@ -1079,25 +1122,6 @@ async def do_mute(message: Message, username: str = "") -> None:
     await message.answer(
         f"🔇 «@{target} заглушён: его сообщения будут удаляться, пока не снимешь мут.»"
     )
-
-
-async def do_unmute(message: Message, username: str = "") -> None:
-    uid = message.from_user.id
-    target = (username or "").strip().lstrip("@")
-    if target:
-        found = resolve_target(uid, target)
-        if not found:
-            await message.answer(f"«⚠️ Чата с @{target} нет в архиве.»")
-            return
-        cid, chat_id = found
-    else:
-        await message.answer("Напиши так: «/unmute @username».")
-        return
-    try:
-        store.drop_mute(cid, chat_id)
-    except Exception:
-        pass
-    await message.answer(f"🔊 «Мут с @{target} снят — снова может писать.»")
 
 
 def find_pair(uid: int, first: str, second: str):
@@ -1687,6 +1711,9 @@ async def cb_mode_toggle(callback: CallbackQuery) -> None:
 
 @dp.callback_query(F.data == "mirror")
 async def cb_mirror(callback: CallbackQuery) -> None:
+    if MIRRORS_OFF:
+        await callback.answer("В тестовой копии личные боты отключены", show_alert=True)
+        return
     await callback.answer()
     if callback.from_user is None:
         return
@@ -1903,12 +1930,15 @@ async def _save_connection_event(connection) -> None:
         sender = BOT if BOT is not None else getattr(connection, "bot", None)
         if sender is None:
             return
+        connected = store.panel_connected(cids)
+        link = store.panel_link(connected, cids, connection.user.id)
         await sender.send_message(
             chat_id=connection.user.id,
-            text=head + menu_text(store.panel_connected(cids)),
+            text=head + menu_text(connected),
             parse_mode="HTML",
-            reply_markup=menu_keyboard(store.panel_link(store.panel_connected(cids), cids, connection.user.id)),
+            reply_markup=menu_keyboard(link),
         )
+        await sync_menu_button(sender, connection.user.id, link)
     except Exception:
         pass
 
@@ -1976,11 +2006,11 @@ async def _drop_cmd(message: Message, cid: str) -> None:
             pass
 
 
-async def biz_say(message: Message, cid: str, text: str) -> bool:
+async def biz_say(message: Message, cid: str, text: str, kb=None) -> bool:
     """Ответ в бизнес-чат с логом, чтобы провал не терялся."""
     try:
         await message.bot.send_message(
-            message.chat.id, text, business_connection_id=cid, parse_mode="HTML"
+            message.chat.id, text, business_connection_id=cid, parse_mode="HTML", reply_markup=kb
         )
         try:
             store.log_event("say_ok", cid)
@@ -1996,16 +2026,40 @@ async def biz_say(message: Message, cid: str, text: str) -> bool:
         return False
 
 
+def unmute_keyboard(token: str) -> InlineKeyboardMarkup:
+    """Зелёная кнопка «Размутить»: нажать её может только тот, кто замутил."""
+    data = {"text": "\U0001F7E2 Размутить", "callback_data": "unm:" + token}
+    try:
+        if "style" in getattr(InlineKeyboardButton, "model_fields", {}):
+            data["style"] = "success"
+    except Exception:
+        pass
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(**data)]])
+
+
+MUTE_ON_TEXT = "\U0001F507 Mute включён: сообщения собеседника удаляются. Снять — кнопка «\U0001F7E2 Размутить» ниже."
+MUTE_FAIL_TEXT = "\u26A0\uFE0F Не получилось включить mute, попробуй ещё раз."
+MUTE_OFF_TEXT = "\U0001F50A Mute снят: сообщения собеседника снова принимаются."
+MUTE_ONLY_OWNER = "Всё для тебя, но сегодня ты в игноре"
+
+
 @dp.business_message(Command("mute"))
 async def biz_mute(message: Message) -> None:
     store.log_event("h_mute", "")
     cid = message.business_connection_id
     if not cid:
         return
+    sender_id = message.from_user.id if message.from_user else 0
+    if sender_id and int(sender_id) == int(message.chat.id):
+        # /mute написал сам собеседник: глушить владельца ему нельзя,
+        # команду просто убираем и ничего не отвечаем.
+        await _drop_cmd(message, cid)
+        return
     peer = getattr(message.chat, "username", "") or str(message.chat.id)
+    token = secrets.token_hex(6)
     done = False
     try:
-        store.set_mute(cid, message.chat.id, peer, message.from_user.id if message.from_user else 0)
+        store.set_mute(cid, message.chat.id, peer, sender_id, token)
         done = True
     except Exception as exc:
         try:
@@ -2013,28 +2067,55 @@ async def biz_mute(message: Message) -> None:
         except Exception:
             pass
     await _drop_cmd(message, cid)
-    await biz_say(message, cid, "🔇 Mute включён: сообщения собеседника удаляются, автоответы выключены." if done
-                  else "⚠️ Не получилось включить mute, попробуй ещё раз.")
+    await biz_say(
+        message,
+        cid,
+        MUTE_ON_TEXT if done else MUTE_FAIL_TEXT,
+        kb=unmute_keyboard(token) if done else None,
+    )
 
 
-@dp.business_message(Command("unmute"))
-async def biz_unmute(message: Message) -> None:
-    store.log_event("h_unmute", "")
-    cid = message.business_connection_id
-    if not cid:
-        return
-    done = False
+@dp.callback_query(F.data.startswith("unm:"))
+async def cb_biz_unmute(cq: CallbackQuery) -> None:
+    token = (cq.data or "").partition(":")[2]
+    row = None
     try:
-        store.drop_mute_for(conn_owner(cid), cid, message.chat.id)
-        done = True
-    except Exception as exc:
+        row = store.mute_by_token(token)
+    except Exception:
+        row = None
+    if not row:
+        await cq.answer("Мут уже снят.")
+        return
+    if int(cq.from_user.id) != int(row.get("by_user_id") or 0):
+        await cq.answer(MUTE_ONLY_OWNER, show_alert=True)
+        return
+    try:
+        store.drop_mute_token(token)
+    except Exception:
+        await cq.answer("\u26A0\uFE0F Не получилось снять мут.")
+        return
+    await cq.answer("Мут снят.")
+    cid = row.get("connection_id") or ""
+    chat_id = int(row.get("chat_id") or 0)
+    msg_id = cq.message.message_id if cq.message else None
+    if msg_id and cid:
         try:
-            store.log_event("unmute_fail_" + type(exc).__name__, cid)
+            await cq.bot.edit_message_text(
+                text=MUTE_OFF_TEXT,
+                chat_id=chat_id,
+                message_id=msg_id,
+                business_connection_id=cid,
+                reply_markup=None,
+            )
+            return
         except Exception:
             pass
-    await _drop_cmd(message, cid)
-    await biz_say(message, cid, "🔊 Mute снят: сообщения собеседника снова принимаются." if done
-                  else "⚠️ Не получилось снять mute, попробуй ещё раз.")
+    try:
+        await cq.bot.send_message(chat_id=chat_id, text=MUTE_OFF_TEXT, business_connection_id=cid)
+    except Exception:
+        pass
+
+
 
 
 @dp.business_message(Command("id"))
@@ -2425,7 +2506,6 @@ async def biz_sovet(message: Message) -> None:
 
 BIZ_COMMANDS = {
     "mute": biz_mute,
-    "unmute": biz_unmute,
     "id": biz_id,
     "lan": biz_lan,
     "online": biz_online,
@@ -2483,18 +2563,15 @@ async def _handle_business_message(message: Message) -> None:
         if fresh:
             info = fresh
         elif not info:
-            info = {
-                "user_id": sender.id if sender else None,
-                "username": (sender.username if sender else "") or "",
-                "name": (sender.full_name if sender else "") or "подключённый аккаунт",
-                "enabled": True,
-                "can_reply": True,
-                "rights": {},
-            }
+            # Владельца подключения знает только Telegram. Если он не ответил,
+            # сообщение сохраняем без владельца, но не приписываем отправителю:
+            # иначе отправитель получал бы доступ к чужому архиву.
+            info = {}
             try:
-                store.save_connection(cid, info)
+                store.log_event("conn_owner_unknown", cid)
             except Exception:
                 pass
+            print(f"[business] владелец {cid} неизвестен, сообщение без привязки", flush=True)
     owner = info.get("username") or ""
     owner_id = info.get("user_id")
     from_me = sender is not None and owner_id is not None and int(sender.id) == int(owner_id)
@@ -2509,7 +2586,8 @@ async def _handle_business_message(message: Message) -> None:
         muted = store.mute_for(owner_id, cid, message.chat.id)
     except Exception:
         muted = None
-    if muted and not from_me:
+    peer_msg = bool(sender) and int(sender.id) == int(message.chat.id)
+    if muted and peer_msg:
         gone = await biz_delete(message, cid, [message.message_id])
         print(f"[mute] сообщение от {message.chat.id} удалено={gone}", flush=True)
         try:
@@ -2707,15 +2785,9 @@ async def cmd_lan(message: Message) -> None:
 @dp.message(Command("mute"))
 async def cmd_mute(message: Message) -> None:
     await message.answer(
-        "🔇 Команда работает в переписке с человеком: отправь /mute через бизнес-аккаунт — "
-        "бот будет удалять его сообщения в этом чате, пока не отправишь /unmute."
-    )
-
-
-@dp.message(Command("unmute"))
-async def cmd_unmute(message: Message) -> None:
-    await message.answer(
-        "🔊 В переписке отправь /unmute — сообщения собеседника снова будут приниматься."
+        "\U0001F507 Команда работает в переписке с человеком: отправь /mute через бизнес-аккаунт — "
+        "бот будет удалять его сообщения в этом чате. Снять мут можно кнопкой "
+        "«\U0001F7E2 Размутить» под сообщением бота."
     )
 
 
@@ -2896,7 +2968,19 @@ async def main() -> None:
     BOT = Bot(token=TELEGRAM_BOT_TOKEN, session=session,
               default=DefaultBotProperties(parse_mode=None))
     bot = BOT
-    me = await bot.get_me()
+    me = None
+    for attempt in range(6):
+        try:
+            me = await bot.get_me()
+            break
+        except Exception as exc:
+            name = type(exc).__name__
+            if "Unauthorized" in name or "InvalidToken" in name or "Forbidden" in name:
+                raise
+            print(f"[boot] Telegram не ответил ({attempt + 1}/6): {name}", flush=True)
+            await asyncio.sleep(min(10 * (attempt + 1), 60))
+    if me is None:
+        raise SystemExit("[boot] Telegram недоступен, выхожу")
     try:
         from aiogram.types import BotCommand
         await bot.set_my_commands([
@@ -2926,6 +3010,7 @@ async def main() -> None:
         print(f"[boot] кнопка меню не обновилась: {type(exc).__name__}", flush=True)
     BOT_USERNAME = me.username or BOT_USERNAME
     print(f"Бот запущен: @{me.username} ({me.id}), версия {BOT_VERSION}", flush=True)
+    known: dict = {}
     try:
         known = store.connections()
         for cid in list(known):
@@ -2934,10 +3019,22 @@ async def main() -> None:
             print(f"Подключений проверено при старте: {len(known)}", flush=True)
     except Exception as exc:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
+    try:
+        owners = {int((store.connections().get(cid) or {}).get("user_id") or 0) for cid in known}
+        owners.discard(0)
+        for uid in owners:
+            ids = store.panel_cids(uid)
+            await sync_menu_button(bot, uid, store.panel_link(store.panel_connected(ids), ids, uid))
+        if owners:
+            print(f"[menu] кнопки Панельки обновлены при старте: {len(owners)}", flush=True)
+    except Exception as exc:
+        print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     asyncio.create_task(cleanup_loop())
+    asyncio.create_task(panel_refresh_loop())
     asyncio.create_task(heartbeat_loop())
     asyncio.create_task(watch_connections(bot))
-    asyncio.create_task(mirrors_loop())
+    if not MIRRORS_OFF:
+        asyncio.create_task(mirrors_loop())
     print("[boot] перехожу в polling, жду /start", flush=True)
     while True:
         try:

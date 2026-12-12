@@ -16,6 +16,7 @@ on:
     paths:
       - "tools/check_owners.py"
       - "tools/archive_report.py"
+      - "tools/mute_diag.py"
       - ".github/workflows/owners.yml"
 
 concurrency:
@@ -44,6 +45,10 @@ jobs:
           else
             python -u tools/archive_report.py
           fi
+      - name: Диагностика мута
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -u tools/mute_diag.py
       - name: Проверить владельцев
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
