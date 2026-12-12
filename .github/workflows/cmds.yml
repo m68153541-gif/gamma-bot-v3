@@ -156,6 +156,7 @@ jobs:
               B.store.refresh_panel = lambda uid: None
               B.known_conn = lambda cid: {"user_id": 999, "enabled": True}
               B.PANEL_LAST[999] = _t.monotonic()
+              REAL_AUTO = B.maybe_auto_reply
               async def _noauto(*a, **k):
                   return None
               B.maybe_auto_reply = _noauto
@@ -175,6 +176,7 @@ jobs:
               add("mute-allows-cmd", "OK" if ("del" in calls and "send" in calls) else "FAIL " + str(cfb.calls))
 
               # автоответ не срабатывает на команды клиента
+              B.maybe_auto_reply = REAL_AUTO
               B.store.connections = lambda: {"test-cid": {"user_id": 999, "enabled": True}}
               B.store.settings_map = lambda uid: {"afk": "1"}
               B.store.get_mute = lambda cid, chat_id: None
