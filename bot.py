@@ -511,7 +511,7 @@ async def maybe_auto_reply(message: Message) -> None:
     except Exception:
         return
     try:
-        if store.get_mute(cid, message.chat.id):
+        if store.mute_for(owner_id, cid, message.chat.id):
             print(f"[afk] чат {message.chat.id} на mute, автоответ не отправляю", flush=True)
             return
     except Exception:

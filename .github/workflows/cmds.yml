@@ -192,6 +192,7 @@ jobs:
               B.store.connections = lambda: {"test-cid": {"user_id": 999, "enabled": True}}
               B.store.settings_map = lambda uid: {"afk": "1"}
               B.store.get_mute = lambda cid, chat_id: None
+              B.store.mute_for = lambda *a, **k: None
               B.afk_text = lambda uid: "Отошёл, отвечу позже"
               am, afb = make(text="/id", cid="test-cid")
               await B.maybe_auto_reply(am)
@@ -207,6 +208,7 @@ jobs:
                   else "FAIL " + str(bfb.calls) + " log=" + " | ".join(tail))
               B.AUTO_LAST.clear()
               B.store.get_mute = lambda cid, chat_id: {"muted_username": "x"}
+              B.store.mute_for = lambda *a, **k: {"muted_username": "x"}
               cm2, cfb2 = make(text="привет", cid="test-cid")
               await B.maybe_auto_reply(cm2)
               add("auto-mute-off", "OK" if "send" not in [c[0] for c in cfb2.calls] else "FAIL " + str(cfb2.calls))
