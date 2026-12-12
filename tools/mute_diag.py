@@ -27,13 +27,23 @@ def main() -> None:
             flush=True,
         )
 
-    want = ("h_mute", "say_ok", "say_fail", "mute_fail", "mute_del", "conn_owner", "biz_fb_mute", "biz_error")
-    events = store.last_events(300) or []
-    print("events tail:", flush=True)
+    conns = store.connections() or {}
+    print("connections:", flush=True)
+    for cid, info in conns.items():
+        print(
+            "  ...%s owner=%s user=%s enabled=%s"
+            % (str(cid)[-6:], info.get("username"), info.get("user_id"), info.get("enabled")),
+            flush=True,
+        )
+
+    events = store.last_events(400) or []
+    print("events:", flush=True)
     for e in reversed(events):
-        kind = str(e.get("kind") or "")
-        if any(w in kind for w in want):
-            print("  %s %s ...%s" % (e.get("ts"), kind, str(e.get("cid") or "")[-6:]), flush=True)
+        print(
+            "  %s %s ...%s"
+            % (e.get("ts"), e.get("kind"), str(e.get("cid") or "")[-6:]),
+            flush=True,
+        )
 
 
 if __name__ == "__main__":
