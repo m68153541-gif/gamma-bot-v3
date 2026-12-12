@@ -216,6 +216,34 @@ jobs:
               add("one-time-plain", "OK" if not B.is_one_time(plain) else "FAIL detected plain")
               add("one-time-flag", "OK" if B.is_one_time(one) else "FAIL missed ttl")
 
+              # модуль Chat 500: без установки команда закрыта, после — выгружает переписку
+              B.installed_modules = lambda uid: []
+              nm, nfb = make(text="/chat500 @a @b", cid=None)
+              await B.cmd_chat500(nm)
+              joined = " ".join(str(c[1]) for c in nfb.calls).lower()
+              add("chat500-locked", "OK" if "установи" in joined else "FAIL " + str(nfb.calls))
+
+              B.installed_modules = lambda uid: ["chat500"]
+              B.find_peer = lambda uid, q: ("test-cid", 111, {})
+              cm5, c5fb = make(text="/chat500 @a @b", cid=None)
+              await B.cmd_chat500(cm5)
+              joined = " ".join(str(c[1]) for c in c5fb.calls)
+              add("chat500", "OK" if ("@me: привет" in joined and "@peer: здорово" in joined)
+                  else "FAIL " + str(c5fb.calls))
+
+              B.find_peer = lambda uid, q: None
+              nm2, n2fb = make(text="/chat500 @ghost @ghost2", cid=None)
+              await B.cmd_chat500(nm2)
+              joined = " ".join(str(c[1]) for c in n2fb.calls).lower()
+              add("chat500-missing", "OK" if "нет в базе" in joined else "FAIL " + str(n2fb.calls))
+
+              # до подключения бизнес-чата команды закрыты, обычный вопрос — нет
+              B.connected_for = lambda uid: False
+              g1 = make(text="/stat", cid=None)[0]
+              g2 = make(text="привет", cid=None)[0]
+              add("gate-command", "OK" if await B.needs_connection(g1) else "FAIL command allowed")
+              add("gate-ai", "OK" if not await B.needs_connection(g2) else "FAIL ai blocked")
+
               bad = [r for r in RESULTS if not r[1].startswith("OK")]
               print("ИТОГО:", len(RESULTS) - len(bad), "из", len(RESULTS), "ок", flush=True)
 

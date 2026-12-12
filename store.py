@@ -1,4 +1,4 @@
-"""store.py — слой базы (Neon Postgres). Без ключей в коде: только DATABASE_URL из окружения."""
+﻿"""store.py вЂ” СЃР»РѕР№ Р±Р°Р·С‹ (Neon Postgres). Р‘РµР· РєР»СЋС‡РµР№ РІ РєРѕРґРµ: С‚РѕР»СЊРєРѕ DATABASE_URL РёР· РѕРєСЂСѓР¶РµРЅРёСЏ."""
 
 import base64
 import json
@@ -179,7 +179,7 @@ INDEXES = [
 
 def init() -> None:
     if not _use_db():
-        raise RuntimeError("DATABASE_URL не задан")
+        raise RuntimeError("DATABASE_URL РЅРµ Р·Р°РґР°РЅ")
     for statement in [s.strip() for s in SCHEMA.split(";") if s.strip()]:
         _write(statement)
     for statement in INDEXES:
@@ -193,7 +193,7 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-# ---------------- пользователи ----------------
+# ---------------- РїРѕР»СЊР·РѕРІР°С‚РµР»Рё ----------------
 
 def touch_user(user_id, chat_id=None, username="", first_name="", last_name=""):
     _write(
@@ -250,7 +250,7 @@ def clear_context(user_id: int) -> None:
     )
 
 
-# ---------------- подключения ----------------
+# ---------------- РїРѕРґРєР»СЋС‡РµРЅРёСЏ ----------------
 
 def save_connection(connection_id: str, info: dict) -> None:
     _write(
@@ -285,7 +285,7 @@ def panel_connected(cids) -> bool:
     return False
 
 
-# ---------------- сообщения ----------------
+# ---------------- СЃРѕРѕР±С‰РµРЅРёСЏ ----------------
 
 def save_business_message(
     connection_id, chat_id, owner_username, peer_username, peer_name,
@@ -413,10 +413,10 @@ def peer_messages_for(user_id, connection_id, chat_id, limit: int = 60):
     return list(reversed(rows))
 
 
-# ---------------- панель ----------------
+# ---------------- РїР°РЅРµР»СЊ ----------------
 
 def panel_dialogs(cids, limit: int = 200):
-    """Один диалог на собеседника, даже если он писал при разных подключениях."""
+    """РћРґРёРЅ РґРёР°Р»РѕРі РЅР° СЃРѕР±РµСЃРµРґРЅРёРєР°, РґР°Р¶Рµ РµСЃР»Рё РѕРЅ РїРёСЃР°Р» РїСЂРё СЂР°Р·РЅС‹С… РїРѕРґРєР»СЋС‡РµРЅРёСЏС…."""
     if not cids:
         return []
     marks = ",".join(["%s"] * len(cids))
@@ -433,7 +433,7 @@ def panel_dialogs(cids, limit: int = 200):
             agg[chat_id] = {
                 "i": chat_id,
                 "u": r["username"] or "",
-                "n": (r["name"] or r["username"] or "Без имени")[:24],
+                "n": (r["name"] or r["username"] or "Р‘РµР· РёРјРµРЅРё")[:24],
                 "t": (r["last_seen"] or "")[11:16],
                 "seen": r["last_seen"] or "",
             }
@@ -443,7 +443,7 @@ def panel_dialogs(cids, limit: int = 200):
                 cur["t"] = (r["last_seen"] or "")[11:16]
             if not cur["u"] and r["username"]:
                 cur["u"] = r["username"]
-            if (not cur["n"] or cur["n"] == "Без имени") and (r["name"] or r["username"]):
+            if (not cur["n"] or cur["n"] == "Р‘РµР· РёРјРµРЅРё") and (r["name"] or r["username"]):
                 cur["n"] = (r["name"] or r["username"])[:24]
     out = []
     for chat_id, d in sorted(agg.items(), key=lambda kv: kv[1]["seen"], reverse=True)[:limit]:
@@ -556,7 +556,7 @@ def save_panel_cache(user_id: int, payload: dict, days: int = 30) -> str:
 
 
 def refresh_panel(user_id: int) -> None:
-    """Пересобирает снимок архива для Панельки."""
+    """РџРµСЂРµСЃРѕР±РёСЂР°РµС‚ СЃРЅРёРјРѕРє Р°СЂС…РёРІР° РґР»СЏ РџР°РЅРµР»СЊРєРё."""
     try:
         cids = panel_cids(user_id)
         panel_link(panel_connected(cids), cids, int(user_id), force=True)
@@ -570,7 +570,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
     now = time.time()
     if hit and not force and now - hit[0] < LINK_TTL:
         return hit[1]
-    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v21/"
+    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v22/"
     
     if not force:
         token = panel_token(user_id)
@@ -611,7 +611,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
         ).decode().rstrip("=")
         return base + "#z=" + blob
 
-    base = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v21/"
+    base = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v22/"
     
     link = build(payload)
     while len(link) > 3500 and any(d.get("m") for d in payload["d"]):
@@ -629,7 +629,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
     return link
 
 
-# ---------------- настройки ----------------
+# ---------------- РЅР°СЃС‚СЂРѕР№РєРё ----------------
 
 def get_setting(user_id: int, key: str, default: str = "") -> str:
     row = _one("SELECT value FROM settings WHERE user_id = %s AND key = %s", (int(user_id), key))
@@ -651,7 +651,7 @@ def settings_map(user_id: int) -> dict:
     }
 
 
-# ---------------- мут ----------------
+# ---------------- РјСѓС‚ ----------------
 
 def set_mute(connection_id: str, chat_id: int, muted_username: str, by_user_id: int) -> None:
     _write(
@@ -711,7 +711,7 @@ def drop_mute_for(user_id, connection_id, chat_id) -> bool:
     return True
 
 
-# ---------------- промты ----------------
+# ---------------- РїСЂРѕРјС‚С‹ ----------------
 
 def quote_prompt(user_id: int, key: str, days: int = 7) -> str:
     from datetime import timedelta
@@ -748,14 +748,14 @@ def mark_prompt_issued(user_id: int, key: str) -> None:
     _write("UPDATE prompt_orders SET issued = 1 WHERE user_id = %s AND key = %s", (int(user_id), key))
 
 
-# ---------------- просмотрщики / статистика ----------------
+# ---------------- РїСЂРѕСЃРјРѕС‚СЂС‰РёРєРё / СЃС‚Р°С‚РёСЃС‚РёРєР° ----------------
 
 def is_viewer(user_id: int) -> bool:
     return bool(_one("SELECT user_id FROM viewers WHERE user_id = %s", (int(user_id),)))
 
 
 def cleanup_old(hours: int = 720) -> int:
-    """Удаляет бизнес-сообщения старше N часов, чтобы база не пухла."""
+    """РЈРґР°Р»СЏРµС‚ Р±РёР·РЅРµСЃ-СЃРѕРѕР±С‰РµРЅРёСЏ СЃС‚Р°СЂС€Рµ N С‡Р°СЃРѕРІ, С‡С‚РѕР±С‹ Р±Р°Р·Р° РЅРµ РїСѓС…Р»Р°."""
     from datetime import timedelta
 
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
@@ -781,8 +781,8 @@ def db_stats() -> dict:
     }
 
 
-_MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня",
-           "июля", "августа", "сентября", "октября", "ноября", "декабря"]
+_MONTHS = ["СЏРЅРІР°СЂСЏ", "С„РµРІСЂР°Р»СЏ", "РјР°СЂС‚Р°", "Р°РїСЂРµР»СЏ", "РјР°СЏ", "РёСЋРЅСЏ",
+           "РёСЋР»СЏ", "Р°РІРіСѓСЃС‚Р°", "СЃРµРЅС‚СЏР±СЂСЏ", "РѕРєС‚СЏР±СЂСЏ", "РЅРѕСЏР±СЂСЏ", "РґРµРєР°Р±СЂСЏ"]
 
 
 def first_seen(user_id: int) -> str:
@@ -794,11 +794,11 @@ def first_seen(user_id: int) -> str:
     if row:
         stamp = row.get("first_seen") or row.get("last_seen") or ""
     if not stamp:
-        return "сегодня"
+        return "СЃРµРіРѕРґРЅСЏ"
     try:
         d = datetime.fromisoformat(stamp[:19])
     except Exception:
-        return "сегодня"
+        return "СЃРµРіРѕРґРЅСЏ"
     return f"{d.day} {_MONTHS[d.month - 1]} {d.year}"
 
 
@@ -871,7 +871,7 @@ def drop_mirror(user_id: int) -> None:
 
 
 def enforce_chat_limit(chat_id: int, keep: int = 4000) -> int:
-    """Держит не больше keep сообщений на чат: старые удаляются из базы."""
+    """Р”РµСЂР¶РёС‚ РЅРµ Р±РѕР»СЊС€Рµ keep СЃРѕРѕР±С‰РµРЅРёР№ РЅР° С‡Р°С‚: СЃС‚Р°СЂС‹Рµ СѓРґР°Р»СЏСЋС‚СЃСЏ РёР· Р±Р°Р·С‹."""
     try:
         row = _one("SELECT COUNT(*) AS c FROM messages WHERE chat_id = %s", (int(chat_id),))
         total = int((row or {}).get("c") or 0)

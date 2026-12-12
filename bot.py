@@ -122,6 +122,7 @@ MODULES = {
     "strict": ("Строгий тон", "Официально, сухо, без смайликов.", "/dir"),
     "translate": ("Переводчик", "Переводи на язык собеседника, сохраняя тон.", "пришли текст"),
     "remind": ("Напоминания", "Подсказывай, с кем переписка затихла.", "/autoai on"),
+    "chat500": ("Чат 500", "Выгружает последние 500 сообщений переписки по двум никам.", "/chat500 @ник1 @ник2"),
 }
 
 
@@ -336,6 +337,7 @@ async def refresh_one(bot, cid: str) -> dict | None:
             await bot.send_message(fresh["user_id"], head)
         except Exception as exc:
             print(f"[conn] не смог предупредить {fresh['user_id']}: {type(exc).__name__}", flush=True)
+        await update_menu_status(bot, int(fresh["user_id"]))
     try:
         store.save_connection(cid, fresh)
     except Exception:
@@ -357,16 +359,45 @@ async def refresh_connections(bot, user_id: int) -> bool:
     return connected_for(user_id)
 
 
+async def update_menu_status(bot, uid: int) -> None:
+    """Переписывает подпись уже отправленного меню, чтобы статус не врал."""
+    try:
+        mid = store.get_setting(uid, "menu_msg", "")
+    except Exception:
+        return
+    if not mid:
+        return
+    try:
+        cids = store.panel_cids(uid)
+        connected = store.panel_connected(cids)
+        caption = menu_text(connected, uid)
+        keyboard = menu_keyboard(safe_link(connected, cids, uid))
+        try:
+            await bot.edit_message_caption(
+                chat_id=uid, message_id=int(mid), caption=caption[:1024],
+                parse_mode="HTML", reply_markup=keyboard,
+            )
+        except Exception:
+            await bot.edit_message_text(
+                chat_id=uid, message_id=int(mid), text=caption,
+                parse_mode="HTML", reply_markup=keyboard,
+            )
+        print(f"[menu] статус обновлён для {uid}: {connected}", flush=True)
+    except Exception as exc:
+        print(f"[menu] статус не обновился: {type(exc).__name__}", flush=True)
+
+
 async def needs_connection(message: Message) -> bool:
     if message.from_user is None:
         return False
+    text = (message.text or "").strip()
+    if not text.startswith("/"):
+        return False
     if connected_for(message.from_user.id):
         return False
-    text = (message.text or "").strip()
-    if text.startswith("/"):
-        cmd = text.split()[0].split("@")[0].lower()
-        if cmd in OFFLINE_OK:
-            return False
+    cmd = text.split()[0].split("@")[0].lower()
+    if cmd in OFFLINE_OK:
+        return False
     await message.answer(
         connect_guide(),
         parse_mode="HTML",
@@ -451,11 +482,19 @@ async def send_menu(message: Message, note: str = "") -> None:
                     print("[menu] cover закэширован", flush=True)
             except Exception:
                 pass
+        try:
+            store.set_setting(uid, "menu_msg", str(sent.message_id))
+        except Exception:
+            pass
         print("[menu] ушло фото с кнопками", flush=True)
         return
     except Exception as exc:
         print(f"[menu] фото не ушло: {type(exc).__name__}: {exc}", flush=True)
-    await message.answer(caption, parse_mode="HTML", reply_markup=keyboard)
+    sent = await message.answer(caption, parse_mode="HTML", reply_markup=keyboard)
+    try:
+        store.set_setting(uid, "menu_msg", str(sent.message_id))
+    except Exception:
+        pass
     print("[menu] ушло текстом с кнопками", flush=True)
 
 
@@ -687,7 +726,20 @@ class EventLog(BaseMiddleware):
         return await handler(event, data)
 
 
+class GateMiddleware(BaseMiddleware):
+    """До подключения бизнес-чата работают только /start и обычный вопрос ИИ."""
+
+    async def __call__(self, handler, event, data):
+        try:
+            if await needs_connection(event):
+                return None
+        except Exception as exc:
+            print(f"[gate] проверка не удалась: {type(exc).__name__}", flush=True)
+        return await handler(event, data)
+
+
 dp.update.outer_middleware(EventLog())
+dp.message.middleware(GateMiddleware())
 dp.message.middleware(UserTracker())
 
 
@@ -2053,6 +2105,86 @@ async def biz_stat(message: Message) -> None:
             f"владелец: {owner_msgs} ({owner_pct}%)\n"
             f"собеседник: {peer_msgs} ({peer_pct}%)")
     await biz_say(message, cid, head + "\n\n" + pretty(advice))
+
+
+def chat500_lines(uid: int, args: str):
+    words = [w.strip() for w in (args or "").split() if w.strip()]
+    names = [w.lstrip("@") for w in words if w.startswith("@")] or words
+    if len(names) < 2:
+        return None, "«🔎 Пришли два ника: /chat500 @ник1 @ник2»"
+    found = None
+    for name in names[:2]:
+        hit = find_peer(uid, name)
+        if hit:
+            found = hit
+            break
+    if not found:
+        return None, "«📭 В базе нет переписки с " + ", ".join("@" + n for n in names[:2]) + "»"
+    cid, chat_id, _info = found
+    try:
+        rows = store.peer_messages_for(uid, cid, chat_id, 500)
+    except Exception:
+        rows = []
+    lines = []
+    for row in rows:
+        text = (row.get("text") or "").strip()
+        if not text:
+            continue
+        who = (row.get("author_username") or "").strip().lstrip("@")
+        if not who:
+            who = "владелец" if (row.get("role") or "") == "me" else "собеседник"
+        lines.append("@" + who + ": " + text[:600])
+    if not lines:
+        return None, "«📭 В базе нет сообщений этого чата»"
+    return lines, ""
+
+
+async def chat500_send(answer, uid: int, args: str) -> None:
+    lines, err = chat500_lines(uid, args)
+    if err:
+        await answer(err)
+        return
+    chunk = ""
+    for line in lines:
+        extra = len(line) + 1
+        if chunk and len(chunk) + extra > 3700:
+            await answer(chunk)
+            chunk = ""
+        chunk = line if not chunk else chunk + "\n" + line
+    if chunk:
+        await answer(chunk)
+
+
+@dp.message(Command("chat500"))
+async def cmd_chat500(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if "chat500" not in installed_modules(uid):
+        await message.answer("«🧩 Сначала установи модуль «Чат 500»: Панелька → Модули → Установить.»")
+        return
+    await _drop_or_noop(message)
+    await chat500_send(message.answer, uid, _cmd_arg(message))
+
+
+@dp.business_message(Command("chat500"))
+async def biz_chat500(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    owner = conn_owner(cid)
+    sender = message.from_user.id if message.from_user else 0
+    if not owner or int(sender) != int(owner):
+        return
+    await _drop_cmd(message, cid)
+    if "chat500" not in installed_modules(owner):
+        await biz_say(message, cid, "🧩 Сначала установи модуль «Чат 500»: Панелька → Модули → Установить.")
+        return
+    async def answer(text: str) -> None:
+        await biz_say(message, cid, text)
+    await chat500_send(answer, owner, _cmd_arg(message))
+
+
+async def _drop_or_noop(message: Message) -> None:
+    return None
 
 
 @dp.business_message(Command("sovet"))
