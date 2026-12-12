@@ -8,6 +8,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -592,6 +593,7 @@ function renderArchive(){
       '<div class="pv">' + esc(x.m.t || 'без подписи') + '</div>' +
       (x.m.id ? '<button class="btn ghost" style="margin-top:6px" data-media="' + x.m.id + '">▶ Открыть</button>' : '') +
       '</div><div class="tm">' + esc(x.m.s || '') + '</div></div>').join('');
+    decorateSelection();
     return;
   }
   const list = DATA.d.filter(d =>
@@ -616,6 +618,7 @@ function renderArchive(){
     '<p style="font-size:12.5px;color:#9fc7b4" id="liveStamp">Архив подтягивается автоматически.</p>' +
     '<button class="btn ghost" style="margin-top:8px" id="archRefresh">Обновить сейчас</button></div>';
   $('#archList').innerHTML = note + list.map(dialogCard).join('');
+  decorateSelection();
 }
 
 function renderChat(id, mode){
@@ -947,6 +950,20 @@ function makeSnow(){
     el.style.animationDelay = (-Math.random() * 12) + 's';
     box.appendChild(el);
   }
+}
+
+
+function decorateSelection(){
+  if (!selActive()) return;
+  document.querySelectorAll('#archList [data-dlg], #archList [data-media]').forEach(el => {
+    if (el.querySelector(':scope > .pick')) return;
+    const id = el.dataset.dlg || el.dataset.media;
+    const on = state.sel.ids.indexOf(String(id)) >= 0;
+    const pick = document.createElement('span');
+    pick.className = 'pick' + (on ? ' on' : '');
+    pick.style.marginRight = '8px';
+    el.insertBefore(pick, el.firstChild);
+  });
 }
 
 function selActive(){ return !!(state.sel && state.sel.mode); }
