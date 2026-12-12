@@ -2134,6 +2134,11 @@ async def _handle_business_message(message: Message) -> None:
         chat = message.chat
         peer_username = getattr(chat, "username", "") or ""
         peer_name = getattr(chat, "full_name", "") or ""
+    muted = None
+    try:
+        muted = store.get_mute(cid, message.chat.id)
+    except Exception:
+        muted = None
     if muted and not from_me:
         try:
             await message.bot.delete_business_messages(
