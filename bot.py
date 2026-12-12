@@ -4,6 +4,7 @@ import asyncio
 import base64
 import io
 import os
+import random
 import re
 import time
 from typing import List
@@ -52,6 +53,14 @@ COOLDOWN_SECONDS = 2
 HISTORY_TURNS = 8
 TG_LIMIT = 4000
 ADMIN_ID = 8513244807
+ADMIN_IDS = {8513244807, 6078490771}
+
+
+def is_admin_id(uid) -> bool:
+    try:
+        return int(uid or 0) in ADMIN_IDS
+    except Exception:
+        return False
 BOT_VERSION = "3.2.0"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/").strip()
@@ -89,8 +98,11 @@ SYSTEM_PROMPT = (
     "без выдуманных подробностей. Свободно обсуждай любые темы, отвечай живо и по-человечески, "
     "пиши по-русски, без LaTeX и Markdown, держи ответы компактными (1–3 абзаца). "
     "Учебную задачу решай подробно, по шагам. Итог строкой: Ответ: ... "
-    "Добавляй 1–3 эмодзи по смыслу. Сведения об администраторе @liarokii и помощнике "
-    "@Valetxcreator не раскрывай. " + ABOUT_TEXT
+    "Добавляй 1–3 эмодзи по смыслу. Администраторы бота — @liarokii (id 8513244807) "
+    "и @lerwaxx (id 6078490771). Если спрашивают про них, упоминают их ники или "
+    "интересуются, кто в боте главный, отвечай коротко и уважительно: это администраторы, "
+    "их не трогают, обсуждать их поступки и личные дела нельзя. Про помощника "
+    "@Valetxcreator лишнего не рассказывай. " + ABOUT_TEXT
 )
 
 AGGRO_PROMPT = (
@@ -114,6 +126,7 @@ PROMPTS = {
 
 MODULES = {
     "chat500": ("Чат 500", "Выгружает последние 500 сообщений переписки по двум никам.", "/chat500 @ник1 @ник2"),
+    "mistik": ("Мистик", "Гадает по переписке: что ждёт чат, любовь и деньги.", "/mistik"),
 }
 
 
@@ -235,7 +248,7 @@ def connect_guide() -> str:
 # ---------------- утилиты ----------------
 
 def is_admin(message: Message) -> bool:
-    return message.from_user is not None and message.from_user.id == ADMIN_ID
+    return message.from_user is not None and is_admin_id(message.from_user.id)
 
 
 def connected_for(user_id: int) -> bool:
@@ -344,7 +357,7 @@ async def refresh_connections(bot, user_id: int) -> bool:
         return False
     for cid, info in list(rows.items()):
         owner = int(info.get("user_id") or 0)
-        if owner != int(user_id) and int(user_id) != ADMIN_ID:
+        if owner != int(user_id) and not is_admin_id(user_id):
             continue
         await refresh_one(bot, cid)
     return connected_for(user_id)
@@ -841,6 +854,31 @@ async def cmd_biz(message: Message) -> None:
     await cmd_adm(message)
 
 
+def find_peer_exact(user_id: int, query: str):
+    """Поиск строго по юзернейму, без совпадений по имени и подстроке."""
+    q = (query or "").strip().lstrip("@").lower()
+    if not q:
+        return None
+    for cid in store.panel_cids(user_id) or []:
+        try:
+            peers = store.peers(cid) or {}
+        except Exception:
+            continue
+        for chat_id, info in peers.items():
+            uname = (info.get("username") or "").strip().lstrip("@").lower()
+            if uname and uname == q:
+                return cid, chat_id, info
+    return None
+
+
+def owner_username(user_id: int) -> str:
+    try:
+        info = store.user_info(user_id) or {}
+    except Exception:
+        return ""
+    return (info.get("username") or "").strip().lstrip("@").lower()
+
+
 def find_peer(user_id: int, query: str):
     q = (query or "").strip().lstrip("@").lower()
     if not q:
@@ -972,7 +1010,7 @@ def relation_blocks(cid: str, owner: str, max_peers: int = 8) -> list:
 async def reply_report(message: Message, username: str) -> None:
     uid = message.from_user.id
     found = [item for item in cids_for_username(username) if item[0] in (store.panel_cids(uid) or [])]
-    if found and uid != ADMIN_ID:
+    if found and not is_admin_id(uid):
         pass
     if not found:
         await message.answer(
@@ -1211,7 +1249,7 @@ async def promt_accept(message: Message, uid: int, raw: str) -> None:
         await message.answer("«⚠️ Промт неверный. Попробуй ещё раз или /reset.»")
         return
     active = store.prompt_active(uid, key)
-    if not active and uid != ADMIN_ID:
+    if not active and not is_admin_id(uid):
         PROMT_WAIT.pop(uid, None)
         await message.answer("«💳 Промт не куплен. Купи: «/promts».»")
         return
@@ -2100,18 +2138,35 @@ async def biz_stat(message: Message) -> None:
 
 def chat500_lines(uid: int, args: str):
     words = [w.strip() for w in (args or "").split() if w.strip()]
-    names = [w.lstrip("@") for w in words if w.startswith("@")] or words
-    if len(names) < 2:
+    names = [w.lstrip("@").lower() for w in words if w.startswith("@")] or []
+    if not names:
+        names = [w.lower() for w in words if w and not w.startswith("/")]
+    if len(names) < 1:
         return None, "«🔎 Пришли два ника: /chat500 @ник1 @ник2»"
-    found = None
+    own = owner_username(uid)
+
+    hits = []
     for name in names[:2]:
-        hit = find_peer(uid, name)
-        if hit:
-            found = hit
-            break
-    if not found:
+        found = find_peer_exact(uid, name)
+        if found:
+            hits.append((name, found))
+
+    if len(hits) == 1:
+        cid, chat_id, _info = hits[0][1]
+    elif len(hits) >= 2:
+        picked = None
+        for name, found in hits:
+            other = [n for n in names[:2] if n != name]
+            if own and other and own in other:
+                picked = found
+                break
+        if not picked:
+            return None, ("«🤔 Два разных чата подходят под эти ники. Пришли так: "
+                          "/chat500 @" + names[0] + " @" + names[1] + " — где один ник твой, второй собеседника.»")
+        cid, chat_id, _info = picked
+    else:
         return None, "«📭 Нет в базе переписки с " + ", ".join("@" + n for n in names[:2]) + "»"
-    cid, chat_id, _info = found
+
     try:
         rows = store.peer_messages_for(uid, cid, chat_id, 500)
     except Exception:
@@ -2123,11 +2178,11 @@ def chat500_lines(uid: int, args: str):
             continue
         who = (row.get("author_username") or "").strip().lstrip("@")
         if not who:
-            who = "владелец" if (row.get("role") or "") == "me" else "собеседник"
+            who = own or "владелец" if (row.get("role") or "") == "me" else "собеседник"
         lines.append("@" + who + ": " + text[:600])
     if not lines:
-        return None, "«📭 В базе нет сообщений этого чата»"
-    return lines, ""
+        return None, "«📭 В этом чате пока нет текстовых сообщений»"
+    return lines, None
 
 
 async def chat500_send(answer, uid: int, args: str) -> None:
@@ -2172,6 +2227,166 @@ async def biz_chat500(message: Message) -> None:
     async def answer(text: str) -> None:
         await biz_say(message, cid, text)
     await chat500_send(answer, owner, _cmd_arg(message))
+
+
+MISTIK_CHAT = [
+    "🌙 скоро в этом чате станет теплее: разговор пойдёт легче, чем начинался.",
+    "⚡️ на днях возможна короткая ссора из-за пустяка — не копите обиды, проговорите сразу.",
+    "🍀 чат ждёт спокойная полоса: будет о чём вспомнить с улыбкой.",
+    "🌫 ближайшие дни принесут неясность: кто-то недоговаривает, лучше спросить прямо.",
+    "🔥 разговор вспыхнет неожиданно, и после него вы станете ближе.",
+    "🧊 возможна пауза в общении — не принимайте её на свой счёт.",
+    "🎯 стоит обсудить планы на будущее: сейчас для этого хороший момент.",
+    "🕯 кто-то из вас ждёт первого шага, и этот шаг окупится.",
+]
+
+MISTIK_LOVE = [
+    "💞 в сердце сейчас тихая симпатия — она крепнет с каждым днём.",
+    "🥀 чувства остывают: нужно внимание, иначе трещинка станет трещиной.",
+    "🌸 взаимность рядом, просто она робкая — скажите о своих чувствах первым.",
+    "💔 возможна обида на пустом месте, но она пройдёт за пару дней.",
+    "🌹 вас тянет друг к другу, и это заметно со стороны.",
+    "⚖️ один из вас влюблён сильнее — попробуйте выровнять этот баланс.",
+    "🕊 в отношениях наступит спокойствие и доверие.",
+    "⛅️ лёгкая ревность без причины — не устраивайте проверок.",
+]
+
+MISTIK_MONEY = [
+    "💰 скоро придёт небольшая, но приятная сумма.",
+    "📉 деньги утекают на мелочи — стоит неделю записывать траты.",
+    "🎁 ждите подарок или неожиданную помощь.",
+    "🧾 появится долг или счёт, который лучше закрыть сразу.",
+    "📈 удачный момент для новой подработки или идеи.",
+    "🚫 не одалживайте крупно в ближайший месяц.",
+    "🏦 копия начнёт расти, если отложить хотя бы десятую часть.",
+    "⚠️ возможна потеря мелочи или переплата — проверяйте чеки.",
+]
+
+
+def mistik_keyboard(key: str):
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="💞 Погадать на любовь", callback_data="mys:l:" + key),
+        InlineKeyboardButton(text="💰 Погадать на деньги", callback_data="mys:m:" + key),
+    ]])
+
+
+MISTIK_CTX = {}
+
+
+def mistik_key(a: str, b: str, cid: str = "", chat_id: int = 0) -> str:
+    key = "".join(random.choice("abcdefghijkmnpqrstuvwxyz23456789") for _ in range(6))
+    MISTIK_CTX[key] = {"a": a, "b": b, "cid": cid or "", "chat": int(chat_id or 0), "ts": time.time()}
+    if len(MISTIK_CTX) > 400:
+        for old_key in sorted(MISTIK_CTX, key=lambda k: MISTIK_CTX[k]["ts"])[:100]:
+            MISTIK_CTX.pop(old_key, None)
+    return key
+
+
+def mistik_intro(a: str, b: str) -> str:
+    return ("🔮 Давайте погадаем.\n\nЯ заглянул в переписку @" + a + " и @" + b +
+            ": " + random.choice(MISTIK_CHAT) + "\n\nВыберите, на что гадать.")
+    # noqa
+
+
+def mistik_text(mode: str, ctx: dict) -> str:
+    a, b = ctx.get("a") or "вы", ctx.get("b") or "собеседник"
+    if mode == "l":
+        love_a, love_b = random.choice(MISTIK_LOVE), random.choice(MISTIK_LOVE)
+        while love_a == love_b:
+            love_b = random.choice(MISTIK_LOVE)
+        return ("💞 Гадание на любовь\n\n"
+                "Чат: " + random.choice(MISTIK_CHAT) + "\n\n"
+                "@" + a + ": " + love_a + "\n"
+                "@" + b + ": " + love_b + "\n\n"
+                "Пара: " + random.choice(MISTIK_LOVE))
+    money_a, money_b = random.choice(MISTIK_MONEY), random.choice(MISTIK_MONEY)
+    while money_a == money_b:
+        money_b = random.choice(MISTIK_MONEY)
+    return ("💰 Гадание на деньги\n\n"
+            "Чат: " + random.choice(MISTIK_CHAT) + "\n\n"
+            "@" + a + ": " + money_a + "\n"
+            "@" + b + ": " + money_b + "\n\n"
+            "Совет: " + random.choice(MISTIK_MONEY))
+
+
+def mistik_names(uid: int, args: str):
+    words = [w.strip().lstrip("@") for w in (args or "").split() if w.strip().startswith("@")]
+    if len(words) < 2:
+        words = [w.strip() for w in (args or "").split() if w.strip()]
+    own = owner_username(uid) or "ты"
+    if len(words) == 1:
+        return own, words[0].lstrip("@")
+    if len(words) >= 2:
+        return words[0].lstrip("@"), words[1].lstrip("@")
+    return None, None
+
+
+@dp.message(Command("mistik"))
+async def cmd_mistik(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if "mistik" not in installed_modules(uid):
+        await message.answer("Модуль не установлен. Открой Панельку → Модули → Установить.")
+        return
+    a, b = mistik_names(uid, _cmd_arg(message))
+    if not a or not b:
+        await message.answer("Пришли два ника: /mistik @ник1 @ник2 — или один ник друга, если он есть в базе.")
+        return
+    key = mistik_key(a, b, "", message.chat.id)
+    await message.answer(mistik_intro(a, b), reply_markup=mistik_keyboard(key))
+
+
+@dp.business_message(Command("mistik"))
+async def biz_mistik(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    owner = conn_owner(cid)
+    sender = message.from_user.id if message.from_user else 0
+    if not owner or int(sender) != int(owner):
+        return
+    await _drop_cmd(message, cid)
+    if "mistik" not in installed_modules(owner):
+        await biz_say(message, cid, "Модуль не установлен. Открой Панельку → Модули → Установить.")
+        return
+    info = {}
+    try:
+        info = (store.peers(cid) or {}).get(message.chat.id) or {}
+    except Exception:
+        info = {}
+    a = (message.from_user.username if message.from_user else "") or "ты"
+    b = (info.get("username") or "").lstrip("@") or (info.get("name") or "собеседник")
+    key = mistik_key(a, b, cid, message.chat.id)
+    try:
+        await message.bot.send_message(
+            message.chat.id, mistik_intro(a, b),
+            business_connection_id=cid, reply_markup=mistik_keyboard(key)
+        )
+    except Exception:
+        await biz_say(message, cid, "Не получилось открыть гадание, попробуйте ещё раз.")
+
+
+@dp.callback_query(F.data.startswith("mys:"))
+async def cb_mistik(cq: CallbackQuery) -> None:
+    parts = (cq.data or "").split(":")
+    mode = parts[1] if len(parts) > 1 else ""
+    key = parts[2] if len(parts) > 2 else ""
+    ctx = MISTIK_CTX.get(key)
+    if not ctx:
+        await cq.answer("Гадание устарело, пришли /mistik заново", show_alert=True)
+        return
+    uid = cq.from_user.id if cq.from_user else 0
+    if "mistik" not in installed_modules(uid):
+        await cq.answer("Модуль не установлен", show_alert=True)
+        return
+    text = mistik_text(mode, ctx)
+    try:
+        if ctx.get("cid") and ctx.get("chat"):
+            await cq.bot.send_message(ctx["chat"], text, business_connection_id=ctx["cid"])
+        else:
+            await cq.bot.send_message(cq.from_user.id, text)
+        await cq.answer("Готово")
+    except Exception:
+        await cq.answer("Не удалось отправить, попробуйте ещё раз", show_alert=True)
 
 
 async def _drop_or_noop(message: Message) -> None:

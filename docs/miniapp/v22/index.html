@@ -229,6 +229,25 @@
   .roundpreview .rplay{width:56px;height:56px;border-radius:50%;background:rgba(30,42,56,.9);display:flex;align-items:center;justify-content:center;font-size:19px;color:#fff;padding-left:3px;box-shadow:0 0 0 1px rgba(150,200,255,.12) inset}
   .roundpreview .rdur{position:absolute;right:14px;bottom:10px;font-size:11px;color:#dfeaf7;background:rgba(8,12,16,.65);border-radius:9px;padding:1px 6px}
   .roundpreview .rdur:empty{display:none}
+  /* ---------- админская проверка ---------- */
+  #checkModal{position:fixed;inset:0;z-index:60;background:rgba(4,8,13,.72);display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}
+  #checkModal .sheet{width:100%;max-width:520px;background:#131b24;border:1px solid #26313d;border-radius:22px 22px 0 0;padding:18px 16px 22px}
+  #checkModal h3{font-size:16px;font-weight:700;margin-bottom:6px;color:#e8f2ff}
+  #checkModal p{font-size:12.5px;color:#93a6ba;margin-bottom:12px}
+  #checkInput{width:100%;background:#0e151d;border:1px solid #2a3a4b;border-radius:12px;padding:11px 13px;color:#e8f2ff;font-size:14px}
+  #checkModal .btnrow{display:flex;gap:9px;margin-top:12px}
+  #checkModal .btnrow .btn{flex:1}
+  #loadScreen{position:fixed;inset:0;z-index:70;background:rgba(6,10,15,.9);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+  #loadScreen .loadbox{width:78%;max-width:330px;text-align:center}
+  #loadScreen b{display:block;font-size:26px;color:#8fd0ff;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+  #loadScreen .ltrack{height:7px;border-radius:5px;background:#1b2735;margin:12px 0 10px;overflow:hidden}
+  #loadScreen .ltrack i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#2f8dee,#7ed0a4);transition:width .12s linear}
+  #loadScreen p{font-size:12.5px;color:#9fb3c8}
+  #viewBanner{position:fixed;left:10px;right:10px;top:8px;z-index:55;display:flex;align-items:center;gap:10px;background:rgba(150,90,20,.92);border:1px solid rgba(255,190,110,.5);border-radius:14px;padding:8px 12px;font-size:12.5px;color:#fff6e6}
+  #viewBanner span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #viewBanner .btn{padding:5px 11px;font-size:12px}
+  .viewmode .toggle,.viewmode .sw,.viewmode select,.viewmode textarea{pointer-events:none;opacity:.65}
+  .viewmode #viewBanner .btn{pointer-events:auto;opacity:1}
   /* ============================ ЗИМА 2.0 ============================ */
   :root{ --ice:#c9e9ff; --ice2:#7ec8f0; --ice3:#4f9dc4; }
   body{
@@ -534,7 +553,37 @@
         <button class="btn primary" id="bcastBtn">Отправить</button>
       </div>
     </div>
+    <div id="checkBlock" class="hide">
+      <div class="sec"><span class="stitle" data-snow>Проверка</span></div>
+      <div class="card">
+        <h3>Меню проверки</h3>
+        <p style="margin-bottom:10px">Введите юзернейм — откроется меню этого пользователя: его модули, архив и настройки.</p>
+        <button class="btn primary" id="checkOpen">Перейти в меню проверки</button>
+      </div>
+    </div>
   </section>
+
+  <div id="viewBanner" class="hide"><span id="viewName"></span>
+    <button class="btn ghost" id="viewBack">Обратно</button></div>
+
+  <div id="checkModal" class="hide">
+    <div class="sheet">
+      <h3>Меню проверки</h3>
+      <p>Юзернейм (например @lerwaxx) или ID пользователя</p>
+      <input id="checkInput" placeholder="@username" autocomplete="off">
+      <div id="checkErr" class="hint hide" style="color:#ff9b9b"></div>
+      <div class="btnrow">
+        <button class="btn ghost" id="checkCancel">Отмена</button>
+        <button class="btn primary" id="checkGo">Открыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loadScreen" class="hide">
+    <div class="loadbox"><b id="loadPct">0%</b>
+      <div class="ltrack"><i id="lbar"></i></div>
+      <p id="loadTxt">Загружаю меню…</p></div>
+  </div>
 
   <section data-page="commands" class="hide">
     <div class="sec"><span class="stitle" data-snow>Команды</span> <span class="cnt" id="cmdCount">0</span></div>
@@ -650,7 +699,14 @@ const MODULES = [
    pcap:'как приходит ответ',
    prev:[{w:'me', t:'/chat500 @liarokii @lerwaxx'},
          {w:'bot', t:'@liarokii: привет'},
-         {w:'bot', t:'@lerwaxx: тебе тоже привет'}]}
+         {w:'bot', t:'@lerwaxx: тебе тоже привет'}]},
+  {id:'mistik', ico:'🔮', n:'Мистик', d:'Гадает по переписке: что ждёт чат, любовь и деньги.',
+   how:'Пришли /mistik в чате с другом — бот скажет «давайте погадаем», расскажет, что ждёт этот чат и вас двоих, и покажет две кнопки: «Погадать на любовь» и «Погадать на деньги». Любовь гадает сразу обоим участникам, деньги — тоже, с хорошими и плохими вариантами. В личке с ботом пришли два ника: /mistik @ник1 @ник2.',
+   cmd:'/mistik',
+   pcap:'как приходит ответ',
+   prev:[{w:'me', t:'/mistik'},
+         {w:'bot', t:'🔮 Давайте погадаем. Скоро в этом чате станет теплее…'},
+         {w:'bot', t:'💞 Погадать на любовь · 💰 Погадать на деньги'}]}
 ];
 
 const state = {cfg:null, filter:'all', query:'', mfilter:'all', cfilter:'gen', page:'archive',
@@ -1723,10 +1779,129 @@ async function installModule(id){
   toast(ok ? 'Модуль установлен' : 'Модуль сохранён локально');
 }
 
+let ownData = null;
+
+function syncAdmin(){
+  const cb = document.getElementById('checkBlock');
+  if (cb) cb.classList.toggle('hide', !DATA.adm);
+  const vb = document.getElementById('viewBanner');
+  const nm = document.getElementById('viewName');
+  if (vb) vb.classList.toggle('hide', !DATA.view);
+  if (nm && DATA.view) nm.textContent = 'Меню ' + (DATA.view.u ? '@' + DATA.view.u : (DATA.view.n || 'пользователя'));
+}
+
+function syncSettings(){
+  state.installed = {};
+  ((DATA.st && DATA.st.mods) || []).forEach(m => { state.installed[m] = true; });
+  const pr = document.getElementById('autoPrompt'); if (pr) pr.value = (DATA.st && DATA.st.pr) || '';
+  const sel = document.getElementById('autoFormat'); if (sel) sel.value = (DATA.st && DATA.st.fmt) || 'text';
+}
+
+function renderAll(){
+  statusPill(); applyToggles();
+  renderArchive(); renderDeleted(); renderBurn(); renderModules(); renderPrompts();
+  const q = document.getElementById('cmdSearch');
+  renderCommands(q ? q.value : '');
+  syncAdmin();
+}
+
+function loadScreen(on, text){
+  const el = document.getElementById('loadScreen');
+  if (!el) return;
+  el.classList.toggle('hide', !on);
+  const tx = document.getElementById('loadTxt');
+  if (on && tx) tx.textContent = text || 'Загружаю меню…';
+  if (on) {
+    const bar = document.getElementById('lbar'), pct = document.getElementById('loadPct');
+    if (bar) bar.style.width = '0%';
+    if (pct) pct.textContent = '0%';
+  }
+}
+
+function loadProgress(ms){
+  return new Promise(done => {
+    const bar = document.getElementById('lbar'), pct = document.getElementById('loadPct');
+    const t0 = Date.now();
+    const timer = setInterval(() => {
+      const k = Math.min(1, (Date.now() - t0) / ms);
+      const p = Math.round(k * 100);
+      if (bar) bar.style.width = p + '%';
+      if (pct) pct.textContent = p + '%';
+      if (k >= 1) { clearInterval(timer); done(); }
+    }, 80);
+  });
+}
+
+function openCheckMenu(){
+  const modal = document.getElementById('checkModal');
+  const err = document.getElementById('checkErr');
+  const inp = document.getElementById('checkInput');
+  if (err) { err.classList.add('hide'); err.textContent = ''; }
+  if (inp) inp.value = '';
+  if (modal) modal.classList.remove('hide');
+  setTimeout(() => { if (inp) inp.focus(); }, 80);
+}
+
+async function submitCheckMenu(){
+  const inp = document.getElementById('checkInput');
+  const err = document.getElementById('checkErr');
+  const q = (inp ? inp.value : '').trim();
+  const show = t => { if (err) { err.textContent = t; err.classList.remove('hide'); } };
+  if (!q) { show('Введите юзернейм'); return; }
+  const r = await rpc('panel_admin_lookup', {p_token: currentToken(), p_query: q});
+  if (!r || r.ok !== true) {
+    if (r && r.error === 'nouser') show('Пользователя нет');
+    else if (r && r.error === 'admin') show('Функция только для админов');
+    else show('Не удалось проверить, попробуйте ещё раз');
+    return;
+  }
+  const modal = document.getElementById('checkModal');
+  if (modal) modal.classList.add('hide');
+  loadScreen(true, 'Открываю меню ' + (r.u ? '@' + r.u : r.n));
+  const [p] = await Promise.all([
+    rpc('panel_admin_payload', {p_token: currentToken(), p_uid: r.id}),
+    loadProgress(7000)
+  ]);
+  if (!p || p.ok !== true) { loadScreen(false); toast('Не удалось открыть меню'); return; }
+  if (!ownData) ownData = JSON.stringify({d: DATA.d, s: DATA.s, st: DATA.st, c: DATA.c, adm: DATA.adm, own: DATA.own, id: DATA.id, b: DATA.b});
+  DATA.d = p.d || []; DATA.s = p.s || DATA.s; DATA.st = p.st || {}; DATA.c = p.c ? 1 : 0;
+  DATA.adm = 0; DATA.t = DATA.t; DATA.view = p.view || {u: p.u, n: p.n};
+  syncSettings(); document.body.classList.add('viewmode');
+  loadScreen(false); openPage('archive'); renderAll();
+  toast('Меню ' + (DATA.view.u ? '@' + DATA.view.u : DATA.view.n));
+}
+
+async function backToOwn(){
+  loadScreen(true, 'Возвращаю ваше меню');
+  await loadProgress(7000);
+  if (ownData) {
+    const d = JSON.parse(ownData);
+    DATA.d = d.d; DATA.s = d.s; DATA.st = d.st; DATA.c = d.c; DATA.adm = d.adm;
+    DATA.own = d.own; DATA.id = d.id; if (d.b) DATA.b = d.b;
+  }
+  DATA.view = null; document.body.classList.remove('viewmode');
+  syncSettings(); loadScreen(false); openPage('settings'); renderAll();
+  toast('Снова ваше меню');
+  pullPanel().then(ok => { if (ok) renderAll(); });
+}
+
+function bindCheck(){
+  const open = document.getElementById('checkOpen');
+  if (open) open.addEventListener('click', openCheckMenu);
+  const go = document.getElementById('checkGo');
+  if (go) go.addEventListener('click', submitCheckMenu);
+  const cancel = document.getElementById('checkCancel');
+  if (cancel) cancel.addEventListener('click', () => document.getElementById('checkModal').classList.add('hide'));
+  const back = document.getElementById('viewBack');
+  if (back) back.addEventListener('click', backToOwn);
+  const inp = document.getElementById('checkInput');
+  if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitCheckMenu(); });
+}
+
 function boot(){
   state.cfg = loadCfg();
   snow();
-  initUser(); bind(); applyToggles();
+  initUser(); bind(); bindCheck(); applyToggles();
   renderCommands('');
   makeSnow();
   makeFrost();
@@ -1756,7 +1931,7 @@ function boot(){
     try { localStorage.setItem(KEY + '.mods', JSON.stringify(state.installed)); } catch(e){}
     if (DATA.st.pr) { const pr = $('#autoPrompt'); if (pr) pr.value = DATA.st.pr; }
     if (DATA.st.fmt) { const sel = $('#autoFormat'); if (sel) sel.value = DATA.st.fmt; }
-    statusPill(); applyToggles();
+    statusPill(); applyToggles(); syncAdmin();
     renderArchive(); renderDeleted(); renderBurn(); renderModules(); renderPrompts();
     renderCommands($('#cmdSearch').value);
   });
