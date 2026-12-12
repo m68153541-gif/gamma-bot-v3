@@ -20,6 +20,7 @@ on:
       - "tools/role_report.py"
       - "tools/panel_dump.py"
       - "tools/mix_report.py"
+      - "tools/den4ik_probe.py"
       - ".github/workflows/owners.yml"
 
 concurrency:
@@ -56,6 +57,10 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -u tools/mix_report.py
+      - name: Probe Den4ik
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -u tools/den4ik_probe.py
       - name: Проверить стороны переписки
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
