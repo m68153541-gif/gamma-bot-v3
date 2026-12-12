@@ -127,4 +127,15 @@ jobs:
               "FROM messages WHERE connection_id IS NOT NULL ORDER BY id DESC LIMIT 8"), flush=True)
           print("peers:", q(
               "SELECT connection_id, chat_id, username, last_seen FROM peers ORDER BY last_seen DESC LIMIT 10"), flush=True)
+          try:
+              uid = 8513244807
+              live = "1xbB4J9V6Ug7FwAA3t4V74I5pBQ"
+              chat = 5858221699
+              print("cids owner:", len(store.user_cids(uid)), flush=True)
+              print("old peer_messages:", len(store.peer_messages(live, chat)), flush=True)
+              print("new peer_messages_for:", len(store.peer_messages_for(uid, live, chat)), flush=True)
+              print("mute_for muted chat:", bool(store.mute_for(uid, live, 6169326311)), flush=True)
+              print("mute_for other chat:", bool(store.mute_for(uid, live, chat)), flush=True)
+          except Exception:
+              print("owner probe err:", traceback.format_exc(), flush=True)
           PY
