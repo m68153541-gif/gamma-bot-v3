@@ -113,15 +113,6 @@ PROMPTS = {
 }
 
 MODULES = {
-    "autoai": ("ИИ-ответчик", "Отвечай вместо владельца коротко и по делу.", "/autoai on"),
-    "afk": ("Режим AFK", "Отвечай заготовкой, пока владельца нет.", "/afk on"),
-    "sales": ("Продажи", "Веди к сделке мягко: выгода, ответ на возражение.", "/autoai on"),
-    "support": ("Поддержка", "Вежливо: сначала решение, потом уточнение.", "/vopros"),
-    "digest": ("Пересказ переписки", "Сжимай диалог в пять пунктов.", "/promts"),
-    "brief": ("Кратко", "Не больше двух предложений.", "/andir"),
-    "strict": ("Строгий тон", "Официально, сухо, без смайликов.", "/dir"),
-    "translate": ("Переводчик", "Переводи на язык собеседника, сохраняя тон.", "пришли текст"),
-    "remind": ("Напоминания", "Подсказывай, с кем переписка затихла.", "/autoai on"),
     "chat500": ("Чат 500", "Выгружает последние 500 сообщений переписки по двум никам.", "/chat500 @ник1 @ник2"),
 }
 
@@ -2159,7 +2150,7 @@ async def chat500_send(answer, uid: int, args: str) -> None:
 async def cmd_chat500(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
     if "chat500" not in installed_modules(uid):
-        await message.answer("«🧩 Сначала установи модуль «Чат 500»: Панелька → Модули → Установить.»")
+        await message.answer("«🧩 Модуль не установлен. Открой Панельку → Модули → Установить.»")
         return
     await _drop_or_noop(message)
     await chat500_send(message.answer, uid, _cmd_arg(message))
@@ -2176,7 +2167,7 @@ async def biz_chat500(message: Message) -> None:
         return
     await _drop_cmd(message, cid)
     if "chat500" not in installed_modules(owner):
-        await biz_say(message, cid, "🧩 Сначала установи модуль «Чат 500»: Панелька → Модули → Установить.")
+        await biz_say(message, cid, "🧩 Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     async def answer(text: str) -> None:
         await biz_say(message, cid, text)
