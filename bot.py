@@ -494,10 +494,18 @@ async def maybe_auto_reply(message: Message) -> None:
     if owner_id and int(message.from_user.id) == int(owner_id):
         return
     text = (message.text or message.caption or "").strip() or placeholder(message)
+    if text.startswith("/"):
+        return
     try:
         st = store.settings_map(int(owner_id)) if owner_id else {}
     except Exception:
         return
+    try:
+        if store.get_mute(cid, message.chat.id):
+            print(f"[afk] чат {message.chat.id} на mute, автоответ не отправляю", flush=True)
+            return
+    except Exception:
+        pass
     afk_on = st.get("afk") == "1"
     ai_on = st.get("autoai") == "1"
     print(f"[afk] cid={cid} chat={message.chat.id} afk={afk_on} ai={ai_on}", flush=True)
@@ -1895,7 +1903,7 @@ async def biz_mute(message: Message) -> None:
         except Exception:
             pass
     await _drop_cmd(message, cid)
-    await biz_say(message, cid, "🔇 Автоответы в этом чате выключены." if done
+    await biz_say(message, cid, "🔇 Бот больше не отвечает здесь автоматически. Команды работают как обычно." if done
                   else "⚠️ Не получилось выключить автоответы, попробуй ещё раз.")
 
 
@@ -1915,7 +1923,7 @@ async def biz_unmute(message: Message) -> None:
         except Exception:
             pass
     await _drop_cmd(message, cid)
-    await biz_say(message, cid, "🔊 Автоответы снова включены." if done
+    await biz_say(message, cid, "🔊 Бот снова может отвечать автоматически, когда ты офлайн." if done
                   else "⚠️ Не получилось включить автоответы, попробуй ещё раз.")
 
 
@@ -2126,20 +2134,6 @@ async def _handle_business_message(message: Message) -> None:
         chat = message.chat
         peer_username = getattr(chat, "username", "") or ""
         peer_name = getattr(chat, "full_name", "") or ""
-    muted = None
-    try:
-        muted = store.get_mute(cid, message.chat.id)
-    except Exception:
-        muted = None
-    if muted and not from_me:
-        try:
-            await message.bot.delete_business_messages(
-                business_connection_id=cid, message_ids=[message.message_id]
-            )
-            print(f"[mute] сообщение от {message.chat.id} удалено", flush=True)
-        except Exception as exc:
-            print(f"[mute] удалить не удалось: {type(exc).__name__}", flush=True)
-        return
     if owner_id is not None and int(message.chat.id) == int(owner_id):
         print(f"[business] чат с самим собой пропущен: {message.chat.id}", flush=True)
         try:
