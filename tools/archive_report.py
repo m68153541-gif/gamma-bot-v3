@@ -65,6 +65,21 @@ def main() -> None:
     ) or {}
     print(f"всего таких chat_id: {int(total_dup.get('c') or 0)}", flush=True)
 
+    print("", flush=True)
+    print("что увидит пользователь в архиве:", flush=True)
+    owners = {}
+    for cid, info in conns.items():
+        owners.setdefault(int(info.get("user_id") or 0), []).append(cid)
+    for uid, cids in sorted(owners.items(), key=lambda kv: -len(kv[1])):
+        mine = store.panel_cids(uid)
+        foreign = [c for c in mine if int((conns.get(c) or {}).get("user_id") or 0) != uid]
+        dialogs = store.panel_dialogs(mine, 500)
+        print(
+            f"  user={uid} подключений={len(cids)} в_панели={len(mine)} "
+            f"диалогов={len(dialogs)} чужих_подключений={len(foreign)}",
+            flush=True,
+        )
+
 
 if __name__ == "__main__":
     main()

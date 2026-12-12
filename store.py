@@ -271,9 +271,8 @@ def connections() -> dict:
 
 
 def panel_cids(user_id: int):
+    """Только подключения этого владельца. Чужие не отдаём даже главному админу."""
     rows = connections()
-    if int(user_id) == 8513244807:
-        return list(rows)
     return [cid for cid, info in rows.items() if int(info.get("user_id") or 0) == int(user_id)]
 
 
