@@ -19,9 +19,6 @@ on:
       - "tools/mute_diag.py"
       - "tools/role_report.py"
       - "tools/panel_dump.py"
-      - "tools/mix_report.py"
-      - "tools/den4ik_probe.py"
-      - "tools/panel_view.py"
       - ".github/workflows/owners.yml"
 
 concurrency:
@@ -50,23 +47,6 @@ jobs:
           else
             python -u tools/archive_report.py
           fi
-      - name: Дамп диалогов админа
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python -u tools/panel_dump.py 8513244807
-      - name: Сверка сторон по нику
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python -u tools/mix_report.py
-      - name: Panel view liarokii
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          USER_IDS: "8513244807,6169326311,5858221699"
-        run: python -u tools/panel_view.py
-      - name: Probe Den4ik
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python -u tools/den4ik_probe.py
       - name: Проверить стороны переписки
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
