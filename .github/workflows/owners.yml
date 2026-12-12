@@ -21,6 +21,7 @@ on:
       - "tools/chats_audit.py"
       - "tools/dup_check.py"
       - "tools/write_audit.py"
+      - "tools/owner_view.py"
       - "tools/panel_dump.py"
       - ".github/workflows/owners.yml"
 
@@ -72,6 +73,10 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -u tools/write_audit.py
+      - name: Что видит каждый
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -u tools/owner_view.py
       - name: Диагностика мута
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
