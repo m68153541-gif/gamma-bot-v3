@@ -1,0 +1,96 @@
+"""Проверка, почему разбор переписки возвращает отказ вместо анализа.
+
+Печатает объёмы архива, реальный ответ модели на правила разбора и ответ
+обычного чата на вопрос про администраторов.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from google.genai import types  # noqa: E402
+
+import bot  # noqa: E402
+import store  # noqa: E402
+
+
+def counts() -> None:
+    for table in ("messages", "dialogs", "peers", "connections"):
+        try:
+            row = store._one(f"SELECT COUNT(*) AS c FROM {table}") or {}
+            print(f"{table}: {int(row.get('c') or 0)}", flush=True)
+        except Exception as exc:
+            print(f"{table}: ошибка {type(exc).__name__}", flush=True)
+
+
+def real_transcript() -> str:
+    try:
+        rows = store._rows(
+            "SELECT id, owner_user_id, peer_username FROM dialogs d"
+            " WHERE EXISTS (SELECT 1 FROM messages m WHERE m.dialog_id = d.id)"
+            " ORDER BY last_seen DESC LIMIT 1"
+        )
+    except Exception as exc:
+        print("диалоги: ошибка", type(exc).__name__, flush=True)
+        return ""
+    if not rows:
+        print("диалогов с сообщениями нет", flush=True)
+        return ""
+    did = int(rows[0]["id"])
+    msgs = store._rows(
+        "SELECT author_username, role, text FROM messages WHERE dialog_id = %s"
+        " ORDER BY id DESC LIMIT 40",
+        (did,),
+    )
+    lines = []
+    for m in reversed(msgs):
+        who = m["author_username"] or ("я" if (m["role"] or "") == "me" else "собеседник")
+        lines.append(f"@{who}: {(m['text'] or '')[:200]}")
+    print(f"диалог {did}: сообщений {len(msgs)}", flush=True)
+    return "\n".join(lines)
+
+
+def try_spy(label: str, rules: str, data: str) -> None:
+    print(f"--- {label} ---", flush=True)
+    print("данные:", (data or "")[:200].replace("\n", " | "), flush=True)
+    try:
+        reply = bot.db_ask(rules, data)
+        print("ОТВЕТ:", (reply or "")[:600], flush=True)
+    except Exception as exc:
+        print("ОШИБКА:", type(exc).__name__, str(exc)[:200], flush=True)
+
+
+def main() -> None:
+    counts()
+
+    synthetic = (
+        "=== @anna ===\n@anna: привет, как дела?\n@owner: норм, ты как?\n"
+        "@anna: тоже хорошо, давай в субботу погуляем\n@owner: давай"
+    )
+    try_spy("правила пары на синтетике", bot.SPY_PAIR_RULES, synthetic)
+
+    real = real_transcript()
+    if real:
+        try_spy("правила пары на реальной переписке", bot.SPY_PAIR_RULES, real)
+
+    try_spy(
+        "правила «обо мне» на синтетике",
+        bot.SPY_ME_RULES,
+        synthetic + "\n\n=== @boris ===\n@boris: привет\n@owner: привет",
+    )
+
+    print("--- обычный чат про админов ---", flush=True)
+    try:
+        reply = bot.ask_model(
+            [types.Part.from_text(text="что известно про @liarokii и @lerwaxx?")],
+            [],
+            bot.SYSTEM_PROMPT,
+        )
+        print("ОТВЕТ:", (reply or "")[:600], flush=True)
+    except Exception as exc:
+        print("ОШИБКА:", type(exc).__name__, str(exc)[:200], flush=True)
+
+
+if __name__ == "__main__":
+    main()
