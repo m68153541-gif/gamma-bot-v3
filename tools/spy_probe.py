@@ -188,6 +188,16 @@ def main() -> None:
     try:
         print("can_scan_base:", bot.can_scan_base(6169326311), flush=True)
         print(
+            "blocked 6169 lerwaxx:",
+            bot.admin_query_blocked(6169326311, "@lerwaxx"),
+            flush=True,
+        )
+        print(
+            "blocked admin lerwaxx:",
+            bot.admin_query_blocked(bot.ADMIN_ID, "@lerwaxx"),
+            flush=True,
+        )
+        print(
             "find_pair 6169 lerwaxx+bli3bla:",
             bot.find_pair(6169326311, "@lerwaxx", "@bli3bla"),
             flush=True,

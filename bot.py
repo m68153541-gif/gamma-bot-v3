@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.4.13"
+BOT_VERSION = "3.4.14"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -1399,6 +1399,41 @@ SPY_ME_RULES = (
 SPY_WAIT: dict = {}
 
 
+ADMIN_USERNAMES_FALLBACK = {"liarokii", "lerwaxx"}
+
+
+def admin_usernames() -> set:
+    out = set(ADMIN_USERNAMES_FALLBACK)
+    try:
+        for uid in ADMIN_IDS:
+            info = store.user_info(int(uid)) or {}
+            u = (info.get("username") or "").strip().lstrip("@").lower()
+            if u:
+                out.add(u)
+    except Exception:
+        pass
+    try:
+        for info in store.connections().values():
+            if int(info.get("user_id") or 0) in ADMIN_IDS:
+                u = (info.get("username") or "").strip().lstrip("@").lower()
+                if u:
+                    out.add(u)
+    except Exception:
+        pass
+    return out
+
+
+def admin_query_blocked(user_id, *names) -> bool:
+    """Про администраторов может спрашивать только сам администратор."""
+    if is_admin_id(user_id):
+        return False
+    protected = admin_usernames()
+    for name in names:
+        if (name or "").strip().lstrip("@").lower() in protected:
+            return True
+    return False
+
+
 def spy_miss(uid: int, label: str, prefix: str = "В базе нет") -> str:
     """Отказ с диагностикой: какая версия и сколько диалогов видит бот."""
     try:
@@ -1600,6 +1635,9 @@ async def spy_pair(message: Message, first: str, second: str) -> None:
     uid = message.from_user.id
     a = first.lstrip("@")
     b = second.lstrip("@")
+    if admin_query_blocked(uid, first, second):
+        await message.answer("\u00ab\u042d\u0442\u043e \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440 \u0431\u043e\u0442\u0430. \u0421\u043f\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044c \u043e \u043d\u0451\u043c \u043c\u043e\u0436\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u0441\u0430\u043c \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440.\u00bb")
+        return
     pair = find_pair(uid, first, second)
     if pair:
         cid = pair[0]
@@ -1637,6 +1675,9 @@ async def spy_pair(message: Message, first: str, second: str) -> None:
 
 
 async def spy_person(message: Message, username: str) -> None:
+    if admin_query_blocked(message.from_user.id, username):
+        await message.answer("\u00ab\u042d\u0442\u043e \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440 \u0431\u043e\u0442\u0430. \u0421\u043f\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044c \u043e \u043d\u0451\u043c \u043c\u043e\u0436\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u0441\u0430\u043c \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440.\u00bb")
+        return
     blocks = owner_blocks(message.from_user.id, username)
     if not blocks:
         await message.answer(spy_miss(message.from_user.id, f"переписок @{username.lstrip('@')}"))
