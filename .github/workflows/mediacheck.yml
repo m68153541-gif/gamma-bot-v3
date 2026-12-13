@@ -32,18 +32,23 @@ jobs:
           print("MISSING:", missing.get("c"), flush=True)
           for r in store._rows("SELECT media, COUNT(*) AS c FROM messages WHERE media <> '' GROUP BY media"):
               print("TYPE", r["media"], r["c"], flush=True)
-          row = store._one(
-              "SELECT d.owner_user_id AS uid, m.id AS mid FROM messages m"
-              " JOIN dialogs d ON d.id = m.dialog_id"
-              " JOIN media_blobs b ON b.message_id = m.id"
-              " ORDER BY m.id DESC LIMIT 1"
+          rows = store._rows(
+              "SELECT m.id, m.dialog_id, m.connection_id, m.chat_id, m.media,"
+              " length(b.data) AS blob FROM messages m"
+              " LEFT JOIN media_blobs b ON b.message_id = m.id"
+              " WHERE m.media <> '' ORDER BY m.id"
           )
-          if row:
-              token = store.save_panel_cache(int(row["uid"]), {"t": "check"})
-              res = store._one("SELECT panel_media(%s, %s) AS r", (token, int(row["mid"])))
-              data = ((res or {}).get("r") or {})
-              print("PANEL_MEDIA:", "OK" if data.get("data") else "NULL",
-                    "bytes=", len(data.get("data") or ""), flush=True)
-          else:
-              print("PANEL_MEDIA: no media rows", flush=True)
+          for m in rows:
+              did = m["dialog_id"]
+              owner = None
+              if did:
+                  d = store._one("SELECT owner_user_id AS o FROM dialogs WHERE id = %s", (did,))
+                  owner = (d or {}).get("o")
+              res = None
+              if owner:
+                  token = store.save_panel_cache(int(owner), {"t": "check"})
+                  r = store._one("SELECT panel_media(%s, %s) AS r", (token, int(m["id"])))
+                  res = "OK" if ((r or {}).get("r") or {}).get("data") else "NULL"
+              print("M", m["id"], "did=", did, "owner=", owner, "blob=", m["blob"],
+                    "conn=", bool(m["connection_id"]), "pm=", res, flush=True)
           PY
