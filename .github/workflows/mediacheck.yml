@@ -62,4 +62,9 @@ jobs:
               " ORDER BY m.id DESC LIMIT 20"
           ):
               print("NOFID", r["id"], "did=", r["dialog_id"], r["media"], flush=True)
+          for r in store._rows(
+              "SELECT kind, cid, ts FROM events WHERE kind LIKE 'media%' ORDER BY ts DESC LIMIT 10"
+          ):
+              print("EV", r["kind"], r["cid"], r["ts"], flush=True)
+          print("RESAVE_FLAG:", store.get_setting(0, "media_resave_v2", ""), flush=True)
           PY
