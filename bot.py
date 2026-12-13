@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.4.6"
+BOT_VERSION = "3.4.7"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -147,6 +147,7 @@ PROMPTS = {
 MODULES = {
     "chat500": ("Чат 500", "Выгружает последние 500 сообщений переписки по двум никам.", "/chat500 @ник1 @ник2"),
     "mistik": ("Мистик", "Гадает по переписке: что ждёт чат, любовь и деньги.", "/mistik"),
+    "heart100": ("Heart 100", "15 вопросов на совместимость: оба отвечают кнопками, в конце проценты и совет.", "/heart100"),
 }
 
 
@@ -2595,6 +2596,205 @@ async def biz_sovet(message: Message) -> None:
 
 
 
+HEART_SESSIONS: dict = {}
+HEART_TTL = 3600
+
+HEART_RULES = (
+    "Ты ведущий игры на совместимость двух людей. Составь ровно 15 коротких вопросов. "
+    "Ответ верни строго JSON-массивом, без пояснений, без Markdown и без ```: "
+    '[{"q":"текст вопроса","a":["вариант 1","вариант 2","вариант 3"]}]. '
+    "В каждом вопросе от 2 до 4 вариантов, каждый вариант до 30 символов. "
+    "Вопросы про привычки, досуг, общение, планы и вкусы. Пиши по-русски."
+)
+
+HEART_FINAL_RULES = (
+    "Ты подводишь итог игры на совместимость по ответам двух людей. "
+    "Ответь коротко, 6-10 строк: первой строкой «Совместимость: NN%», "
+    "затем 2-3 предложения вывода и один конкретный совет. "
+    "Пиши по-русски, без Markdown и без звёздочек."
+)
+
+HEART_FALLBACK = [
+    {"q": "Как вы обычно проводите свободный вечер?", "a": ["Дома", "В гостях", "На улице", "По-разному"]},
+    {"q": "Что важнее в общении?", "a": ["Честность", "Юмор", "Забота", "Свобода"]},
+    {"q": "Как относитесь к спонтанным поездкам?", "a": ["Люблю", "Только по плану", "Редко"]},
+    {"q": "Кто первым пишет после ссоры?", "a": ["Я", "Он или она", "Оба", "Ждём"]},
+    {"q": "Сколько времени нужно наедине с собой?", "a": ["Мало", "Средне", "Много"]},
+    {"q": "Как вы просыпаетесь?", "a": ["Жаворонок", "Сова", "По-разному"]},
+    {"q": "Что выберете на свидании?", "a": ["Кино", "Прогулка", "Кафе", "Дом"]},
+    {"q": "Сообщения каждый день — это?", "a": ["Нужно", "Иногда", "Не важно"]},
+    {"q": "Что важнее в отношениях?", "a": ["Доверие", "Страсть", "Стабильность", "Дружба"]},
+    {"q": "Как принимаете решения?", "a": ["Логикой", "Чувствами", "Советуюсь"]},
+    {"q": "Идеальный отпуск?", "a": ["Море", "Горы", "Город", "Дома"]},
+    {"q": "Как относитесь к ревности?", "a": ["Нормально", "Плохо", "Зависит"]},
+    {"q": "Что делаете в плохой день?", "a": ["Молчу", "Говорю", "Ухожу", "Прошу поддержки"]},
+    {"q": "Насколько открыты с близкими?", "a": ["Полностью", "Частично", "Мало"]},
+    {"q": "Планы или импровизация?", "a": ["Планы", "Импровизация", "Середина"]},
+]
+
+
+def heart_parse(raw):
+    import json
+    text = (raw or "").strip()
+    if "```" in text:
+        parts = text.split("```")
+        text = parts[1] if len(parts) > 1 else text
+    text = text.strip()
+    if text.lower().startswith("json"):
+        text = text[4:].strip()
+    start = text.find("[")
+    end = text.rfind("]")
+    if start < 0 or end <= start:
+        return []
+    try:
+        data = json.loads(text[start:end + 1])
+    except Exception:
+        return []
+    out = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        q = str(item.get("q") or "").strip()
+        opts = [str(o).strip()[:30] for o in (item.get("a") or []) if str(o).strip()]
+        if q and 2 <= len(opts) <= 4:
+            out.append({"q": q[:200], "a": opts})
+    return out[:15]
+
+
+def heart_keyboard(key, qi, options):
+    rows = [[InlineKeyboardButton(text=opt, callback_data=f"hz:{key}:{qi}:{oi}")]
+            for oi, opt in enumerate(options)]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def heart_text(s):
+    q = s["questions"][s["idx"]]
+    got = len(s["answers"].get(s["idx"], {}))
+    tail = f"\n\nОтветили: {got} из 2" if got else "\n\nОтвечают оба, по одной кнопке."
+    return f"💘 Вопрос {s['idx'] + 1}/{len(s['questions'])}\n\n{q['q']}{tail}"
+
+
+async def heart_question(bot, s):
+    try:
+        msg = await bot.send_message(
+            s["chat"], heart_text(s),
+            business_connection_id=s["cid"],
+            reply_markup=heart_keyboard(s["key"], s["idx"], s["questions"][s["idx"]]["a"]),
+        )
+        s["msg_id"] = msg.message_id
+    except Exception as exc:
+        print(f"[heart] вопрос не отправлен: {type(exc).__name__}", flush=True)
+
+
+async def heart_finish(bot, s):
+    lines = []
+    for i, q in enumerate(s["questions"]):
+        ans = s["answers"].get(i, {})
+        mine = q["a"][ans[s["owner"]]] if ans.get(s["owner"]) is not None and ans[s["owner"]] < len(q["a"]) else "—"
+        theirs = q["a"][ans[s["peer"]]] if ans.get(s["peer"]) is not None and ans[s["peer"]] < len(q["a"]) else "—"
+        lines.append(f"{i + 1}. {q['q']}\nя: {mine}\nсобеседник: {theirs}")
+    try:
+        verdict = await asyncio.to_thread(db_ask, HEART_FINAL_RULES, "\n".join(lines))
+    except Exception:
+        verdict = "Не получилось подвести итог."
+    try:
+        await bot.send_message(s["chat"], "💘 Итог\n\n" + verdict, business_connection_id=s["cid"])
+    except Exception:
+        pass
+    HEART_SESSIONS.pop(s["key"], None)
+
+
+async def biz_heart100(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    uid = message.from_user.id if message.from_user else 0
+    try:
+        owner = int((store.connections().get(cid) or {}).get("user_id") or 0)
+    except Exception:
+        owner = 0
+    if not owner:
+        owner = uid
+    peer = int(message.chat.id)
+    await _drop_cmd(message, cid)
+    if "heart100" not in installed_modules(uid):
+        await biz_say(message, cid, "Модуль не установлен: включите Heart 100 во вкладке «Модули».")
+        return
+    if peer == int(owner):
+        await biz_say(message, cid, "Игра для двоих: начните её в переписке с другим человеком.")
+        return
+    now = time.monotonic()
+    for k in [k for k, v in list(HEART_SESSIONS.items()) if now - v.get("started", now) > HEART_TTL]:
+        HEART_SESSIONS.pop(k, None)
+    try:
+        raw = await asyncio.to_thread(db_ask, HEART_RULES, "Два человека в личной переписке.")
+        questions = heart_parse(raw)
+    except Exception as exc:
+        print(f"[heart] вопросы не получены: {type(exc).__name__}", flush=True)
+        questions = []
+    if len(questions) < 5:
+        questions = list(HEART_FALLBACK)
+    key = secrets.token_hex(4)
+    s = {
+        "key": key, "cid": cid, "chat": peer, "owner": int(owner), "peer": peer,
+        "questions": questions[:15], "idx": 0, "answers": {}, "msg_id": None, "started": now,
+    }
+    HEART_SESSIONS[key] = s
+    await biz_say(message, cid, "💘 Игра «Совместимость». Отвечаем оба, не подглядывая. 15 вопросов.")
+    await heart_question(message.bot, s)
+
+
+@dp.callback_query(F.data.startswith("hz:"))
+async def cb_heart(cq: CallbackQuery) -> None:
+    parts = (cq.data or "").split(":")
+    if len(parts) != 4:
+        await cq.answer()
+        return
+    key, qi, oi = parts[1], parts[2], parts[3]
+    s = HEART_SESSIONS.get(key)
+    if not s:
+        await cq.answer("Игра устарела, начните заново: /heart100", show_alert=True)
+        return
+    uid = cq.from_user.id if cq.from_user else 0
+    if int(uid) not in (int(s["owner"]), int(s["peer"])):
+        await cq.answer("Эта игра для двоих участников.", show_alert=True)
+        return
+    try:
+        qi = int(qi)
+        oi = int(oi)
+    except Exception:
+        await cq.answer()
+        return
+    if qi != s["idx"]:
+        await cq.answer("Этот вопрос уже закрыт.")
+        return
+    answers = s["answers"].setdefault(qi, {})
+    if uid in answers:
+        await cq.answer("Вы уже ответили на этот вопрос.")
+        return
+    answers[uid] = oi
+    await cq.answer("Ответ принят ✅")
+    if len(answers) < 2:
+        try:
+            await cq.bot.edit_message_text(
+                chat_id=s["chat"], message_id=s["msg_id"], text=heart_text(s),
+                business_connection_id=s["cid"],
+                reply_markup=heart_keyboard(s["key"], qi, s["questions"][qi]["a"]),
+            )
+        except Exception:
+            pass
+        return
+    try:
+        await cq.bot(DeleteBusinessMessages(business_connection_id=s["cid"], message_ids=[s["msg_id"]]))
+    except Exception:
+        pass
+    s["idx"] += 1
+    if s["idx"] < len(s["questions"]):
+        await heart_question(cq.bot, s)
+    else:
+        await heart_finish(cq.bot, s)
+
+
 BIZ_COMMANDS = {
     "mute": biz_mute,
     "id": biz_id,
@@ -2602,6 +2802,7 @@ BIZ_COMMANDS = {
     "online": biz_online,
     "stat": biz_stat,
     "sovet": biz_sovet,
+    "heart100": biz_heart100,
 }
 
 
