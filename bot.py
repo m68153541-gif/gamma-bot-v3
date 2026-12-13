@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.5.1"
+BOT_VERSION = "3.5.2"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -2324,6 +2324,35 @@ async def backfill_media(bot) -> None:
         MEDIA_BACKFILL_RUNNING = False
 
 
+async def resave_media(bot) -> None:
+    """Один раз перекачивает всё медиа заново: чинит записи, сохранённые до починки."""
+    try:
+        if store.get_setting(0, "media_resave_v2", "") == "1":
+            return
+    except Exception:
+        return
+    ok = fail = 0
+    try:
+        rows = await asyncio.to_thread(store.media_all, 500)
+        for row in rows:
+            mime = "audio/ogg" if row["media"] == "voice" else (
+                "video/mp4" if row["media"] in {"round", "video", "video_note"} else "image/jpeg"
+            )
+            if await media_download_save(bot, row["id"], row["file_id"], mime):
+                ok += 1
+            else:
+                fail += 1
+            await asyncio.sleep(0.2)
+        print(f"[resave] готово: ok={ok}, fail={fail}", flush=True)
+        try:
+            store.log_event("media_resave", f"ok={ok} fail={fail}")
+        except Exception:
+            pass
+        store.set_setting(0, "media_resave_v2", "1")
+    except Exception as exc:
+        print(f"[resave] не прошло: {type(exc).__name__}", flush=True)
+
+
 def conn_owner(cid: str) -> int:
     try:
         return int((store.connections().get(cid) or {}).get("user_id") or 0)
@@ -4162,6 +4191,7 @@ async def main() -> None:
     asyncio.create_task(heartbeat_loop())
     asyncio.create_task(watch_connections(bot))
     asyncio.create_task(backfill_media(bot))
+    asyncio.create_task(resave_media(bot))
     if not MIRRORS_OFF:
         asyncio.create_task(mirrors_loop())
     print("[boot] перехожу в polling, жду /start", flush=True)

@@ -1049,6 +1049,20 @@ def media_missing(limit: int = 100):
     ]
 
 
+def media_all(limit: int = 500):
+    """Все сообщения с медиа и file_id — для принудительного пересохранения."""
+    rows = _rows(
+        "SELECT id, file_id, media FROM messages"
+        " WHERE media <> '' AND COALESCE(file_id, '') <> ''"
+        " ORDER BY id DESC LIMIT %s",
+        (int(limit),),
+    )
+    return [
+        {"id": int(r["id"]), "file_id": r["file_id"] or "", "media": r["media"] or ""}
+        for r in rows
+    ]
+
+
 def cids_for_user(user_id: int) -> list:
     rows = connections()
     return [cid for cid, info in rows.items() if int(info.get("user_id") or 0) == int(user_id)]
