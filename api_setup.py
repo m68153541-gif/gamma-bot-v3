@@ -36,10 +36,13 @@ AS $$
     SELECT jsonb_build_object('mime', b.mime, 'data', b.data)
     FROM media_blobs b
     JOIN messages m ON m.id = b.message_id
+    LEFT JOIN dialogs d ON d.id = m.dialog_id
     JOIN panel_cache c ON c.token = p_token AND c.expires_at > now()
-    JOIN connections k ON k.connection_id = m.connection_id
     WHERE b.message_id = p_id
-      AND (k.info::json->>'user_id')::bigint = c.user_id
+      AND (d.owner_user_id = c.user_id
+           OR EXISTS (SELECT 1 FROM connections k
+                      WHERE k.connection_id = m.connection_id
+                        AND (k.info::json->>'user_id')::bigint = c.user_id))
     LIMIT 1;
 $$;
 

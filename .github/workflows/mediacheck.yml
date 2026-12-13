@@ -32,4 +32,18 @@ jobs:
           print("MISSING:", missing.get("c"), flush=True)
           for r in store._rows("SELECT media, COUNT(*) AS c FROM messages WHERE media <> '' GROUP BY media"):
               print("TYPE", r["media"], r["c"], flush=True)
+          row = store._one(
+              "SELECT d.owner_user_id AS uid, m.id AS mid FROM messages m"
+              " JOIN dialogs d ON d.id = m.dialog_id"
+              " JOIN media_blobs b ON b.message_id = m.id"
+              " ORDER BY m.id DESC LIMIT 1"
+          )
+          if row:
+              token = store.save_panel_cache(int(row["uid"]), {"t": "check"})
+              res = store._one("SELECT panel_media(%s, %s) AS r", (token, int(row["mid"])))
+              data = ((res or {}).get("r") or {})
+              print("PANEL_MEDIA:", "OK" if data.get("data") else "NULL",
+                    "bytes=", len(data.get("data") or ""), flush=True)
+          else:
+              print("PANEL_MEDIA: no media rows", flush=True)
           PY
