@@ -41,3 +41,26 @@ jobs:
 
           asyncio.run(main())
           PY
+      - name: Send custom emoji test
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          import asyncio, os
+          from aiogram import Bot
+
+          async def main():
+              bot = Bot(token=os.environ["TELEGRAM_BOT_TOKEN"])
+              text = 'Тест <tg-emoji emoji-id="5444993116476022238">🐱</tg-emoji> кастомных эмодзи'
+              try:
+                  m = await bot.send_message(8513244807, text, parse_mode="HTML")
+                  print("SEND_OK", m.message_id, flush=True)
+              except Exception as exc:
+                  print("SEND_FAIL", type(exc).__name__, str(exc)[:200], flush=True)
+              try:
+                  await bot.session.close()
+              except Exception:
+                  pass
+
+          asyncio.run(main())
+          PY
