@@ -19,6 +19,7 @@ from aiogram.types import (
     CallbackQuery,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    InputMediaPhoto,
     LabeledPrice,
     Message,
     PreCheckoutQuery,
@@ -62,7 +63,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.5.3"
+BOT_VERSION = "3.5.4"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -1885,24 +1886,42 @@ async def show_status(message: Message) -> None:
 
 
 async def push_card(callback: CallbackQuery, text: str, keyboard=None) -> None:
-    """Правит то же сообщение: подпись у фото или текст."""
+    """Правит то же сообщение: картинка, подпись и кнопки остаются одной карточкой."""
     m = callback.message
     if m is None:
         return
+    caption = (text or "")[:1024]
+
+    def soft(exc) -> bool:
+        return "message is not modified" in str(exc).lower()
+
     if getattr(m, "photo", None):
         try:
-            await m.edit_caption(caption=text[:1024], parse_mode="HTML", reply_markup=keyboard)
+            await m.edit_media(
+                media=InputMediaPhoto(media=m.photo[-1].file_id, caption=caption, parse_mode="HTML"),
+                reply_markup=keyboard,
+            )
             return
-        except TelegramBadRequest:
+        except TelegramBadRequest as exc:
+            if soft(exc):
+                return
+        except Exception:
             pass
+        try:
+            await m.edit_caption(caption=caption, parse_mode="HTML", reply_markup=keyboard)
+            return
+        except TelegramBadRequest as exc:
+            if soft(exc):
+                return
         except Exception:
             pass
     else:
         try:
             await m.edit_text(text, parse_mode="HTML", reply_markup=keyboard)
             return
-        except TelegramBadRequest:
-            pass
+        except TelegramBadRequest as exc:
+            if soft(exc):
+                return
         except Exception:
             pass
     try:
