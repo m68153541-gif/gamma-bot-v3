@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.4.12"
+BOT_VERSION = "3.4.13"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -1450,12 +1450,22 @@ def dialog_transcript(dialog_id: int, limit: int = 120) -> str:
     return "\n".join(lines)
 
 
+def can_scan_base(user_id) -> bool:
+    """Команды смотрят всю базу: админам и владельцам подключений."""
+    try:
+        if is_admin_id(user_id):
+            return True
+        return bool(store.panel_cids(int(user_id or 0)))
+    except Exception:
+        return False
+
+
 def find_peer(user_id: int, query: str):
     """Ищет собеседника. Админу — по всей базе, остальным — только свой архив."""
     q = (query or "").strip().lstrip("@").lower()
     if not q:
         return None
-    if is_admin_id(user_id):
+    if can_scan_base(user_id):
         try:
             dialogs = store.all_dialogs(2000)
         except Exception:
@@ -1506,7 +1516,7 @@ def find_pair(uid: int, first: str, second: str):
     b = second.strip().lstrip("@").lower()
     if not a or not b or a == b:
         return None
-    if is_admin_id(uid):
+    if can_scan_base(uid):
         ids = global_users_map()
         ia = ids.get(a)
         ib = ids.get(b)
@@ -1546,7 +1556,7 @@ def owner_blocks(user_id: int, username: str, per_peer: int = 20, max_peers: int
     """Блоки переписки. Админу — по всей базе, остальным — только свой архив."""
     target = (username or "").lstrip("@").lower()
     blocks = []
-    if is_admin_id(user_id):
+    if can_scan_base(user_id):
         ids = global_users_map()
         mine = (owner_username(user_id) or "").lower()
         wanted = int(user_id) if (not target or target == mine) else ids.get(target)

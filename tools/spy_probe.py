@@ -184,6 +184,26 @@ def main() -> None:
     except Exception as exc:
         print("GLOBAL SPY FAIL:", type(exc).__name__, str(exc)[:300], flush=True)
 
+    print("--- второй аккаунт 6169326311 ---", flush=True)
+    try:
+        print("can_scan_base:", bot.can_scan_base(6169326311), flush=True)
+        print(
+            "find_pair 6169 lerwaxx+bli3bla:",
+            bot.find_pair(6169326311, "@lerwaxx", "@bli3bla"),
+            flush=True,
+        )
+    except Exception as exc:
+        print("SECOND FAIL:", type(exc).__name__, str(exc)[:200], flush=True)
+
+    fake4 = _Msg("/repley @lerwaxx @bli3bla")
+    fake4.from_user = type("U", (), {"id": 6169326311, "username": "Valetxcreator"})()
+    fake4.chat = type("C", (), {"id": 6169326311})()
+    try:
+        asyncio.run(bot.spy_pair(fake4, "@lerwaxx", "@bli3bla"))
+        print("SECOND SPY DONE, ответов:", len(fake4.sent), flush=True)
+    except Exception as exc:
+        print("SECOND SPY FAIL:", type(exc).__name__, str(exc)[:300], flush=True)
+
     print("--- последние события ---", flush=True)
     try:
         rows = store._rows("SELECT kind, cid, ts FROM events ORDER BY id DESC LIMIT 60")
