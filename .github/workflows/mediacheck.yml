@@ -51,4 +51,15 @@ jobs:
                   res = "OK" if ((r or {}).get("r") or {}).get("data") else "NULL"
               print("M", m["id"], "did=", did, "owner=", owner, "blob=", m["blob"],
                     "conn=", bool(m["connection_id"]), "pm=", res, flush=True)
+          nofid = store._one(
+              "SELECT COUNT(*) AS c FROM messages WHERE media <> '' AND COALESCE(file_id, '') = ''"
+          )
+          print("NO_FILE_ID:", nofid.get("c"), flush=True)
+          for r in store._rows(
+              "SELECT m.id, m.dialog_id, m.media FROM messages m"
+              " WHERE m.media <> '' AND COALESCE(m.file_id, '') = ''"
+              " AND NOT EXISTS (SELECT 1 FROM media_blobs b WHERE b.message_id = m.id)"
+              " ORDER BY m.id DESC LIMIT 20"
+          ):
+              print("NOFID", r["id"], "did=", r["dialog_id"], r["media"], flush=True)
           PY
