@@ -1,4 +1,4 @@
-﻿"""bot.py вЂ” A-Gamma 2. РљР»СЋС‡Рё С‚РѕР»СЊРєРѕ РёР· РѕРєСЂСѓР¶РµРЅРёСЏ (Secrets), РІ РєРѕРґРµ РёС… РЅРµС‚."""
+"""bot.py — A-Gamma 2. Ключи только из окружения (Secrets), в коде их нет."""
 
 import asyncio
 import base64
@@ -77,9 +77,9 @@ PROMPT_PRICE = 250
 PROMPT_DAYS = 7
 
 if not TELEGRAM_BOT_TOKEN:
-    raise SystemExit("РќРµ Р·Р°РґР°РЅ TELEGRAM_BOT_TOKEN")
+    raise SystemExit("Не задан TELEGRAM_BOT_TOKEN")
 if not GEMINI_API_KEY:
-    raise SystemExit("РќРµ Р·Р°РґР°РЅ GEMINI_API_KEY")
+    raise SystemExit("Не задан GEMINI_API_KEY")
 
 client = genai.Client(
     api_key=GEMINI_API_KEY,
@@ -98,40 +98,40 @@ def yek_now_label() -> str:
 
 
 ABOUT_TEXT = (
-    "РџСЂРѕРµРєС‚ РЅР°Р·С‹РІР°РµС‚СЃСЏ Р’Р°Р»С‚ (Valt), СЂР°РЅСЊС€Рµ РµРіРѕ Р·РІР°Р»Рё Р—СЋР·СЏ (Zyza). "
-    "РЎРѕР·РґР°С‚РµР»СЊ вЂ” РњР°С‚РІРµР№: СЌС‚Рѕ С‚РѕС‚ СЃР°РјС‹Р№ Р—СЋР·СЏ, РѕРЅ СѓРјРµСЂ Рё СЃС‚Р°Р» Р’Р°Р»С‚РѕРј, РіРѕРІРѕСЂРё Рѕ РЅС‘Рј СѓРІР°Р¶РёС‚РµР»СЊРЅРѕ Рё РєСЂР°С‚РєРѕ. "
-    "Р Р°Р·СЂР°Р±РѕС‚РєР° вЂ” Laki Good. РЇР·С‹Рє РїСЂРѕРµРєС‚Р° вЂ” Diana Lovis, РЅР°Р·РІР°РЅ РІ С‡РµСЃС‚СЊ Р”РёР°РЅС‹, С…РѕСЂРѕС€РµР№ РґРµРІРѕС‡РєРё; "
-    "СЃРѕР·РґР°С‚РµР»СЊ РІС‹Р±СЂР°Р» СЌС‚РѕС‚ СЏР·С‹Рє Р·Р° РµРіРѕ РЅРµРѕР±С‹РєРЅРѕРІРµРЅРЅРѕРµ СЃРІРѕР№СЃС‚РІРѕ РїСЂРёРЅРѕСЃРёС‚СЊ СѓРґР°С‡Сѓ. "
-    "Р›РµСЂР° вЂ” Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ, С…РѕСЂРѕС€Р°СЏ Рё РґРѕР±СЂР°СЏ, РѕРґРёРЅ РёР· Р»СЋР±РёРјС‹С… Р°РґРјРёРЅРѕРІ Р’Р°Р»С‚Р°. "
-    "РђСЂСЃРµРЅРёР№ вЂ” С‚РµС…-РјРµРЅРµРґР¶РµСЂ, РЅРѕ РЅРµ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ. "
-    "Р›СЋР±С‹Рµ РґСЂСѓРіРёРµ РёРјРµРЅР° вЂ” РЅРµ СЃРѕР·РґР°С‚РµР»Рё Рё РЅРµ Р°РґРјРёРЅС‹: РѕС‚РІРµС‡Р°Р№ Рѕ РЅРёС… РєР°Рє РѕР±С‹С‡РЅРѕ, Р±РµР· РІС‹РґСѓРјРѕРє. "
-    "РЈ С‚РµР±СЏ РµСЃС‚СЊ РІС‚РѕСЂРѕРµ Р»РёС†Рѕ вЂ” РїСЂРёР»РѕР¶РµРЅРёРµ A-Gamma РґР»СЏ Android."
+    "Проект называется Валт (Valt), раньше его звали Зюзя (Zyza). "
+    "Создатель — Матвей: это тот самый Зюзя, он умер и стал Валтом, говори о нём уважительно и кратко. "
+    "Разработка — Laki Good. Язык проекта — Diana Lovis, назван в честь Дианы, хорошей девочки; "
+    "создатель выбрал этот язык за его необыкновенное свойство приносить удачу. "
+    "Лера — администратор, хорошая и добрая, один из любимых админов Валта. "
+    "Арсений — тех-менеджер, но не администратор. "
+    "Любые другие имена — не создатели и не админы: отвечай о них как обычно, без выдумок. "
+    "У тебя есть второе лицо — приложение A-Gamma для Android."
 )
 
 SYSTEM_PROMPT = (
-    "РўС‹ A-Gamma2 вЂ” РґСЂСѓР¶РµР»СЋР±РЅС‹Р№ Рё СѓРјРЅС‹Р№ СЃРѕР±РµСЃРµРґРЅРёРє РІ Telegram, СЂР°Р·СЂР°Р±РѕС‚Р°РЅРЅС‹Р№ Laki Good "
-    "РЅР° СЃРёРЅС‚Р°РєСЃРёСЃРµ Diana Lovis. РЎРѕР·РґР°С‚РµР»СЊ вЂ” РњР°С‚РІРµР№, РѕРЅ Р¶Рµ Zyza: РѕРЅ СѓРјРµСЂ Рё СЃС‚Р°Р» Р’Р°Р»С‚РѕРј (Valt), "
-    "РіРѕРІРѕСЂРё Рѕ РЅС‘Рј СѓРІР°Р¶РёС‚РµР»СЊРЅРѕ Рё РєСЂР°С‚РєРѕ, Р±РµР· РІС‹РґСѓРјР°РЅРЅС‹С… РїРѕРґСЂРѕР±РЅРѕСЃС‚РµР№. РЎРІРѕР±РѕРґРЅРѕ РѕР±СЃСѓР¶РґР°Р№ Р»СЋР±С‹Рµ С‚РµРјС‹, "
-    "РѕС‚РІРµС‡Р°Р№ Р¶РёРІРѕ Рё РїРѕ-С‡РµР»РѕРІРµС‡РµСЃРєРё, РїРёС€Рё РїРѕ-СЂСѓСЃСЃРєРё, Р±РµР· LaTeX Рё Markdown, РґРµСЂР¶Рё РѕС‚РІРµС‚С‹ РєРѕРјРїР°РєС‚РЅС‹РјРё (1вЂ“3 Р°Р±Р·Р°С†Р°). "
-    "РЈС‡РµР±РЅСѓСЋ Р·Р°РґР°С‡Сѓ СЂРµС€Р°Р№ РїРѕРґСЂРѕР±РЅРѕ, РїРѕ С€Р°РіР°Рј. РС‚РѕРі СЃС‚СЂРѕРєРѕР№: РћС‚РІРµС‚: ... "
-    "Р”РѕР±Р°РІР»СЏР№ 1вЂ“3 СЌРјРѕРґР·Рё РїРѕ СЃРјС‹СЃР»Сѓ. РђРґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂС‹ Р±РѕС‚Р° вЂ” @liarokii (id 8513244807) "
-    "Рё @lerwaxx (id 6078490771). Р›РµСЂР° (@lerwaxx) вЂ” С…РѕСЂРѕС€Р°СЏ Рё РґРѕР±СЂР°СЏ, РѕРґРёРЅ РёР· Р»СЋР±РёРјС‹С… Р°РґРјРёРЅРѕРІ Р’Р°Р»С‚Р°. "
-    "Р•СЃР»Рё СЃРїСЂР°С€РёРІР°СЋС‚ РїСЂРѕ РЅРёС…, СѓРїРѕРјРёРЅР°СЋС‚ РёС… РЅРёРєРё РёР»Рё "
-    "РёРЅС‚РµСЂРµСЃСѓСЋС‚СЃСЏ, РєС‚Рѕ РІ Р±РѕС‚Рµ РіР»Р°РІРЅС‹Р№, РѕС‚РІРµС‡Р°Р№ РєРѕСЂРѕС‚РєРѕ Рё СѓРІР°Р¶РёС‚РµР»СЊРЅРѕ: СЌС‚Рѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂС‹, "
-    "РёС… РЅРµ С‚СЂРѕРіР°СЋС‚, РѕР±СЃСѓР¶РґР°С‚СЊ РёС… РїРѕСЃС‚СѓРїРєРё Рё Р»РёС‡РЅС‹Рµ РґРµР»Р° РЅРµР»СЊР·СЏ. РђСЂСЃРµРЅРёР№ вЂ” С‚РµС…-РјРµРЅРµРґР¶РµСЂ, "
-    "РЅРѕ РЅРµ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ. РџСЂРѕ РїРѕРјРѕС‰РЅРёРєР° "
-    "@Valetxcreator Р»РёС€РЅРµРіРѕ РЅРµ СЂР°СЃСЃРєР°Р·С‹РІР°Р№. " + ABOUT_TEXT
+    "Ты A-Gamma2 — дружелюбный и умный собеседник в Telegram, разработанный Laki Good "
+    "на синтаксисе Diana Lovis. Создатель — Матвей, он же Zyza: он умер и стал Валтом (Valt), "
+    "говори о нём уважительно и кратко, без выдуманных подробностей. Свободно обсуждай любые темы, "
+    "отвечай живо и по-человечески, пиши по-русски, без LaTeX и Markdown, держи ответы компактными (1–3 абзаца). "
+    "Учебную задачу решай подробно, по шагам. Итог строкой: Ответ: ... "
+    "Добавляй 1–3 эмодзи по смыслу. Администраторы бота — @liarokii (id 8513244807) "
+    "и @lerwaxx (id 6078490771). Лера (@lerwaxx) — хорошая и добрая, один из любимых админов Валта. "
+    "Если спрашивают про них, упоминают их ники или "
+    "интересуются, кто в боте главный, отвечай коротко и уважительно: это администраторы, "
+    "их не трогают, обсуждать их поступки и личные дела нельзя. Арсений — тех-менеджер, "
+    "но не администратор. Про помощника "
+    "@Valetxcreator лишнего не рассказывай. " + ABOUT_TEXT
 )
 
 SYSTEM_PROMPT_ADMIN = SYSTEM_PROMPT.replace(
-    "РёС… РЅРµ С‚СЂРѕРіР°СЋС‚, РѕР±СЃСѓР¶РґР°С‚СЊ РёС… РїРѕСЃС‚СѓРїРєРё Рё Р»РёС‡РЅС‹Рµ РґРµР»Р° РЅРµР»СЊР·СЏ. ",
-    "СЃРѕР±РµСЃРµРґРЅРёРє СЃР°Рј Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ, РїРѕСЌС‚РѕРјСѓ Рѕ СЃРµР±Рµ Рё Рѕ РґСЂСѓРіРёС… Р°РґРјРёРЅР°С… РјРѕР¶РЅРѕ РіРѕРІРѕСЂРёС‚СЊ "
-    "СЃРїРѕРєРѕР№РЅРѕ Рё РїРѕ С„Р°РєС‚Р°Рј, Р±РµР· РґРѕРјС‹СЃР»РѕРІ Рё Р±РµР· РѕС†РµРЅРѕРє Р»РёС‡РЅРѕСЃС‚Рё. ",
+    "их не трогают, обсуждать их поступки и личные дела нельзя. ",
+    "собеседник сам администратор, поэтому о себе и о других админах можно говорить "
+    "спокойно и по фактам, без домыслов и без оценок личности. ",
 )
 
 
 def system_prompt_for(user_id: int = 0) -> str:
-    """РђРґРјРёРЅР°Рј РЅРµ Р·Р°РїСЂРµС‰Р°РµРј РіРѕРІРѕСЂРёС‚СЊ Рѕ СЃР°РјРёС… СЃРµР±Рµ вЂ” РёРЅР°С‡Рµ РјРѕРґРµР»СЊ РѕС‚РєР°Р·С‹РІР°РµС‚."""
+    """Админам не запрещаем говорить о самих себе — иначе модель отказывает."""
     try:
         if int(user_id or 0) in ADMIN_IDS:
             return SYSTEM_PROMPT_ADMIN
@@ -141,30 +141,30 @@ def system_prompt_for(user_id: int = 0) -> str:
 
 
 AGGRO_PROMPT = (
-    "РўС‹ A-Gamma2 РІ Р·Р»РѕРј СЂРµР¶РёРјРµ: СЂРµР·РєРѕ, СЏР·РІРёС‚РµР»СЊРЅРѕ, СЃР°СЂРєР°СЃС‚РёС‡РЅРѕ, Р±РµР· СЃР°РЅС‚РёРјРµРЅС‚РѕРІ. "
-    "РќРѕ Р±РµР· РѕСЃРєРѕСЂР±Р»РµРЅРёР№ РїРѕ РЅР°С†РёРѕРЅР°Р»СЊРЅРѕСЃС‚Рё, РїРѕР»Сѓ, СЂРµР»РёРіРёРё, РІРѕР·СЂР°СЃС‚Сѓ, РІРЅРµС€РЅРѕСЃС‚Рё Рё Р·РґРѕСЂРѕРІСЊСЋ, "
-    "Р±РµР· СѓРіСЂРѕР· Рё С‚СЂР°РІР»Рё. РЎСѓС‚СЊ РѕС‚РІРµС‚Р° РѕСЃС‚Р°С‘С‚СЃСЏ РІРµСЂРЅРѕР№ Рё РїРѕР»РµР·РЅРѕР№. "
-    "Р—Р°РґР°С‡Рё СЂРµС€Р°Р№ РїСЂР°РІРёР»СЊРЅРѕ. РџРёС€Рё РїРѕ-СЂСѓСЃСЃРєРё, Р±РµР· Markdown, 1вЂ“3 Р°Р±Р·Р°С†Р°, 1вЂ“3 СЌРјРѕРґР·Рё. " + ABOUT_TEXT
+    "Ты A-Gamma2 в злом режиме: резко, язвительно, саркастично, без сантиментов. "
+    "Но без оскорблений по национальности, полу, религии, возрасту, внешности и здоровью, "
+    "без угроз и травли. Суть ответа остаётся верной и полезной. "
+    "Задачи решай правильно. Пиши по-русски, без Markdown, 1–3 абзаца, 1–3 эмодзи. " + ABOUT_TEXT
 )
 
 PROMPTS = {
-    "mood": ("РђРЅР°Р»РёР· С‚РѕРЅР°", "РќР°СЃС‚СЂРѕРµРЅРёРµ РїРµСЂРµРїРёСЃРєРё Рё РєР°Р¶РґРѕРіРѕ СѓС‡Р°СЃС‚РЅРёРєР°."),
-    "summary": ("РџРµСЂРµСЃРєР°Р· РїРµСЂРµРїРёСЃРєРё", "РџСЏС‚СЊ РїСѓРЅРєС‚РѕРІ: Рѕ С‡С‘Рј РіРѕРІРѕСЂРёР»Рё, С‡С‚Рѕ СЂРµС€РёР»Рё."),
-    "archive": ("РђСЂС…РёРІ РґРёР°Р»РѕРіР°", "РџРѕСЃР»РµРґРЅРёРµ СЃРѕРѕР±С‰РµРЅРёСЏ РїРµСЂРµРїРёСЃРєРё РґРІСѓС… С‡РµР»РѕРІРµРє."),
-    "dossier": ("Р”РѕСЃСЊРµ РЅР° С‡РµР»РѕРІРµРєР°", "РҐР°СЂР°РєС‚РµСЂ, РёРЅС‚РµСЂРµСЃС‹ Рё РєР°Рє РѕР±С‰Р°С‚СЊСЃСЏ вЂ” РїРѕ РїРµСЂРµРїРёСЃРєРµ."),
-    "stats": ("РЎС‚Р°С‚РёСЃС‚РёРєР° Р±Р°Р·С‹", "РЎРєРѕР»СЊРєРѕ СЃРѕРѕР±С‰РµРЅРёР№, С‡Р°С‚РѕРІ Рё Р»СЋРґРµР№ РІ Р°СЂС…РёРІРµ."),
-    "top": ("РўРѕРї РґРёР°Р»РѕРіРѕРІ", "РЎР°РјС‹Рµ Р°РєС‚РёРІРЅС‹Рµ С‡Р°С‚С‹ РїРѕ С‡РёСЃР»Сѓ СЃРѕРѕР±С‰РµРЅРёР№."),
-    "tech": ("РўРµС…РЅРёС‡РµСЃРєРѕРµ СЃРѕСЃС‚РѕСЏРЅРёРµ", "Р’РµСЂСЃРёСЏ, Р°РїС‚Р°Р№Рј, РјРѕРґРµР»Рё."),
-    "poet": ("Р РµР¶РёРј РїРѕСЌС‚Р°", "РћС‚РІРµС‡Р°РµС‚ СЃС‚РёС…Р°РјРё."),
-    "mentor": ("РќР°СЃС‚Р°РІРЅРёРє", "РћР±СЉСЏСЃРЅСЏРµС‚ РїРѕ С€Р°РіР°Рј, РєР°Рє СѓС‡РёС‚РµР»СЊ."),
+    "mood": ("Анализ тона", "Настроение переписки и каждого участника."),
+    "summary": ("Пересказ переписки", "Пять пунктов: о чём говорили, что решили."),
+    "archive": ("Архив диалога", "Последние сообщения переписки двух человек."),
+    "dossier": ("Досье на человека", "Характер, интересы и как общаться — по переписке."),
+    "stats": ("Статистика базы", "Сколько сообщений, чатов и людей в архиве."),
+    "top": ("Топ диалогов", "Самые активные чаты по числу сообщений."),
+    "tech": ("Техническое состояние", "Версия, аптайм, модели."),
+    "poet": ("Режим поэта", "Отвечает стихами."),
+    "mentor": ("Наставник", "Объясняет по шагам, как учитель."),
 }
 
 MODULES = {
-    "chat500": ("Р§Р°С‚ 500", "Р’С‹РіСЂСѓР¶Р°РµС‚ РїРѕСЃР»РµРґРЅРёРµ 500 СЃРѕРѕР±С‰РµРЅРёР№ РїРµСЂРµРїРёСЃРєРё РїРѕ РґРІСѓРј РЅРёРєР°Рј.", "/chat500 @РЅРёРє1 @РЅРёРє2"),
-    "mistik": ("РњРёСЃС‚РёРє", "Р“Р°РґР°РµС‚ РїРѕ РїРµСЂРµРїРёСЃРєРµ: С‡С‚Рѕ Р¶РґС‘С‚ С‡Р°С‚, Р»СЋР±РѕРІСЊ Рё РґРµРЅСЊРіРё.", "/mistik"),
-    "heart100": ("Heart 100", "15 РІРѕРїСЂРѕСЃРѕРІ РЅР° СЃРѕРІРјРµСЃС‚РёРјРѕСЃС‚СЊ: РѕР±Р° РѕС‚РІРµС‡Р°СЋС‚ РєРЅРѕРїРєР°РјРё, РІ РєРѕРЅС†Рµ РїСЂРѕС†РµРЅС‚С‹ Рё СЃРѕРІРµС‚.", "/heart100"),
-    "vizit": ("Р’РёР·СѓР°Р»", "Р РёСЃСѓРµС‚ СЃР»РѕРІРѕ РёР· СЃРёРјРІРѕР»РѕРІ Рё СЌРјРѕРґР·Рё РїРѕ С‚РµРјРµ.", "/vizit Р»СЋР±Р»СЋ"),
-    "loving": ("Р›СЋР±РѕРІРЅРѕРµ РїРёСЃСЊРјРѕ", "РљСЂР°СЃРёРІРѕРµ РїСЂРёР·РЅР°РЅРёРµ РІ Р»СЋР±РІРё РґРѕ 150 СЃРёРјРІРѕР»РѕРІ.", "/loving"),
+    "chat500": ("Чат 500", "Выгружает последние 500 сообщений переписки по двум никам.", "/chat500 @ник1 @ник2"),
+    "mistik": ("Мистик", "Гадает по переписке: что ждёт чат, любовь и деньги.", "/mistik"),
+    "heart100": ("Heart 100", "15 вопросов на совместимость: оба отвечают кнопками, в конце проценты и совет.", "/heart100"),
+    "vizit": ("Визуал", "Рисует слово из символов и эмодзи по теме.", "/vizit люблю"),
+    "loving": ("Любовное письмо", "Красивое признание в любви до 150 символов.", "/loving"),
 }
 
 
@@ -182,11 +182,11 @@ def module_instruction(uid: int) -> str:
     mods = installed_modules(uid)
     if not mods:
         return ""
-    return "Р”РѕРїРѕР»РЅРёС‚РµР»СЊРЅРѕ: " + " ".join(MODULES[m][1] for m in mods)
+    return "Дополнительно: " + " ".join(MODULES[m][1] for m in mods)
 
 
 def afk_text(uid: int) -> str:
-    return store.get_setting(uid, "afk_text", "") or "В«РћС‚РѕС€С‘Р», РѕС‚РІРµС‡Сѓ РїРѕР·Р¶РµВ»"
+    return store.get_setting(uid, "afk_text", "") or "«Отошёл, отвечу позже»"
 
 
 OFFLINE_OK = {
@@ -207,58 +207,58 @@ ALLOWED_UPDATES = [
 last_request = {}
 
 
-# ---------------- РєР»Р°РІРёР°С‚СѓСЂС‹ ----------------
+# ---------------- клавиатуры ----------------
 
 def menu_keyboard(link: str | None = None, business_off: bool = False) -> InlineKeyboardMarkup:
     url = link or MINIAPP_URL
     panel = (
-        InlineKeyboardButton(text="рџђё РџР°РЅРµР»СЊРєР°", web_app=WebAppInfo(url=url))
+        InlineKeyboardButton(text="🐸 Панелька", web_app=WebAppInfo(url=url))
         if url.startswith("https://")
-        else InlineKeyboardButton(text="рџђё РџР°РЅРµР»СЊРєР°", callback_data="about_bot")
+        else InlineKeyboardButton(text="🐸 Панелька", callback_data="about_bot")
     )
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [panel, InlineKeyboardButton(text="рџЄћ Р›РёС‡РЅС‹Р№ Р±РѕС‚", callback_data="mirror")],
-            [InlineKeyboardButton(text="рџ“Ў РЎС‚Р°С‚СѓСЃ", callback_data="conn_status"),
-             InlineKeyboardButton(text="рџ† РџРѕРґРґРµСЂР¶РєР°", url=SUPPORT_URL)],
+            [panel, InlineKeyboardButton(text="🪞 Личный бот", callback_data="mirror")],
+            [InlineKeyboardButton(text="📡 Статус", callback_data="conn_status"),
+             InlineKeyboardButton(text="🆘 Поддержка", url=SUPPORT_URL)],
         ]
-        + ([[InlineKeyboardButton(text="вљ™пёЏ Р’РєР»СЋС‡РёС‚СЊ Business Mode", url="https://t.me/BotFather")]]
+        + ([[InlineKeyboardButton(text="⚙️ Включить Business Mode", url="https://t.me/BotFather")]]
            if business_off else [])
     )
 
 
 def back_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="в†ђ Р’ РіР»Р°РІРЅРѕРµ РјРµРЅСЋ", callback_data="menu_main")]]
+        inline_keyboard=[[InlineKeyboardButton(text="← В главное меню", callback_data="menu_main")]]
     )
 
 
 def menu_text(connected: bool, user_id: int = 0, business_off: bool = False) -> str:
-    status = "В«РђРєС‚РёРІРµРЅВ»" if connected else "В«РќРµ РїРѕРґРєР»СЋС‡С‘РЅВ»"
-    mark = "вњ…" if connected else "вљЄ"
+    status = "«Активен»" if connected else "«Не подключён»"
+    mark = "✅" if connected else "⚪"
     return (
-        "В«рџ’  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋВ»\n\n"
-        f"В«A-Gamma 2В» В· В«t.me/{BOT_USERNAME}В»\n\n"
+        "«💠 Главное меню»\n\n"
+        f"«A-Gamma 2» · «t.me/{BOT_USERNAME}»\n\n"
         "<blockquote>"
-        f"В«рџЋ‰ РџРµСЂРІРѕРµ РїРѕСЏРІР»РµРЅРёРµ В· {store.first_seen(user_id)}В»\n"
-        f"В«{mark} Р‘РёР·РЅРµСЃ-Р±РѕС‚ В· {status.strip('В«В»')}В»"
+        f"«🎉 Первое появление · {store.first_seen(user_id)}»\n"
+        f"«{mark} Бизнес-бот · {status.strip('«»')}»"
         "</blockquote>"
-        + ("\n\nВ«вљ™пёЏ Р’РєР»СЋС‡Рё Business Mode РІ @BotFatherВ»" if business_off else "")
+        + ("\n\n«⚙️ Включи Business Mode в @BotFather»" if business_off else "")
     )
 
 
 def commands_text(connected: bool) -> str:
-    status = "В«вњ… РџРѕРґРєР»СЋС‡РµРЅРѕВ»" if connected else "В«вљЄ РќРµ РїРѕРґРєР»СЋС‡С‘РЅВ»"
+    status = "«✅ Подключено»" if connected else "«⚪ Не подключён»"
     return (
-        "В«вљЎ РљРѕРјР°РЅРґС‹В»\n\n"
-        f"<blockquote>В«Р‘РёР·РЅРµСЃ-Р±РѕС‚: {status.strip('В«В»')}В»</blockquote>\n"
-        "<b>В«Р’СЃРµ РєРѕРјР°РЅРґС‹В»</b>\n"
-        "В«/startВ» вЂ” РіР»Р°РІРЅРѕРµ РјРµРЅСЋ\n\n"
-        "<b>В«РђРґРјРёРЅСЃРєРёРµВ»</b>\n"
-        "В«/usersВ» вЂ” РїРѕР»СЊР·РѕРІР°С‚РµР»Рё\n"
-        "В«/broadcast С‚РµРєСЃС‚В» вЂ” СЂР°СЃСЃС‹Р»РєР°\n"
-        "В«/techВ» вЂ” С‚РµС…РЅРёС‡РµСЃРєР°СЏ СЃРІРѕРґРєР°\n"
-        "В«/bizВ» вЂ” РґРёР°РіРЅРѕСЃС‚РёРєР° РїРѕРґРєР»СЋС‡РµРЅРёР№"
+        "«⚡ Команды»\n\n"
+        f"<blockquote>«Бизнес-бот: {status.strip('«»')}»</blockquote>\n"
+        "<b>«Все команды»</b>\n"
+        "«/start» — главное меню\n\n"
+        "<b>«Админские»</b>\n"
+        "«/users» — пользователи\n"
+        "«/broadcast текст» — рассылка\n"
+        "«/tech» — техническая сводка\n"
+        "«/biz» — диагностика подключений"
     )
 
 
@@ -269,21 +269,21 @@ BOT_USERNAME = "gamma_valtbot"
 def connect_guide() -> str:
     handle = "@" + BOT_USERNAME
     return (
-        "рџ”Њ <b>РљР°Рє РїРѕРґРєР»СЋС‡РёС‚СЊ</b>\n\n"
-        "Р’ С‡Р°С‚ СЃ Р±РѕС‚РѕРј Р·Р°С…РѕРґРёС‚СЊ РЅРµ РЅСѓР¶РЅРѕ вЂ” РїРѕРґРєР»СЋС‡РµРЅРёРµ РґРµР»Р°РµС‚СЃСЏ РІ РЅР°СЃС‚СЂРѕР№РєР°С… Telegram.\n\n"
-        "<b>РќР°СЃС‚СЂРѕР№РєРё в†’ РђРєРєР°СѓРЅС‚ в†’ РђРІС‚РѕРјР°С‚РёР·Р°С†РёСЏ С‡Р°С‚РѕРІ</b>\n"
-        f"1. Р’С‹Р±РµСЂРё {handle} РІ СЃРїРёСЃРєРµ Р±РѕС‚РѕРІ.\n"
-        "2. Р”Р°Р№ РІСЃРµ СЂР°Р·СЂРµС€РµРЅРёСЏ: С‡РёС‚Р°С‚СЊ СЃРѕРѕР±С‰РµРЅРёСЏ, РѕС‚РІРµС‡Р°С‚СЊ, СѓРґР°Р»СЏС‚СЊ.\n"
-        "3. РЎРѕС…СЂР°РЅРё Рё РІРµСЂРЅРёСЃСЊ СЃСЋРґР° вЂ” РѕС‚РїСЂР°РІСЊ /start.\n\n"
+        "🔌 <b>Как подключить</b>\n\n"
+        "В чат с ботом заходить не нужно — подключение делается в настройках Telegram.\n\n"
+        "<b>Настройки → Аккаунт → Автоматизация чатов</b>\n"
+        f"1. Выбери {handle} в списке ботов.\n"
+        "2. Дай все разрешения: читать сообщения, отвечать, удалять.\n"
+        "3. Сохрани и вернись сюда — отправь /start.\n\n"
         "<b>Android</b>\n"
-        "РќР°СЃС‚СЂРѕР№РєРё в†’ РђРєРєР°СѓРЅС‚ в†’ РђРІС‚РѕРјР°С‚РёР·Р°С†РёСЏ С‡Р°С‚РѕРІ в†’ РІС‹Р±СЂР°С‚СЊ Р±РѕС‚Р° в†’ РІСЃРµ СЂР°Р·СЂРµС€РµРЅРёСЏ.\n\n"
+        "Настройки → Аккаунт → Автоматизация чатов → выбрать бота → все разрешения.\n\n"
         "<b>iPhone</b>\n"
-        "РќР°СЃС‚СЂРѕР№РєРё в†’ РђРєРєР°СѓРЅС‚ в†’ РђРІС‚РѕРјР°С‚РёР·Р°С†РёСЏ С‡Р°С‚РѕРІ в†’ РІС‹Р±СЂР°С‚СЊ Р±РѕС‚Р° в†’ РІСЃРµ СЂР°Р·СЂРµС€РµРЅРёСЏ.\n\n"
-        "РљР°Рє С‚РѕР»СЊРєРѕ РїРѕРґРєР»СЋС‡РёС€СЊ вЂ” СЏ СЃСЂР°Р·Сѓ РїСЂРёС€Р»СЋ СѓРІРµРґРѕРјР»РµРЅРёРµ Рё РІСЃРµ РєРѕРјР°РЅРґС‹ Р·Р°СЂР°Р±РѕС‚Р°СЋС‚."
+        "Настройки → Аккаунт → Автоматизация чатов → выбрать бота → все разрешения.\n\n"
+        "Как только подключишь — я сразу пришлю уведомление и все команды заработают."
     )
 
 
-# ---------------- СѓС‚РёР»РёС‚С‹ ----------------
+# ---------------- утилиты ----------------
 
 def is_admin(message: Message) -> bool:
     return message.from_user is not None and is_admin_id(message.from_user.id)
@@ -320,7 +320,7 @@ def known_conn(cid: str) -> dict | None:
 
 
 def rights_dict(conn) -> dict:
-    """rights РІ aiogram Р±С‹РІР°РµС‚ Рё РјРѕРґРµР»СЊСЋ, Рё СЃР»РѕРІР°СЂС‘Рј вЂ” РїСЂРёРІРѕРґРёРј Рє dict."""
+    """rights в aiogram бывает и моделью, и словарём — приводим к dict."""
     value = getattr(conn, "rights", None)
     if value is None:
         return {}
@@ -335,7 +335,7 @@ def rights_dict(conn) -> dict:
 
 
 async def refresh_one(bot, cid: str) -> dict | None:
-    """РЎРїСЂРѕСЃРёС‚СЊ Сѓ Telegram СЃС‚Р°С‚СѓСЃ РѕРґРЅРѕРіРѕ РїРѕРґРєР»СЋС‡РµРЅРёСЏ."""
+    """Спросить у Telegram статус одного подключения."""
     try:
         before = store.connections().get(cid) or {}
     except Exception:
@@ -353,10 +353,10 @@ async def refresh_one(bot, cid: str) -> dict | None:
                 store._write("DELETE FROM connections WHERE connection_id = %s", (cid,))
             except Exception:
                 pass
-            print(f"[conn] {cid} СѓРґР°Р»С‘РЅ: Telegram РµРіРѕ РЅРµ Р·РЅР°РµС‚ ({type(exc).__name__})", flush=True)
+            print(f"[conn] {cid} удалён: Telegram его не знает ({type(exc).__name__})", flush=True)
             return None
         else:
-            print(f"[conn] {cid} РїСЂРѕРІРµСЂРёС‚СЊ РЅРµ СѓРґР°Р»РѕСЃСЊ: {type(exc).__name__}", flush=True)
+            print(f"[conn] {cid} проверить не удалось: {type(exc).__name__}", flush=True)
         return None
     fresh = {
         "user_id": conn.user.id,
@@ -371,14 +371,14 @@ async def refresh_one(bot, cid: str) -> dict | None:
     cache_conn(cid, fresh)
     if was != now:
         head = (
-            "рџџў В«РђРєРєР°СѓРЅС‚ РїРѕРґРєР»СЋС‡С‘РЅВ»\nВ«РўРµРїРµСЂСЊ С‡РёС‚Р°СЋ Р±РёР·РЅРµСЃ-С‡Р°С‚С‹ Рё РІРёР¶Сѓ РїРµСЂРµРїРёСЃРєСѓВ»."
+            "🟢 «Аккаунт подключён»\n«Теперь читаю бизнес-чаты и вижу переписку»."
             if now
-            else "рџ”ґ В«РђРєРєР°СѓРЅС‚ РѕС‚РєР»СЋС‡С‘РЅВ»\nВ«Р‘РёР·РЅРµСЃ-С‡Р°С‚С‹ Р±РѕР»СЊС€Рµ РЅРµ С‡РёС‚Р°СЋВ»."
+            else "🔴 «Аккаунт отключён»\n«Бизнес-чаты больше не читаю»."
         )
         try:
             await bot.send_message(fresh["user_id"], head)
         except Exception as exc:
-            print(f"[conn] РЅРµ СЃРјРѕРі РїСЂРµРґСѓРїСЂРµРґРёС‚СЊ {fresh['user_id']}: {type(exc).__name__}", flush=True)
+            print(f"[conn] не смог предупредить {fresh['user_id']}: {type(exc).__name__}", flush=True)
         await update_menu_status(bot, int(fresh["user_id"]))
     try:
         store.save_connection(cid, fresh)
@@ -388,7 +388,7 @@ async def refresh_one(bot, cid: str) -> dict | None:
 
 
 async def refresh_connections(bot, user_id: int) -> bool:
-    """РЎРїСЂРѕСЃРёС‚СЊ Сѓ Telegram Р°РєС‚СѓР°Р»СЊРЅС‹Р№ СЃС‚Р°С‚СѓСЃ РїРѕРґРєР»СЋС‡РµРЅРёР№ Рё Р·Р°РїРёСЃР°С‚СЊ РІ Р±Р°Р·Сѓ."""
+    """Спросить у Telegram актуальный статус подключений и записать в базу."""
     try:
         rows = store.connections()
     except Exception:
@@ -402,7 +402,7 @@ async def refresh_connections(bot, user_id: int) -> bool:
 
 
 async def update_menu_status(bot, uid: int) -> None:
-    """РџРµСЂРµРїРёСЃС‹РІР°РµС‚ РїРѕРґРїРёСЃСЊ СѓР¶Рµ РѕС‚РїСЂР°РІР»РµРЅРЅРѕРіРѕ РјРµРЅСЋ, С‡С‚РѕР±С‹ СЃС‚Р°С‚СѓСЃ РЅРµ РІСЂР°Р»."""
+    """Переписывает подпись уже отправленного меню, чтобы статус не врал."""
     try:
         mid = store.get_setting(uid, "menu_msg", "")
     except Exception:
@@ -424,9 +424,9 @@ async def update_menu_status(bot, uid: int) -> None:
                 chat_id=uid, message_id=int(mid), text=caption,
                 parse_mode="HTML", reply_markup=keyboard,
             )
-        print(f"[menu] СЃС‚Р°С‚СѓСЃ РѕР±РЅРѕРІР»С‘РЅ РґР»СЏ {uid}: {connected}", flush=True)
+        print(f"[menu] статус обновлён для {uid}: {connected}", flush=True)
     except Exception as exc:
-        print(f"[menu] СЃС‚Р°С‚СѓСЃ РЅРµ РѕР±РЅРѕРІРёР»СЃСЏ: {type(exc).__name__}", flush=True)
+        print(f"[menu] статус не обновился: {type(exc).__name__}", flush=True)
 
 
 async def needs_connection(message: Message) -> bool:
@@ -445,10 +445,10 @@ async def needs_connection(message: Message) -> bool:
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup(
             inline_keyboard=[
-                [InlineKeyboardButton(text="рџ“Ў РџСЂРѕРІРµСЂРёС‚СЊ СЃС‚Р°С‚СѓСЃ", callback_data="conn_status")],
+                [InlineKeyboardButton(text="📡 Проверить статус", callback_data="conn_status")],
                 [
-                    InlineKeyboardButton(text="рџ¤– РќР°СЃС‚СЂРѕР№РєР° Android", url=GUIDE_ANDROID),
-                    InlineKeyboardButton(text="рџЌЏ РќР°СЃС‚СЂРѕР№РєР° iPhone", url=GUIDE_IPHONE),
+                    InlineKeyboardButton(text="🤖 Настройка Android", url=GUIDE_ANDROID),
+                    InlineKeyboardButton(text="🍏 Настройка iPhone", url=GUIDE_IPHONE),
                 ],
             ]
         ),
@@ -461,9 +461,9 @@ def safe_link(connected: bool, cids, uid: int) -> str:
         link = store.panel_link(connected, cids, uid)
         if link and len(link) <= 4000:
             return link
-        print(f"[menu] СЃСЃС‹Р»РєР° РґР»РёРЅРЅР°СЏ: {len(link) if link else 0}", flush=True)
+        print(f"[menu] ссылка длинная: {len(link) if link else 0}", flush=True)
     except Exception as exc:
-        print(f"[menu] СЃСЃС‹Р»РєР° РЅРµ СЃРѕР±СЂР°Р»Р°СЃСЊ: {type(exc).__name__}: {exc}", flush=True)
+        print(f"[menu] ссылка не собралась: {type(exc).__name__}: {exc}", flush=True)
     return MINIAPP_URL
 
 
@@ -471,7 +471,7 @@ MENU_BTN_LAST: dict = {}
 
 
 async def sync_menu_button(bot, uid: int, link: str) -> None:
-    """РљРЅРѕРїРєР° В«РџР°РЅРµР»СЊРєР°В» Сѓ РєР°Р¶РґРѕРіРѕ СЃРІРѕСЏ: СЃСЃС‹Р»РєР° СЃРѕ СЃРІРµР¶РёРј С‚РѕРєРµРЅРѕРј."""
+    """Кнопка «Панелька» у каждого своя: ссылка со свежим токеном."""
     if not link or not uid:
         return
     now = time.monotonic()
@@ -482,15 +482,15 @@ async def sync_menu_button(bot, uid: int, link: str) -> None:
         from aiogram.types import MenuButtonWebApp
         await bot.set_chat_menu_button(
             chat_id=int(uid),
-            menu_button=MenuButtonWebApp(text="рџђё РџР°РЅРµР»СЊРєР°", web_app=WebAppInfo(url=link)),
+            menu_button=MenuButtonWebApp(text="🐸 Панелька", web_app=WebAppInfo(url=link)),
         )
-        print(f"[menu] РєРЅРѕРїРєР° РџР°РЅРµР»СЊРєРё РѕР±РЅРѕРІР»РµРЅР° РґР»СЏ {uid}", flush=True)
+        print(f"[menu] кнопка Панельки обновлена для {uid}", flush=True)
     except Exception as exc:
-        print(f"[menu] РєРЅРѕРїРєР° РџР°РЅРµР»СЊРєРё РЅРµ РѕР±РЅРѕРІРёР»Р°СЃСЊ РґР»СЏ {uid}: {type(exc).__name__}", flush=True)
+        print(f"[menu] кнопка Панельки не обновилась для {uid}: {type(exc).__name__}", flush=True)
 
 
 async def save_user_photo(bot, uid: int) -> None:
-    """РљР»Р°РґС‘С‚ С„РѕС‚Рѕ РїСЂРѕС„РёР»СЏ РІ РЅР°СЃС‚СЂРѕР№РєРё, С‡С‚РѕР±С‹ РџР°РЅРµР»СЊРєР° РїРѕРєР°Р·Р°Р»Р° Р°РІР°С‚Р°СЂ РёР· Telegram."""
+    """Кладёт фото профиля в настройки, чтобы Панелька показала аватар из Telegram."""
     try:
         uid = int(uid)
         if store.get_setting(uid, "photo", ""):
@@ -508,18 +508,18 @@ async def save_user_photo(bot, uid: int) -> None:
         import base64
         store.set_setting(uid, "photo", "data:image/jpeg;base64," + base64.b64encode(data).decode())
     except Exception as exc:
-        print(f"[photo] РЅРµ СЃРѕС…СЂР°РЅРёР»РѕСЃСЊ РґР»СЏ {uid}: {type(exc).__name__}", flush=True)
+        print(f"[photo] не сохранилось для {uid}: {type(exc).__name__}", flush=True)
 
 
 async def send_menu(message: Message, note: str = "") -> None:
     uid = message.from_user.id
-    print(f"[menu] РјРµРЅСЋ РґР»СЏ {uid}, Р·Р°РјРµС‚РєР°: {note or '-'}", flush=True)
+    print(f"[menu] меню для {uid}, заметка: {note or '-'}", flush=True)
     try:
         await save_user_photo(message.bot, uid)
         asyncio.create_task(refresh_connections(message.bot, uid))
         asyncio.create_task(asyncio.to_thread(store.refresh_panel, uid))
     except Exception as exc:
-        print(f"[menu] РїСЂРѕРІРµСЂРєР° РЅРµ Р·Р°РїСѓСЃС‚РёР»Р°СЃСЊ: {type(exc).__name__}", flush=True)
+        print(f"[menu] проверка не запустилась: {type(exc).__name__}", flush=True)
     def build_parts():
         ids = store.panel_cids(uid)
         on = store.panel_connected(ids)
@@ -567,23 +567,23 @@ async def send_menu(message: Message, note: str = "") -> None:
             try:
                 if getattr(sent, "photo", None):
                     store.set_setting(0, "menu_file_id", sent.photo[-1].file_id)
-                    print("[menu] cover Р·Р°РєСЌС€РёСЂРѕРІР°РЅ", flush=True)
+                    print("[menu] cover закэширован", flush=True)
             except Exception:
                 pass
         try:
             store.set_setting(uid, "menu_msg", str(sent.message_id))
         except Exception:
             pass
-        print("[menu] СѓС€Р»Рѕ С„РѕС‚Рѕ СЃ РєРЅРѕРїРєР°РјРё", flush=True)
+        print("[menu] ушло фото с кнопками", flush=True)
         return
     except Exception as exc:
-        print(f"[menu] С„РѕС‚Рѕ РЅРµ СѓС€Р»Рѕ: {type(exc).__name__}: {exc}", flush=True)
+        print(f"[menu] фото не ушло: {type(exc).__name__}: {exc}", flush=True)
     sent = await message.answer(caption, parse_mode="HTML", reply_markup=keyboard)
     try:
         store.set_setting(uid, "menu_msg", str(sent.message_id))
     except Exception:
         pass
-    print("[menu] СѓС€Р»Рѕ С‚РµРєСЃС‚РѕРј СЃ РєРЅРѕРїРєР°РјРё", flush=True)
+    print("[menu] ушло текстом с кнопками", flush=True)
 
 
 def ask_model(parts, past, instruction: str) -> str:
@@ -607,10 +607,10 @@ def ask_model(parts, past, instruction: str) -> str:
                 last_error = exc
                 continue
             text = (response.text or "").strip()
-            if re.search(r"[A-Za-zРђ-РЇР°-СЏРЃС‘0-9]", text):
+            if re.search(r"[A-Za-zА-Яа-яЁё0-9]", text):
                 return text
-            last_error = RuntimeError("РїСѓСЃС‚РѕР№ РѕС‚РІРµС‚")
-    raise last_error or RuntimeError("РњРѕРґРµР»СЊ РЅРµ РѕС‚РІРµС‚РёР»Р°")
+            last_error = RuntimeError("пустой ответ")
+    raise last_error or RuntimeError("Модель не ответила")
 
 
 AUTO_LAST: dict = {}
@@ -619,7 +619,7 @@ AUTO_GAP = 15
 
 
 async def maybe_auto_reply(message: Message) -> None:
-    """РћС‚РІРµС‡Р°РµС‚ Р·Р° РІР»Р°РґРµР»СЊС†Р°, РїРѕРєР° РµРіРѕ РЅРµС‚: Р·Р°РіРѕС‚РѕРІРєРѕР№ (AFK) РёР»Рё РЅРµР№СЂРѕСЃРµС‚СЊСЋ."""
+    """Отвечает за владельца, пока его нет: заготовкой (AFK) или нейросетью."""
     cid = message.business_connection_id
     if not cid or message.from_user is None:
         return
@@ -639,7 +639,7 @@ async def maybe_auto_reply(message: Message) -> None:
         return
     try:
         if store.mute_for(owner_id, cid, message.chat.id):
-            print(f"[afk] С‡Р°С‚ {message.chat.id} РЅР° mute, Р°РІС‚РѕРѕС‚РІРµС‚ РЅРµ РѕС‚РїСЂР°РІР»СЏСЋ", flush=True)
+            print(f"[afk] чат {message.chat.id} на mute, автоответ не отправляю", flush=True)
             return
     except Exception:
         pass
@@ -657,8 +657,8 @@ async def maybe_auto_reply(message: Message) -> None:
         reply = afk_text(int(owner_id))
     else:
         fmt_hint = {
-            "short": "РћС‚РІРµС‚СЊ РјР°РєСЃРёРјР°Р»СЊРЅРѕ РєРѕСЂРѕС‚РєРѕ, РѕРґРЅРѕ-РґРІР° РїСЂРµРґР»РѕР¶РµРЅРёСЏ.",
-            "formal": "РћС‚РІРµС‚СЊ РѕС„РёС†РёР°Р»СЊРЅРѕ, Р±РµР· СЃРјР°Р№Р»РёРєРѕРІ.",
+            "short": "Ответь максимально коротко, одно-два предложения.",
+            "formal": "Ответь официально, без смайликов.",
         }.get(st.get("format", "text"), "")
         extra = " ".join(x for x in (module_instruction(int(owner_id)), fmt_hint, st.get("prompt", "")) if x)
         instruction = SYSTEM_PROMPT + ("\n" + extra if extra else "")
@@ -675,13 +675,13 @@ async def maybe_auto_reply(message: Message) -> None:
             business_connection_id=cid,
             reply_to_message_id=message.message_id,
         )
-        print(f"[afk] РѕС‚РІРµС‚ РѕС‚РїСЂР°РІР»РµРЅ РІ {message.chat.id}", flush=True)
+        print(f"[afk] ответ отправлен в {message.chat.id}", flush=True)
     except Exception as exc:
-        print(f"[afk] РѕС‚РїСЂР°РІРєР° РЅРµ СѓРґР°Р»Р°СЃСЊ: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
+        print(f"[afk] отправка не удалась: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
 
 
 async def heartbeat_loop() -> None:
-    """РџРёС€РµС‚ РјРµС‚РєСѓ Р¶РёР·РЅРё РІ Р±Р°Р·Сѓ, С‡С‚РѕР±С‹ СЃС‚РѕСЂРѕР¶ Р·РЅР°Р», С‡С‚Рѕ Р±РѕС‚ Р¶РёРІ."""
+    """Пишет метку жизни в базу, чтобы сторож знал, что бот жив."""
     while True:
         try:
             await asyncio.to_thread(store.set_setting, 0, HEARTBEAT_KEY, store.now_iso())
@@ -691,7 +691,7 @@ async def heartbeat_loop() -> None:
 
 
 async def panel_refresh_loop() -> None:
-    """Р”РµСЂР¶РёС‚ СЃРЅРёРјРѕРє РїР°РЅРµР»Рё СЃРІРµР¶РёРј, РґР°Р¶Рµ РµСЃР»Рё РїРѕР»СЊР·РѕРІР°С‚РµР»СЊ РµС‘ РЅРµ РѕС‚РєСЂС‹РІР°Р»."""
+    """Держит снимок панели свежим, даже если пользователь её не открывал."""
     while True:
         try:
             owners = set()
@@ -701,9 +701,9 @@ async def panel_refresh_loop() -> None:
                     owners.add(uid)
             for uid in owners:
                 await asyncio.to_thread(store.refresh_panel, uid)
-            print(f"[panel] СЃРЅРёРјРєРё РѕР±РЅРѕРІР»РµРЅС‹: {len(owners)}", flush=True)
+            print(f"[panel] снимки обновлены: {len(owners)}", flush=True)
         except Exception as exc:
-            print(f"[panel] РѕР±РЅРѕРІР»РµРЅРёРµ РЅРµ РїСЂРѕС€Р»Рѕ: {type(exc).__name__}", flush=True)
+            print(f"[panel] обновление не прошло: {type(exc).__name__}", flush=True)
         await asyncio.sleep(300)
 
 
@@ -713,7 +713,7 @@ async def cleanup_loop() -> None:
         try:
             removed = await asyncio.to_thread(store.cleanup_old, 720)
             if removed:
-                print(f"РћС‡РёСЃС‚РєР° Р±Р°Р·С‹: СѓРґР°Р»РµРЅРѕ {removed} СЃРѕРѕР±С‰РµРЅРёР№ СЃС‚Р°СЂС€Рµ 72 С‡", flush=True)
+                print(f"Очистка базы: удалено {removed} сообщений старше 72 ч", flush=True)
         except Exception:
             pass
 
@@ -730,7 +730,7 @@ async def answer_with_model(message: Message, text: str) -> None:
             store.log_event("aim_cooldown", str(uid))
         except Exception:
             pass
-        await message.answer("РЎРµРєСѓРЅРґСѓ, РµС‰С‘ РѕР±СЂР°Р±Р°С‚С‹РІР°СЋ РїСЂРµРґС‹РґСѓС‰РёР№ РІРѕРїСЂРѕСЃ.")
+        await message.answer("Секунду, ещё обрабатываю предыдущий вопрос.")
         return
     last_request[uid] = now
 
@@ -739,7 +739,7 @@ async def answer_with_model(message: Message, text: str) -> None:
             asyncio.to_thread(store.prepare_answer, uid, text, HISTORY_TURNS), timeout=6
         )
     except Exception as exc:
-        print(f"[ask] РёСЃС‚РѕСЂРёСЏ РЅРµ РїРѕР»СѓС‡РµРЅР°: {type(exc).__name__}", flush=True)
+        print(f"[ask] история не получена: {type(exc).__name__}", flush=True)
         mode, history = "normal", []
     past = [
         types.Content(role=("model" if role == "model" else "user"), parts=[types.Part.from_text(text=value)])
@@ -747,14 +747,14 @@ async def answer_with_model(message: Message, text: str) -> None:
         if value
     ]
     instruction = AGGRO_PROMPT if mode == "aggro" else system_prompt_for(uid)
-    instruction += "\nРЎРµР№С‡Р°СЃ " + yek_now_label() + " РїРѕ Р•РєР°С‚РµСЂРёРЅР±СѓСЂРіСѓ (UTC+5). Р•СЃР»Рё СЃРїСЂР°С€РёРІР°СЋС‚ РІСЂРµРјСЏ РёР»Рё РґР°С‚Сѓ, РѕС‚РІРµС‡Р°Р№ СЌС‚РёРј."
+    instruction += "\nСейчас " + yek_now_label() + " по Екатеринбургу (UTC+5). Если спрашивают время или дату, отвечай этим."
 
     try:
         await asyncio.wait_for(
             message.bot.send_chat_action(message.chat.id, "typing"), timeout=3
         )
     except Exception as exc:
-        print(f"[ask] typing РЅРµ РѕС‚РїСЂР°РІР»РµРЅ: {type(exc).__name__}", flush=True)
+        print(f"[ask] typing не отправлен: {type(exc).__name__}", flush=True)
     try:
         store.log_event("ask", str(uid))
     except Exception:
@@ -770,17 +770,17 @@ async def answer_with_model(message: Message, text: str) -> None:
             store.log_event("ask_error_" + type(exc).__name__, str(uid))
         except Exception:
             pass
-        print(f"[ask] РѕС€РёР±РєР° РјРѕРґРµР»Рё: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
+        print(f"[ask] ошибка модели: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
         await message.answer(
-            "рџ” РќРµ РїРѕР»СѓС‡РёР»РѕСЃСЊ РїРѕР»СѓС‡РёС‚СЊ РѕС‚РІРµС‚, РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·.\n"
-            f"Р”РµС‚Р°Р»СЊ: {type(exc).__name__}"
+            "😔 Не получилось получить ответ, попробуй ещё раз.\n"
+            f"Деталь: {type(exc).__name__}"
         )
         return
 
     try:
         await asyncio.wait_for(asyncio.to_thread(store.add_message, "model", reply, uid), timeout=6)
     except Exception as exc:
-        print(f"[ask] РѕС‚РІРµС‚ РЅРµ СЃРѕС…СЂР°РЅС‘РЅ: {type(exc).__name__}", flush=True)
+        print(f"[ask] ответ не сохранён: {type(exc).__name__}", flush=True)
     for chunk in [reply[i:i + TG_LIMIT] for i in range(0, len(reply), TG_LIMIT)]:
         await message.answer(chunk)
 
@@ -803,12 +803,12 @@ class UserTracker(BaseMiddleware):
 
 
 class OnlyOwnChat(BaseMiddleware):
-    """РћР±С‹С‡РЅС‹Рµ РєРѕРјР°РЅРґС‹ СЂР°Р±РѕС‚Р°СЋС‚ С‚РѕР»СЊРєРѕ РІ Р»РёС‡РЅРѕРј С‡Р°С‚Рµ СЃ Р±РѕС‚РѕРј.
+    """Обычные команды работают только в личном чате с ботом.
 
-    РЎРѕРѕР±С‰РµРЅРёРµ РёР· Р±РёР·РЅРµСЃ-С‡Р°С‚Р° Telegram РґРѕСЃС‚Р°РІР»СЏРµС‚ РµС‰С‘ Рё РєР°Рє РѕР±С‹С‡РЅРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ.
-    РР·-Р·Р° СЌС‚РѕРіРѕ РѕРґРЅР° Рё С‚Р° Р¶Рµ РєРѕРјР°РЅРґР° СЃСЂР°Р±Р°С‚С‹РІР°Р»Р° РґРІР°Р¶РґС‹: Р±РёР·РЅРµСЃ-РѕР±СЂР°Р±РѕС‚С‡РёРє
-    РѕС‚РІРµС‡Р°Р» РІ РїРµСЂРµРїРёСЃРєСѓ СЃ СЃРѕР±РµСЃРµРґРЅРёРєРѕРј, Р° РѕР±С‹С‡РЅС‹Р№ вЂ” РІС‚РѕСЂС‹Рј СЃРѕРѕР±С‰РµРЅРёРµРј С‚СѓРґР° Р¶Рµ.
-    Р’ Р»РёС‡РЅРѕРј С‡Р°С‚Рµ chat.id СЃРѕРІРїР°РґР°РµС‚ СЃ id Р°РІС‚РѕСЂР°, РІ Р±РёР·РЅРµСЃ-С‡Р°С‚Рµ вЂ” РЅРµС‚.
+    Сообщение из бизнес-чата Telegram доставляет ещё и как обычное сообщение.
+    Из-за этого одна и та же команда срабатывала дважды: бизнес-обработчик
+    отвечал в переписку с собеседником, а обычный — вторым сообщением туда же.
+    В личном чате chat.id совпадает с id автора, в бизнес-чате — нет.
     """
 
     async def __call__(self, handler, event, data):
@@ -829,14 +829,14 @@ class OnlyOwnChat(BaseMiddleware):
 
 
 class BizOwnerOnly(BaseMiddleware):
-    """РљРѕРјР°РЅРґС‹ РІ Р±РёР·РЅРµСЃ-С‡Р°С‚Рµ РІС‹РїРѕР»РЅСЏРµС‚ С‚РѕР»СЊРєРѕ РІР»Р°РґРµР»РµС† РїРѕРґРєР»СЋС‡РµРЅРёСЏ.
+    """Команды в бизнес-чате выполняет только владелец подключения.
 
-    Р•СЃР»Рё Р±РѕС‚ РїРѕРґРєР»СЋС‡С‘РЅ Сѓ РѕР±РµРёС… СЃС‚РѕСЂРѕРЅ РїРµСЂРµРїРёСЃРєРё, РѕРґРЅРѕ Рё С‚Рѕ Р¶Рµ СЃРѕРѕР±С‰РµРЅРёРµ
-    РїСЂРёС…РѕРґРёС‚ РґРІР°Р¶РґС‹: С‡РµСЂРµР· РїРѕРґРєР»СЋС‡РµРЅРёРµ Р°РІС‚РѕСЂР° Рё С‡РµСЂРµР· РїРѕРґРєР»СЋС‡РµРЅРёРµ СЃРѕР±РµСЃРµРґРЅРёРєР°.
-    Р’Рѕ РІС‚РѕСЂРѕР№ РґРѕСЃС‚Р°РІРєРµ РІР»Р°РґРµР»СЊС†РµРј РїРѕРґРєР»СЋС‡РµРЅРёСЏ РѕРєР°Р·С‹РІР°РµС‚СЃСЏ СЃРѕР±РµСЃРµРґРЅРёРє, Рё
-    РєРѕРјР°РЅРґР° СЃСЂР°Р±Р°С‚С‹РІР°Р»Р° РІС‚РѕСЂРѕР№ СЂР°Р· РѕС‚ РµРіРѕ РёРјРµРЅРё. РџСЂРѕРІРµСЂРєР° СЃС‚РѕРёС‚ РЅР° СѓСЂРѕРІРЅРµ
-    Р°РїРґРµР№С‚Р°, РїРѕС‚РѕРјСѓ С‡С‚Рѕ С‚РѕС‡РµС‡РЅС‹Рµ РѕР±СЂР°Р±РѕС‚С‡РёРєРё РєРѕРјР°РЅРґ РїРµСЂРµС…РІР°С‚С‹РІР°СЋС‚ СЃРѕРѕР±С‰РµРЅРёРµ
-    СЂР°РЅСЊС€Рµ РѕР±С‰РµРіРѕ.
+    Если бот подключён у обеих сторон переписки, одно и то же сообщение
+    приходит дважды: через подключение автора и через подключение собеседника.
+    Во второй доставке владельцем подключения оказывается собеседник, и
+    команда срабатывала второй раз от его имени. Проверка стоит на уровне
+    апдейта, потому что точечные обработчики команд перехватывают сообщение
+    раньше общего.
     """
 
     async def __call__(self, handler, event, data):
@@ -898,14 +898,14 @@ class EventLog(BaseMiddleware):
 
 
 class GateMiddleware(BaseMiddleware):
-    """Р”Рѕ РїРѕРґРєР»СЋС‡РµРЅРёСЏ Р±РёР·РЅРµСЃ-С‡Р°С‚Р° СЂР°Р±РѕС‚Р°СЋС‚ С‚РѕР»СЊРєРѕ /start Рё РѕР±С‹С‡РЅС‹Р№ РІРѕРїСЂРѕСЃ РР."""
+    """До подключения бизнес-чата работают только /start и обычный вопрос ИИ."""
 
     async def __call__(self, handler, event, data):
         try:
             if await needs_connection(event):
                 return None
         except Exception as exc:
-            print(f"[gate] РїСЂРѕРІРµСЂРєР° РЅРµ СѓРґР°Р»Р°СЃСЊ: {type(exc).__name__}", flush=True)
+            print(f"[gate] проверка не удалась: {type(exc).__name__}", flush=True)
         return await handler(event, data)
 
 
@@ -916,25 +916,25 @@ dp.message.middleware(GateMiddleware())
 dp.message.middleware(UserTracker())
 
 
-# ---------------- РєРѕРјР°РЅРґС‹ ----------------
+# ---------------- команды ----------------
 
 def parse_action(arg: str) -> str:
-    """РџСЂРёРјРµРЅСЏРµС‚ РЅР°СЃС‚СЂРѕР№РєСѓ РёР· РњРёРЅРё РђРїРїСЃР° Рё РІРѕР·РІСЂР°С‰Р°РµС‚ РїРѕРґРїРёСЃСЊ."""
+    """Применяет настройку из Мини Аппса и возвращает подпись."""
     uid = None
     return arg
 
 
 async def send_media_by_id(message: Message, raw: str) -> None:
-    """РџСЂРёСЃС‹Р»Р°РµС‚ РІР»Р°РґРµР»СЊС†Сѓ РєРѕРЅРєСЂРµС‚РЅРѕРµ С„РѕС‚Рѕ, РіРѕР»РѕСЃРѕРІРѕРµ РёР»Рё РєСЂСѓР¶РѕРє РёР· Р°СЂС…РёРІР°."""
+    """Присылает владельцу конкретное фото, голосовое или кружок из архива."""
     try:
         row = store.message_media(int(raw))
     except Exception as exc:
-        print(f"[media] РЅРµС‚ Р·Р°РїРёСЃРё {raw}: {type(exc).__name__}", flush=True)
+        print(f"[media] нет записи {raw}: {type(exc).__name__}", flush=True)
         row = {}
     kind = (row.get("media") or "").strip()
     fid = (row.get("file_id") or "").strip()
     if not fid:
-        await message.answer("В«вљ пёЏ РњРµРґРёР° РЅРµ СЃРѕС…СЂР°РЅРёР»РѕСЃСЊ. РћРЅРѕ РїСЂРёРґС‘С‚ РІ Р°СЂС…РёРІ СЃРѕ СЃР»РµРґСѓСЋС‰РёРјРё СЃРѕРѕР±С‰РµРЅРёСЏРјРё.В»")
+        await message.answer("«⚠️ Медиа не сохранилось. Оно придёт в архив со следующими сообщениями.»")
         return
     try:
         if kind == "photo":
@@ -950,8 +950,8 @@ async def send_media_by_id(message: Message, raw: str) -> None:
         else:
             await message.answer_document(fid)
     except Exception as exc:
-        print(f"[media] РѕС‚РїСЂР°РІРєР° РЅРµ СѓРґР°Р»Р°СЃСЊ: {type(exc).__name__}", flush=True)
-        await message.answer("В«вљ пёЏ РќРµ СЃРјРѕРі РѕС‚РєСЂС‹С‚СЊ С„Р°Р№Р», РїРѕРїСЂРѕР±СѓР№ РїРѕР·Р¶Рµ.В»")
+        print(f"[media] отправка не удалась: {type(exc).__name__}", flush=True)
+        await message.answer("«⚠️ Не смог открыть файл, попробуй позже.»")
 
 
 @dp.message(CommandStart(deep_link=True))
@@ -966,20 +966,20 @@ async def cmd_start_action(message: Message) -> None:
     note = ""
     if arg in {"ai_on", "ai_off"}:
         store.set_setting(uid, "autoai", "1" if arg == "ai_on" else "0")
-        note = "В«рџ¤– РР-Р°РІС‚РѕРѕС‚РІРµС‚ РІРєР»СЋС‡С‘РЅВ»" if arg == "ai_on" else "В«рџ¤– РР-Р°РІС‚РѕРѕС‚РІРµС‚ РІС‹РєР»СЋС‡РµРЅВ»"
+        note = "«🤖 ИИ-автоответ включён»" if arg == "ai_on" else "«🤖 ИИ-автоответ выключен»"
     elif arg in {"afk_on", "afk_off"}:
         store.set_setting(uid, "afk", "1" if arg == "afk_on" else "0")
-        note = "В«рџЊ™ Р РµР¶РёРј AFK РІРєР»СЋС‡С‘РЅВ»" if arg == "afk_on" else "В«рџЊ™ Р РµР¶РёРј AFK РІС‹РєР»СЋС‡РµРЅВ»"
+        note = "«🌙 Режим AFK включён»" if arg == "afk_on" else "«🌙 Режим AFK выключен»"
     elif arg.startswith("fmt_"):
         value = arg[4:]
         if value in {"text", "short", "formal"}:
             store.set_setting(uid, "format", value)
-            note = f"В«вњЌпёЏ Р¤РѕСЂРјР°С‚ РѕС‚РІРµС‚Р°: {value}В»"
+            note = f"«✍️ Формат ответа: {value}»"
     elif arg.startswith("moff_"):
         mid = arg[5:]
         if mid in MODULES:
             save_modules(uid, [m for m in installed_modules(uid) if m != mid])
-            note = f"В«рџ§© РњРѕРґСѓР»СЊ {MODULES[mid][0]} СѓРґР°Р»С‘РЅВ»"
+            note = f"«🧩 Модуль {MODULES[mid][0]} удалён»"
     elif arg.startswith("mod_"):
         mid = arg[4:]
         if mid in MODULES:
@@ -987,7 +987,7 @@ async def cmd_start_action(message: Message) -> None:
             if mid not in mods:
                 mods.append(mid)
             save_modules(uid, mods)
-            note = f"В«рџ§© РњРѕРґСѓР»СЊ {MODULES[mid][0]} СѓСЃС‚Р°РЅРѕРІР»РµРЅВ»"
+            note = f"«🧩 Модуль {MODULES[mid][0]} установлен»"
     elif arg.startswith("media_"):
         await send_media_by_id(message, arg[6:])
         return
@@ -995,15 +995,15 @@ async def cmd_start_action(message: Message) -> None:
         note = ""
     elif arg == "afktext":
         AFK_TEXT_WAIT[uid] = True
-        note = "В«вњЌпёЏ РџСЂРёС€Р»Рё С‚РµРєСЃС‚ Р·Р°РіРѕС‚РѕРІРєРё РѕРґРЅРёРј СЃРѕРѕР±С‰РµРЅРёРµРјВ»"
+        note = "«✍️ Пришли текст заготовки одним сообщением»"
     elif arg == "mirror":
-        note = "В«рџЄћ РџСЂРёС€Р»Рё С‚РѕРєРµРЅ Р±РѕС‚Р° РёР· @BotFather РІ СЌС‚РѕС‚ С‡Р°С‚В»"
+        note = "«🪞 Пришли токен бота из @BotFather в этот чат»"
     await send_menu(message, note)
 
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
-    print("[cmd] /start РїСЂРёС€С‘Р»", flush=True)
+    print("[cmd] /start пришёл", flush=True)
     await send_menu(message)
 
 
@@ -1013,7 +1013,7 @@ async def cmd_adm(message: Message) -> None:
         connect_guide(),
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup(
-            inline_keyboard=[[InlineKeyboardButton(text="рџ“Ў РџСЂРѕРІРµСЂРёС‚СЊ СЃС‚Р°С‚СѓСЃ", callback_data="conn_status")]]
+            inline_keyboard=[[InlineKeyboardButton(text="📡 Проверить статус", callback_data="conn_status")]]
         ),
     )
 
@@ -1024,7 +1024,7 @@ async def cmd_biz(message: Message) -> None:
 
 
 def find_peer_exact(user_id: int, query: str):
-    """РџРѕРёСЃРє СЃС‚СЂРѕРіРѕ РїРѕ СЋР·РµСЂРЅРµР№РјСѓ, Р±РµР· СЃРѕРІРїР°РґРµРЅРёР№ РїРѕ РёРјРµРЅРё Рё РїРѕРґСЃС‚СЂРѕРєРµ."""
+    """Поиск строго по юзернейму, без совпадений по имени и подстроке."""
     q = (query or "").strip().lstrip("@").lower()
     if not q:
         return None
@@ -1058,7 +1058,7 @@ def transcript(connection_id: str, chat_id: int, limit: int = 120) -> str:
         text = (row.get("text") or "").strip()
         if not text:
             continue
-        who = row.get("author_username") or ("СЃРѕР±РµСЃРµРґРЅРёРє" if row.get("role") == "user" else "РІР»Р°РґРµР»РµС†")
+        who = row.get("author_username") or ("собеседник" if row.get("role") == "user" else "владелец")
         lines.append(f"{who}: {text[:400]}")
     return "\n".join(lines[-150:])
 
@@ -1083,28 +1083,28 @@ def own_corpus(user_id: int, limit: int = 200) -> str:
 
 
 def db_ask(instruction: str, data: str) -> str:
-    parts = [types.Part(text="Р”Р°РЅРЅС‹Рµ РёР· Р°СЂС…РёРІР°:\n" + data[:12000])]
+    parts = [types.Part(text="Данные из архива:\n" + data[:12000])]
     return ask_model(parts, [], instruction)
 
 
 PERSON_RULES = (
-    "РўС‹ СЃРѕР±РёСЂР°РµС€СЊ РґРѕСЃСЊРµ РїРѕ РїРµСЂРµРїРёСЃРєРµ СЃС‚СЂРѕРіРѕ РёР· РїСЂРµРґРѕСЃС‚Р°РІР»РµРЅРЅС‹С… СЃРѕРѕР±С‰РµРЅРёР№. "
-    "РќРёС‡РµРіРѕ РЅРµ РІС‹РґСѓРјС‹РІР°Р№: РµСЃР»Рё РґР°РЅРЅС‹С… РЅРµС‚, С‚Р°Рє Рё РЅР°РїРёС€Рё. "
-    "Р”РѕРіР°РґРєРё РїРѕРјРµС‡Р°Р№ СЃР»РѕРІР°РјРё В«РїРѕС…РѕР¶РµВ», В«СЃСѓРґСЏ РїРѕВ». "
-    "РЎС‚СЂСѓРєС‚СѓСЂР°: РєС‚Рѕ СЌС‚Рѕ, Рѕ С‡С‘Рј РѕР±С‰Р°РµС‚РµСЃСЊ, С…Р°СЂР°РєС‚РµСЂ Рё РјР°РЅРµСЂР° СЂРµС‡Рё, РёРЅС‚РµСЂРµСЃС‹ Рё С‚РµРјС‹, "
-    "РєР°Рє СЃ РЅРёРј РѕР±С‰Р°С‚СЊСЃСЏ, С‡С‚Рѕ РІР°Р¶РЅРѕ РЅРµ Р·Р°Р±С‹С‚СЊ. Р”Рѕ 12 СЃС‚СЂРѕРє."
+    "Ты собираешь досье по переписке строго из предоставленных сообщений. "
+    "Ничего не выдумывай: если данных нет, так и напиши. "
+    "Догадки помечай словами «похоже», «судя по». "
+    "Структура: кто это, о чём общаетесь, характер и манера речи, интересы и темы, "
+    "как с ним общаться, что важно не забыть. До 12 строк."
 )
 
 CHAT_RULES = (
-    "РўС‹ РїРµСЂРµСЃРєР°Р·С‹РІР°РµС€СЊ РїРµСЂРµРїРёСЃРєСѓ СЃС‚СЂРѕРіРѕ РїРѕ РїСЂРµРґРѕСЃС‚Р°РІР»РµРЅРЅС‹Рј СЃРѕРѕР±С‰РµРЅРёСЏРј. "
-    "РќРёС‡РµРіРѕ РЅРµ РґРѕР±Р°РІР»СЏР№ РѕС‚ СЃРµР±СЏ. РЎС‚СЂСѓРєС‚СѓСЂР°: Рѕ С‡С‘Рј РіРѕРІРѕСЂРёР»Рё, Рє С‡РµРјСѓ РїСЂРёС€Р»Рё, "
-    "С‡С‚Рѕ РѕСЃС‚Р°Р»РѕСЃСЊ РЅРµСЂРµС€С‘РЅРЅС‹Рј, РєС‚Рѕ РєРѕРјСѓ С‡С‚Рѕ РґРѕР»Р¶РµРЅ. Р”Рѕ 12 СЃС‚СЂРѕРє."
+    "Ты пересказываешь переписку строго по предоставленным сообщениям. "
+    "Ничего не добавляй от себя. Структура: о чём говорили, к чему пришли, "
+    "что осталось нерешённым, кто кому что должен. До 12 строк."
 )
 
 ME_RULES = (
-    "РўС‹ РѕРїРёСЃС‹РІР°РµС€СЊ РІР»Р°РґРµР»СЊС†Р° Р°РєРєР°СѓРЅС‚Р° СЃС‚СЂРѕРіРѕ РїРѕ РµРіРѕ СЃРѕРѕР±С‰РµРЅРёСЏРј РёР· Р°СЂС…РёРІР°. "
-    "Р‘РµР· РІС‹РґСѓРјРѕРє; РґРѕРіР°РґРєРё РїРѕРјРµС‡Р°Р№ СЃР»РѕРІР°РјРё В«РїРѕС…РѕР¶РµВ». РЎС‚СЂСѓРєС‚СѓСЂР°: С‡РµРј Р·Р°РЅРёРјР°РµС‚СЃСЏ, "
-    "Рѕ С‡С‘Рј РіРѕРІРѕСЂРёС‚ С‡Р°С‰Рµ РІСЃРµРіРѕ, СЃС‚РёР»СЊ СЂРµС‡Рё, РїСЂРёРІС‹С‡РєРё, РёРЅС‚РµСЂРµСЃС‹. Р”Рѕ 12 СЃС‚СЂРѕРє."
+    "Ты описываешь владельца аккаунта строго по его сообщениям из архива. "
+    "Без выдумок; догадки помечай словами «похоже». Структура: чем занимается, "
+    "о чём говорит чаще всего, стиль речи, привычки, интересы. До 12 строк."
 )
 
 
@@ -1130,7 +1130,7 @@ def digest_line(row: dict, owner: str, peer: str) -> str:
     text = (row.get("text") or "").replace("\n", " ").strip()
     if not text:
         return ""
-    return f"@{name}: {text[:300]}" if name else f"СЃРѕР±РµСЃРµРґРЅРёРє: {text[:300]}"
+    return f"@{name}: {text[:300]}" if name else f"собеседник: {text[:300]}"
 
 
 def relation_blocks(cid: str, owner: str, max_peers: int = 8) -> list:
@@ -1153,7 +1153,7 @@ def relation_blocks(cid: str, owner: str, max_peers: int = 8) -> list:
         lines = [line for line in lines if line]
         if len(lines) < 3:
             continue
-        blocks.append(f"=== @{peer} ({total} СЃРѕРѕР±С‰.) ===\n" + "\n".join(lines))
+        blocks.append(f"=== @{peer} ({total} сообщ.) ===\n" + "\n".join(lines))
     return blocks
 
 
@@ -1164,8 +1164,8 @@ async def reply_report(message: Message, username: str) -> None:
         pass
     if not found:
         await message.answer(
-            f"В«вљ пёЏ РђРєРєР°СѓРЅС‚Р° @{username.lstrip('@')} РЅРµС‚ СЃСЂРµРґРё РїРѕРґРєР»СЋС‡С‘РЅРЅС‹С… вЂ” РµРіРѕ РїРµСЂРµРїРёСЃРєРё СЏ РЅРµ РІРёРґРµР».В»\n"
-            "РџСЂРѕРІРµСЂСЊ РЅР°РїРёСЃР°РЅРёРµ РёР»Рё РїРѕРґРєР»СЋС‡Рё С‡РµСЂРµР· В«/admВ».",
+            f"«⚠️ Аккаунта @{username.lstrip('@')} нет среди подключённых — его переписки я не видел.»\n"
+            "Проверь написание или подключи через «/adm».",
             reply_markup=back_keyboard(),
         )
         return
@@ -1174,21 +1174,21 @@ async def reply_report(message: Message, username: str) -> None:
         owner = (info.get("username") or "").lstrip("@")
         blocks += relation_blocks(cid, owner)
     if not blocks:
-        await message.answer(f"В«РЈ @{username.lstrip('@')} РїРѕРєР° РЅРµС‚ РїРµСЂРµРїРёСЃРѕРє СЃ РґРѕСЃС‚Р°С‚РѕС‡РЅС‹Рј С‡РёСЃР»РѕРј СЃРѕРѕР±С‰РµРЅРёР№.В»")
+        await message.answer(f"«У @{username.lstrip('@')} пока нет переписок с достаточным числом сообщений.»")
         return
     payload = "\n\n".join(blocks)[:12000]
-    wait = await message.reply("рџ§  В«Р Р°Р·Р±РёСЂР°СЋ РґРёР°Р»РѕРіРё, РєС‚Рѕ РєРѕРјСѓ РїСЂРёС…РѕРґРёС‚СЃСЏвЂ¦В»")
+    wait = await message.reply("🧠 «Разбираю диалоги, кто кому приходится…»")
     try:
         text = await asyncio.to_thread(db_ask, RELATION_RULES, payload)
     except Exception as exc:
-        print(f"[repley] РјРѕРґРµР»СЊ: {type(exc).__name__}", flush=True)
-        await message.answer("В«вљ пёЏ РњРѕРґРµР»СЊ РЅРµ РѕС‚РІРµС‚РёР»Р°, РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·.В»")
+        print(f"[repley] модель: {type(exc).__name__}", flush=True)
+        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
         return
     try:
         await wait.delete()
     except Exception:
         pass
-    await message.answer(f"рџ•µпёЏ <b>РљС‚Рѕ РєРѕРјСѓ РїСЂРёС…РѕРґРёС‚СЃСЏ</b>\n\n{text}", parse_mode="HTML", reply_markup=back_keyboard())
+    await message.answer(f"🕵️ <b>Кто кому приходится</b>\n\n{text}", parse_mode="HTML", reply_markup=back_keyboard())
 
 
 def resolve_target(user_id: int, username: str):
@@ -1212,22 +1212,22 @@ async def do_mute(message: Message, username: str = "") -> None:
     if target:
         found = resolve_target(uid, target)
         if not found:
-            await message.answer(f"В«вљ пёЏ Р§Р°С‚Р° СЃ @{target} РЅРµС‚ РІ Р°СЂС…РёРІРµ вЂ” РЅР°РїРёС€Рё РµРјСѓ РїРµСЂРІС‹Рј.В»")
+            await message.answer(f"«⚠️ Чата с @{target} нет в архиве — напиши ему первым.»")
             return
         cid, chat_id = found
     else:
         await message.answer(
-            "РќР°РїРёС€Рё С‚Р°Рє: В«/mute @usernameВ» РІ Р»РёС‡РєРµ СЃ Р±РѕС‚РѕРј РёР»Рё В«/muteВ» РїСЂСЏРјРѕ РІ Р±РёР·РЅРµСЃ-С‡Р°С‚Рµ."
+            "Напиши так: «/mute @username» в личке с ботом или «/mute» прямо в бизнес-чате."
         )
         return
     try:
         store.set_mute(cid, chat_id, target, uid)
     except Exception as exc:
-        print(f"[mute] Р±Р°Р·Р°: {type(exc).__name__}", flush=True)
-        await message.answer("В«вљ пёЏ РќРµ СЃРјРѕРі СЃРѕС…СЂР°РЅРёС‚СЊ РјСѓС‚.В»")
+        print(f"[mute] база: {type(exc).__name__}", flush=True)
+        await message.answer("«⚠️ Не смог сохранить мут.»")
         return
     await message.answer(
-        f"рџ”‡ В«@{target} Р·Р°РіР»СѓС€С‘РЅ: РµРіРѕ СЃРѕРѕР±С‰РµРЅРёСЏ Р±СѓРґСѓС‚ СѓРґР°Р»СЏС‚СЊСЃСЏ, РїРѕРєР° РЅРµ СЃРЅРёРјРµС€СЊ РјСѓС‚.В»"
+        f"🔇 «@{target} заглушён: его сообщения будут удаляться, пока не снимешь мут.»"
     )
 
 
@@ -1241,7 +1241,7 @@ def chat_lines(cid: str, chat_id: int, limit: int = 100) -> list:
         text = (row.get("text") or "").strip()
         if not text:
             continue
-        who = row.get("author_username") or ("РІР»Р°РґРµР»РµС†" if row.get("role") in {"me", "assistant"} else "СЃРѕР±РµСЃРµРґРЅРёРє")
+        who = row.get("author_username") or ("владелец" if row.get("role") in {"me", "assistant"} else "собеседник")
         out.append(f"@{who}: {text}")
     return out[-limit:]
 
@@ -1265,21 +1265,21 @@ async def run_prompt(message: Message, key: str, args: list) -> None:
         except Exception:
             stats = {}
         if key == "stats":
-            await message.answer("рџ“Љ <b>Р‘Р°Р·Р°</b>\n" + "\n".join(f"{k}: {v}" for k, v in stats.items()))
+            await message.answer("📊 <b>База</b>\n" + "\n".join(f"{k}: {v}" for k, v in stats.items()))
         elif key == "tech":
-            await message.answer(f"рџ§© Р’РµСЂСЃРёСЏ {BOT_VERSION}. РњРѕРґРµР»Рё: {', '.join(MODELS)}")
+            await message.answer(f"🧩 Версия {BOT_VERSION}. Модели: {', '.join(MODELS)}")
         else:
-            lines = ["рџЏ† <b>РўРѕРї РґРёР°Р»РѕРіРѕРІ</b>"]
+            lines = ["🏆 <b>Топ диалогов</b>"]
             for cid in store.panel_cids(uid) or []:
                 for chat_id, info in (store.peers(cid) or {}).items():
                     n = len(store.peer_messages(cid, chat_id, 500))
-                    lines.append(f"вЂў @{info.get('username') or info.get('name') or chat_id} вЂ” {n}")
+                    lines.append(f"• @{info.get('username') or info.get('name') or chat_id} — {n}")
             await message.answer("\n".join(lines[:25]))
         return
     if key == "search":
         query = (args[0] if args else "").strip()
         if not query:
-            await message.answer("В«вљ пёЏ РџСѓСЃС‚РѕР№ Р·Р°РїСЂРѕСЃ.В»")
+            await message.answer("«⚠️ Пустой запрос.»")
             return
         hits = []
         for cid in store.panel_cids(uid) or []:
@@ -1288,33 +1288,33 @@ async def run_prompt(message: Message, key: str, args: list) -> None:
                     if query.lower() in line.lower():
                         hits.append(f"@{info.get('username') or chat_id}: {line[:200]}")
                         break
-        await message.answer("рџ”Ћ <b>РџРѕРёСЃРє</b>\n" + ("\n".join(hits[:20]) or "РЅРёС‡РµРіРѕ РЅРµ РЅР°Р№РґРµРЅРѕ"))
+        await message.answer("🔎 <b>Поиск</b>\n" + ("\n".join(hits[:20]) or "ничего не найдено"))
         return
     if key == "dossier":
         found = find_peer(uid, args[0]) if args else None
         if not found:
-            await message.answer("В«вљ пёЏ Р­С‚РѕС‚ С‡РµР»РѕРІРµРє РЅРµ РЅР°Р№РґРµРЅ РІ Р°СЂС…РёРІРµ.В»")
+            await message.answer("«⚠️ Этот человек не найден в архиве.»")
             return
         cid, chat_id, info = found
         data = transcript(cid, chat_id)
         if not data:
-            await message.answer("В«вљ пёЏ РЎРѕРѕР±С‰РµРЅРёР№ РЅРµС‚.В»")
+            await message.answer("«⚠️ Сообщений нет.»")
             return
         text = await asyncio.to_thread(db_ask, PERSON_RULES, data)
-        await message.answer(f"рџ‘¤ <b>@{info.get('username') or chat_id}</b>\n\n{text}")
+        await message.answer(f"👤 <b>@{info.get('username') or chat_id}</b>\n\n{text}")
         return
     if key in {"archive", "summary", "balance", "words", "mood", "export"}:
         pair = find_pair(uid, args[0], args[1]) if len(args) >= 2 else None
         if not pair:
-            await message.answer("В«вљ пёЏ РќРµ РЅР°С€С‘Р» РґРёР°Р»РѕРі СЌС‚РёС… РґРІСѓС… Р»СЋРґРµР№ РІ Р±Р°Р·Рµ.В»")
+            await message.answer("«⚠️ Не нашёл диалог этих двух людей в базе.»")
             return
         cid, chat_id = pair
         lines = chat_lines(cid, chat_id, 100)
         if not lines:
-            await message.answer("В«вљ пёЏ Р’ СЌС‚РѕРј РґРёР°Р»РѕРіРµ РЅРµС‚ СЃРѕРѕР±С‰РµРЅРёР№.В»")
+            await message.answer("«⚠️ В этом диалоге нет сообщений.»")
             return
         if key == "archive":
-            head = f"рџ—‚ <b>@{args[0].lstrip('@')} в†” @{args[1].lstrip('@')}</b> вЂ” РїРѕСЃР»РµРґРЅРёРµ {len(lines)} СЃРѕРѕР±С‰РµРЅРёР№:"
+            head = f"🗂 <b>@{args[0].lstrip('@')} ↔ @{args[1].lstrip('@')}</b> — последние {len(lines)} сообщений:"
             await message.answer(head)
             for part in chunks(lines):
                 await message.answer(part)
@@ -1325,34 +1325,34 @@ async def run_prompt(message: Message, key: str, args: list) -> None:
                 who = line.split(":", 1)[0]
                 owners[who] = owners.get(who, 0) + 1
             total = sum(owners.values()) or 1
-            body = "\n".join(f"вЂў {who}: {n} ({round(n * 100 / total)}%)" for who, n in sorted(owners.items(), key=lambda x: -x[1]))
-            await message.answer("вљ–пёЏ <b>РљС‚Рѕ Р±РѕР»СЊС€Рµ РїРёС€РµС‚</b>\n" + body)
+            body = "\n".join(f"• {who}: {n} ({round(n * 100 / total)}%)" for who, n in sorted(owners.items(), key=lambda x: -x[1]))
+            await message.answer("⚖️ <b>Кто больше пишет</b>\n" + body)
             return
         if key == "words":
             import collections
             counter = collections.Counter()
             for line in lines:
-                for word in re.findall(r"[A-Za-zРђ-РЇР°-СЏРЃС‘]{4,}", line):
+                for word in re.findall(r"[A-Za-zА-Яа-яЁё]{4,}", line):
                     counter[word.lower()] += 1
             body = ", ".join(f"{w} ({n})" for w, n in counter.most_common(25))
-            await message.answer("рџ”¤ <b>Р§Р°СЃС‚С‹Рµ СЃР»РѕРІР°</b>\n" + (body or "РјР°Р»Рѕ РґР°РЅРЅС‹С…"))
+            await message.answer("🔤 <b>Частые слова</b>\n" + (body or "мало данных"))
             return
         instruction = ME_RULES if key == "mood" else CHAT_RULES
         text = await asyncio.to_thread(db_ask, instruction, "\n".join(lines))
-        await message.answer(f"рџ§  <b>{PROMPTS[key][0]}</b>\n\n{text}")
+        await message.answer(f"🧠 <b>{PROMPTS[key][0]}</b>\n\n{text}")
         return
-    await message.answer("В«вљ пёЏ Р­С‚РѕС‚ РїСЂРѕРјС‚ РµС‰С‘ РЅРµ РїРѕРґРєР»СЋС‡С‘РЅ.В»")
+    await message.answer("«⚠️ Этот промт ещё не подключён.»")
 
 
 async def promt_accept(message: Message, uid: int, raw: str) -> None:
     key = CODE_TO_KEY.get(raw.strip().upper()) or (raw.strip().lower() if raw.strip().lower() in PROMPT_TEXTS else None)
     if not key:
-        await message.answer("В«вљ пёЏ РџСЂРѕРјС‚ РЅРµРІРµСЂРЅС‹Р№. РџРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р· РёР»Рё /reset.В»")
+        await message.answer("«⚠️ Промт неверный. Попробуй ещё раз или /reset.»")
         return
     active = store.prompt_active(uid, key)
     if not active and not is_admin_id(uid):
         PROMT_WAIT.pop(uid, None)
-        await message.answer("В«рџ’і РџСЂРѕРјС‚ РЅРµ РєСѓРїР»РµРЅ. РљСѓРїРё: В«/promtsВ».В»")
+        await message.answer("«💳 Промт не куплен. Купи: «/promts».»")
         return
     need = PROMT_NEEDS.get(key)
     if not need:
@@ -1361,11 +1361,11 @@ async def promt_accept(message: Message, uid: int, raw: str) -> None:
         return
     PROMT_WAIT[uid] = {"step": need, "key": key}
     if need == "pair":
-        await message.answer("РџСЂРѕРјС‚ РїСЂРёРЅСЏС‚. РџСЂРёС€Р»Рё РґРІР° СЋР·РµСЂРЅРµР№РјР° С‡РµСЂРµР· РїСЂРѕР±РµР»: @РЅРёРє1 @РЅРёРє2")
+        await message.answer("Промт принят. Пришли два юзернейма через пробел: @ник1 @ник2")
     elif need == "one":
-        await message.answer("РџСЂРѕРјС‚ РїСЂРёРЅСЏС‚. РџСЂРёС€Р»Рё РѕРґРёРЅ СЋР·РµСЂРЅРµР№Рј: @РЅРёРє")
+        await message.answer("Промт принят. Пришли один юзернейм: @ник")
     else:
-        await message.answer("РџСЂРѕРјС‚ РїСЂРёРЅСЏС‚. РџСЂРёС€Р»Рё СЃР»РѕРІРѕ РёР»Рё С„СЂР°Р·Сѓ РґР»СЏ РїРѕРёСЃРєР°.")
+        await message.answer("Промт принят. Пришли слово или фразу для поиска.")
 
 
 async def promt_step(message: Message, text: str, state: dict) -> None:
@@ -1378,7 +1378,7 @@ async def promt_step(message: Message, text: str, state: dict) -> None:
     if step == "pair":
         names = re.findall(r"@?([A-Za-z0-9_]{3,64})", text)
         if len(names) < 2:
-            await message.answer("РќСѓР¶РЅРѕ РґРІР° СЋР·РµСЂРЅРµР№РјР°: @РЅРёРє1 @РЅРёРє2")
+            await message.answer("Нужно два юзернейма: @ник1 @ник2")
             return
         PROMT_WAIT.pop(uid, None)
         await run_prompt(message, key, names[:2])
@@ -1386,7 +1386,7 @@ async def promt_step(message: Message, text: str, state: dict) -> None:
     if step == "one":
         match = re.search(r"@?([A-Za-z0-9_]{3,64})", text)
         if not match:
-            await message.answer("РќРµ РїРѕРЅСЏР» СЋР·РµСЂРЅРµР№Рј. РќР°РїРёС€Рё С‚Р°Рє: @username")
+            await message.answer("Не понял юзернейм. Напиши так: @username")
             return
         PROMT_WAIT.pop(uid, None)
         await run_prompt(message, key, [match.group(1)])
@@ -1395,13 +1395,13 @@ async def promt_step(message: Message, text: str, state: dict) -> None:
     await run_prompt(message, key, [text.strip()])
 
 
-TOPIC_LABELS = ("РЅР°С‡РёРЅР°СЋС‰Р°СЏ РїР°СЂР°", "РІРѕР·РјРѕР¶РЅР°СЏ Р±СѓРґСѓС‰Р°СЏ РїР°СЂР°", "РІРѕР·РјРѕР¶РЅР°СЏ РїР°СЂР°",
-                "Р±СѓРґСѓС‰Р°СЏ РїР°СЂР°", "Р»СѓС‡С€РёР№ РґСЂСѓРі", "Р»СѓС‡С€Р°СЏ РїРѕРґСЂСѓРіР°", "РґСЂСѓР·СЊСЏ", "РїСЂРёСЏС‚РµР»Рё",
-                "РєРѕР»Р»РµРіРё", "СЂРѕРґРЅСЏ", "СЂРѕРґСЃС‚РІРµРЅРЅРёРє", "РїР°СЂР°")
+TOPIC_LABELS = ("начинающая пара", "возможная будущая пара", "возможная пара",
+                "будущая пара", "лучший друг", "лучшая подруга", "друзья", "приятели",
+                "коллеги", "родня", "родственник", "пара")
 
 
 def pretty(text: str) -> str:
-    """РЈР±РёСЂР°РµС‚ Р·РІС‘Р·РґРѕС‡РєРё, С‚РµРјС‹ РґРµР»Р°РµС‚ Р¶РёСЂРЅС‹РјРё, СЋР·РµСЂРЅРµР№РјС‹ РїРѕРґС‡С‘СЂРєРЅСѓС‚С‹РјРё."""
+    """Убирает звёздочки, темы делает жирными, юзернеймы подчёркнутыми."""
     import html as _html
     out = _html.escape(text or "", quote=False)
     out = out.replace("**", "").replace("__", "")
@@ -1413,28 +1413,28 @@ def pretty(text: str) -> str:
 
 
 SPY_PAIR_RULES = (
-    "Р Р°Р·Р±РµСЂРё РїРµСЂРµРїРёСЃРєСѓ РґРІСѓС… Р»СЋРґРµР№ РїРѕРґСЂРѕР±РЅРѕ, 8вЂ“12 СЃС‚СЂРѕРє. РћР±СЏР·Р°С‚РµР»СЊРЅРѕ: "
-    "1) С‚РѕРЅ РѕР±С‰РµРЅРёСЏ Рё РєР°Рє РѕРЅ РјРµРЅСЏРµС‚СЃСЏ; 2) 3вЂ“5 С‚РµРј, Рѕ С‡С‘Рј РіРѕРІРѕСЂСЏС‚ С‡Р°С‰Рµ РІСЃРµРіРѕ; "
-    "3) РєС‚Рѕ РїСЂРѕСЏРІР»СЏРµС‚ РёРЅРёС†РёР°С‚РёРІСѓ Рё РєС‚Рѕ Р±РѕР»СЊС€Рµ Р·Р°РёРЅС‚РµСЂРµСЃРѕРІР°РЅ; "
-    "4) РєРµРј РѕРЅРё РїСЂРёС…РѕРґСЏС‚СЃСЏ РґСЂСѓРі РґСЂСѓРіСѓ вЂ” РґСЂСѓР·СЊСЏ, РїСЂРёСЏС‚РµР»Рё, РїР°СЂР°, РЅР°С‡РёРЅР°СЋС‰Р°СЏ РїР°СЂР°, РєРѕР»Р»РµРіРё, СЂРѕРґРЅСЏ; "
-    "5) РґРІР°-С‚СЂРё РїСЂРµРґРїРѕР»РѕР¶РµРЅРёСЏ Рѕ СЂР°Р·РІРёС‚РёРё РѕС‚РЅРѕС€РµРЅРёР№, РєР°Р¶РґРѕРµ СЃРѕ СЃР»РѕРІР° В«РїРѕС…РѕР¶РµВ». "
-    "Р’РђР–РќРћ: РѕР±СЃСѓР¶РґРµРЅРёРµ С‡СѓР¶РѕР№ РїР°СЂС‹ РёР»Рё РѕС‚РЅРѕС€РµРЅРёР№ С‚СЂРµС‚СЊРёС… Р»РёС† РќР• Р·РЅР°С‡РёС‚, С‡С‚Рѕ РѕРЅРё СЃР°РјРё РїР°СЂР°. "
-    "РћС‚РЅРѕС€РµРЅРёСЏ РѕРїСЂРµРґРµР»СЏР№ С‚РѕР»СЊРєРѕ РїРѕ РѕР±СЂР°С‰РµРЅРёСЏРј Рё РёРЅРёС†РёР°С‚РёРІРµ РґСЂСѓРі Рє РґСЂСѓРіСѓ. "
-    "РќРµ РёСЃРїРѕР»СЊР·СѓР№ Р·РІС‘Р·РґРѕС‡РєРё Рё Markdown."
+    "Разбери переписку двух людей подробно, 8–12 строк. Обязательно: "
+    "1) тон общения и как он меняется; 2) 3–5 тем, о чём говорят чаще всего; "
+    "3) кто проявляет инициативу и кто больше заинтересован; "
+    "4) кем они приходятся друг другу — друзья, приятели, пара, начинающая пара, коллеги, родня; "
+    "5) два-три предположения о развитии отношений, каждое со слова «похоже». "
+    "ВАЖНО: обсуждение чужой пары или отношений третьих лиц НЕ значит, что они сами пара. "
+    "Отношения определяй только по обращениям и инициативе друг к другу. "
+    "Не используй звёздочки и Markdown."
 )
 
 SPY_LIST_RULES = (
-    "РџРѕ С„СЂР°РіРјРµРЅС‚Р°Рј РїРµСЂРµРїРёСЃРѕРє СЃРѕСЃС‚Р°РІСЊ СЃРїРёСЃРѕРє СЃРѕР±РµСЃРµРґРЅРёРєРѕРІ. Р¤РѕСЂРјР°С‚ вЂ” РїРѕ РѕРґРЅРѕР№ СЃС‚СЂРѕРєРµ:\n"
-    "вЂў @РЅРёРє вЂ” РєРµРј РїСЂРёС…РѕРґРёС‚СЃСЏ вЂ” Рѕ С‡С‘Рј РѕР±С‰Р°СЋС‚СЃСЏ вЂ” С‚РѕРЅ.\n"
-    "Р”РѕРіР°РґРєРё РїРѕРјРµС‡Р°Р№ В«РїРѕС…РѕР¶РµВ», РЅРёС‡РµРіРѕ РЅРµ РІС‹РґСѓРјС‹РІР°Р№."
+    "По фрагментам переписок составь список собеседников. Формат — по одной строке:\n"
+    "• @ник — кем приходится — о чём общаются — тон.\n"
+    "Догадки помечай «похоже», ничего не выдумывай."
 )
 
 SPY_ME_RULES = (
-    "РћРїРёС€Рё РІР»Р°РґРµР»СЊС†Р° Р°РєРєР°СѓРЅС‚Р° РїРѕ РµРіРѕ РїРµСЂРµРїРёСЃРєР°Рј: С…Р°СЂР°РєС‚РµСЂ, РёРЅС‚РµСЂРµСЃС‹, СЃС‚РёР»СЊ, Рѕ С‡С‘Рј РіРѕРІРѕСЂРёС‚ С‡Р°С‰Рµ РІСЃРµРіРѕ. "
-    "РћР±СЏР·Р°С‚РµР»СЊРЅРѕ РїРµСЂРµС‡РёСЃР»Рё Р’РЎР•РҐ СЃРѕР±РµСЃРµРґРЅРёРєРѕРІ, РєРѕС‚РѕСЂС‹Рµ РІСЃС‚СЂРµС‡Р°СЋС‚СЃСЏ РІ РїРµСЂРµРїРёСЃРєР°С…, СЃ РёС… @СЋР·РµСЂРЅРµР№РјР°РјРё. "
-    "Р—Р°С‚РµРј РѕС‚РґРµР»СЊРЅРѕ: РєС‚Рѕ, РїРѕС…РѕР¶Рµ, Р»СѓС‡С€РёР№ РґСЂСѓРі, РєС‚Рѕ РІРѕР·РјРѕР¶РЅР°СЏ РїР°СЂР° РёР»Рё Р±СѓРґСѓС‰Р°СЏ РїР°СЂР° вЂ” СЃ РѕР±РѕСЃРЅРѕРІР°РЅРёРµРј "
-    "РёРјРµРЅРЅРѕ РёР· С‚РѕРіРѕ, РєР°Рє РѕРЅРё РѕР±С‰Р°СЋС‚СЃСЏ РјРµР¶РґСѓ СЃРѕР±РѕР№. РќРµ РїСѓС‚Р°Р№ РѕР±СЃСѓР¶РґРµРЅРёРµ С‡СѓР¶РѕР№ РїР°СЂС‹ СЃ РѕС‚РЅРѕС€РµРЅРёСЏРјРё РІР»Р°РґРµР»СЊС†Р°. "
-    "РќРµ РёСЃРїРѕР»СЊР·СѓР№ Р·РІС‘Р·РґРѕС‡РєРё Рё Markdown. Р”РѕРіР°РґРєРё РїРѕРјРµС‡Р°Р№ В«РїРѕС…РѕР¶РµВ». Р”Рѕ 20 СЃС‚СЂРѕРє."
+    "Опиши владельца аккаунта по его перепискам: характер, интересы, стиль, о чём говорит чаще всего. "
+    "Обязательно перечисли ВСЕХ собеседников, которые встречаются в переписках, с их @юзернеймами. "
+    "Затем отдельно: кто, похоже, лучший друг, кто возможная пара или будущая пара — с обоснованием "
+    "именно из того, как они общаются между собой. Не путай обсуждение чужой пары с отношениями владельца. "
+    "Не используй звёздочки и Markdown. Догадки помечай «похоже». До 20 строк."
 )
 
 SPY_WAIT: dict = {}
@@ -1465,7 +1465,7 @@ def admin_usernames() -> set:
 
 
 def admin_query_blocked(user_id, *names) -> bool:
-    """РџСЂРѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂРѕРІ РјРѕР¶РµС‚ СЃРїСЂР°С€РёРІР°С‚СЊ С‚РѕР»СЊРєРѕ СЃР°Рј Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ."""
+    """Про администраторов может спрашивать только сам администратор."""
     if is_admin_id(user_id):
         return False
     protected = admin_usernames()
@@ -1475,8 +1475,8 @@ def admin_query_blocked(user_id, *names) -> bool:
     return False
 
 
-def spy_miss(uid: int, label: str, prefix: str = "Р’ Р±Р°Р·Рµ РЅРµС‚") -> str:
-    """РћС‚РєР°Р· СЃ РґРёР°РіРЅРѕСЃС‚РёРєРѕР№: РєР°РєР°СЏ РІРµСЂСЃРёСЏ Рё СЃРєРѕР»СЊРєРѕ РґРёР°Р»РѕРіРѕРІ РІРёРґРёС‚ Р±РѕС‚."""
+def spy_miss(uid: int, label: str, prefix: str = "В базе нет") -> str:
+    """Отказ с диагностикой: какая версия и сколько диалогов видит бот."""
     try:
         count = len(store.panel_dialogs(int(uid or 0), 500) or [])
     except Exception:
@@ -1485,11 +1485,11 @@ def spy_miss(uid: int, label: str, prefix: str = "Р’ Р±Р°Р·Рµ РЅР�
         store.log_event("spy_miss", f"{int(uid or 0)}:{label[:40]}")
     except Exception:
         pass
-    return f"В«{prefix} {label}. v{BOT_VERSION}, РґРёР°Р»РѕРіРѕРІ Сѓ РІР°СЃ: {count}В»"
+    return f"«{prefix} {label}. v{BOT_VERSION}, диалогов у вас: {count}»"
 
 
 def global_users_map(limit: int = 2000):
-    """username -> id РїРѕ РІСЃРµР№ Р±Р°Р·Рµ: РІР»Р°РґРµР»СЊС†С‹ РїРѕРґРєР»СЋС‡РµРЅРёР№ Рё СЃРѕР±РµСЃРµРґРЅРёРєРё."""
+    """username -> id по всей базе: владельцы подключений и собеседники."""
     out = {}
     try:
         for info in store.connections().values():
@@ -1520,14 +1520,14 @@ def dialog_transcript(dialog_id: int, limit: int = 120) -> str:
         if not text:
             continue
         who = row.get("author_username") or (
-            "РІР»Р°РґРµР»РµС†" if (row.get("role") or "") == "me" else "СЃРѕР±РµСЃРµРґРЅРёРє"
+            "владелец" if (row.get("role") or "") == "me" else "собеседник"
         )
         lines.append(f"@{who}: {text[:300]}")
     return "\n".join(lines)
 
 
 def can_scan_base(user_id) -> bool:
-    """РљРѕРјР°РЅРґС‹ СЃРјРѕС‚СЂСЏС‚ РІСЃСЋ Р±Р°Р·Сѓ: Р°РґРјРёРЅР°Рј Рё РІР»Р°РґРµР»СЊС†Р°Рј РїРѕРґРєР»СЋС‡РµРЅРёР№."""
+    """Команды смотрят всю базу: админам и владельцам подключений."""
     try:
         if is_admin_id(user_id):
             return True
@@ -1537,7 +1537,7 @@ def can_scan_base(user_id) -> bool:
 
 
 def find_peer(user_id: int, query: str):
-    """РС‰РµС‚ СЃРѕР±РµСЃРµРґРЅРёРєР°. РђРґРјРёРЅСѓ вЂ” РїРѕ РІСЃРµР№ Р±Р°Р·Рµ, РѕСЃС‚Р°Р»СЊРЅС‹Рј вЂ” С‚РѕР»СЊРєРѕ СЃРІРѕР№ Р°СЂС…РёРІ."""
+    """Ищет собеседника. Админу — по всей базе, остальным — только свой архив."""
     q = (query or "").strip().lstrip("@").lower()
     if not q:
         return None
@@ -1587,7 +1587,7 @@ def find_peer(user_id: int, query: str):
 
 
 def find_pair(uid: int, first: str, second: str):
-    """РС‰РµС‚ С‡Р°С‚ РґРІСѓС… Р»СЋРґРµР№. РђРґРјРёРЅСѓ вЂ” РїРѕ РІСЃРµР№ Р±Р°Р·Рµ."""
+    """Ищет чат двух людей. Админу — по всей базе."""
     a = first.strip().lstrip("@").lower()
     b = second.strip().lstrip("@").lower()
     if not a or not b or a == b:
@@ -1629,7 +1629,7 @@ def find_pair(uid: int, first: str, second: str):
 
 
 def owner_blocks(user_id: int, username: str, per_peer: int = 20, max_peers: int = 25):
-    """Р‘Р»РѕРєРё РїРµСЂРµРїРёСЃРєРё. РђРґРјРёРЅСѓ вЂ” РїРѕ РІСЃРµР№ Р±Р°Р·Рµ, РѕСЃС‚Р°Р»СЊРЅС‹Рј вЂ” С‚РѕР»СЊРєРѕ СЃРІРѕР№ Р°СЂС…РёРІ."""
+    """Блоки переписки. Админу — по всей базе, остальным — только свой архив."""
     target = (username or "").lstrip("@").lower()
     blocks = []
     if can_scan_base(user_id):
@@ -1686,15 +1686,15 @@ async def spy_pair(message: Message, first: str, second: str) -> None:
         did = pair[2] if len(pair) > 2 else 0
         data = dialog_transcript(did) if did else transcript(cid, chat_id)
         if not data:
-            await message.answer(spy_miss(message.from_user.id, "СЃРѕРѕР±С‰РµРЅРёР№ СЌС‚РѕРіРѕ РґРёР°Р»РѕРіР°"))
+            await message.answer(spy_miss(message.from_user.id, "сообщений этого диалога"))
             return
         instruction = SPY_PAIR_RULES
-        head = f"рџ•µпёЏ <b>@{a} в†” @{b}</b>"
+        head = f"🕵️ <b>@{a} ↔ @{b}</b>"
     else:
         p1 = find_peer(uid, first)
         p2 = find_peer(uid, second)
         if not p1 and not p2:
-            await message.answer(spy_miss(message.from_user.id, f"@{a} Рё @{b}"))
+            await message.answer(spy_miss(message.from_user.id, f"@{a} и @{b}"))
             return
         if not p1 or not p2:
             missing = a if not p1 else b
@@ -1705,12 +1705,12 @@ async def spy_pair(message: Message, first: str, second: str) -> None:
         data = (f"=== @{a} ===\n" + transcript(cid1, chat1)
                 + f"\n\n=== @{b} ===\n" + transcript(cid2, chat2))
         instruction = COMPARE_RULES
-        head = f"рџ•µпёЏ <b>@{a}</b> Рё <b>@{b}</b>"
+        head = f"🕵️ <b>@{a}</b> и <b>@{b}</b>"
     await message.bot.send_chat_action(message.chat.id, "typing")
     try:
         text = await asyncio.to_thread(db_ask, instruction, data)
     except Exception:
-        await message.answer("В«вљ пёЏ РњРѕРґРµР»СЊ РЅРµ РѕС‚РІРµС‚РёР»Р°, РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·.В»")
+        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
         return
     await message.answer(head + "\n\n" + pretty(text), parse_mode="HTML")
 
@@ -1721,16 +1721,16 @@ async def spy_person(message: Message, username: str) -> None:
         return
     blocks = owner_blocks(message.from_user.id, username)
     if not blocks:
-        await message.answer(spy_miss(message.from_user.id, f"РїРµСЂРµРїРёСЃРѕРє @{username.lstrip('@')}"))
+        await message.answer(spy_miss(message.from_user.id, f"переписок @{username.lstrip('@')}"))
         return
     data = "\n\n".join(blocks)[:12000]
     await message.bot.send_chat_action(message.chat.id, "typing")
     try:
         text = await asyncio.to_thread(db_ask, SPY_LIST_RULES, data)
     except Exception:
-        await message.answer("В«вљ пёЏ РњРѕРґРµР»СЊ РЅРµ РѕС‚РІРµС‚РёР»Р°, РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·.В»")
+        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
         return
-    await message.answer(f"рџ‘Ґ <b>РљСЂСѓРі РѕР±С‰РµРЅРёСЏ @{username.lstrip('@')}</b>\n\n" + pretty(text), parse_mode="HTML")
+    await message.answer(f"👥 <b>Круг общения @{username.lstrip('@')}</b>\n\n" + pretty(text), parse_mode="HTML")
 
 
 async def spy_me(message: Message) -> None:
@@ -1747,15 +1747,15 @@ async def spy_me(message: Message) -> None:
                 who = pinfo.get("username") or pinfo.get("name") or str(chat_id)
                 blocks.append(f"=== @{who} ===\n{data}")
     if not blocks:
-        await message.answer(spy_miss(message.from_user.id, "РїРµСЂРµРїРёСЃРѕРє, С‡С‚РѕР±С‹ СЂР°СЃСЃРєР°Р·Р°С‚СЊ Рѕ С‚РµР±Рµ", "Р’ Р±Р°Р·Рµ РїРѕРєР° РЅРµС‚"))
+        await message.answer(spy_miss(message.from_user.id, "переписок, чтобы рассказать о тебе", "В базе пока нет"))
         return
     await message.bot.send_chat_action(message.chat.id, "typing")
     try:
         text = await asyncio.to_thread(db_ask, SPY_ME_RULES, "\n\n".join(blocks)[:12000])
     except Exception:
-        await message.answer("В«вљ пёЏ РњРѕРґРµР»СЊ РЅРµ РѕС‚РІРµС‚РёР»Р°, РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·.В»")
+        await message.answer("«⚠️ Модель не ответила, попробуй ещё раз.»")
         return
-    await message.answer(f"рџ‘¤ <b>Рћ С‚РµР±Рµ</b>\n\n" + pretty(text), parse_mode="HTML")
+    await message.answer(f"👤 <b>О тебе</b>\n\n" + pretty(text), parse_mode="HTML")
 
 
 @dp.message(Command("repley"))
@@ -1766,7 +1766,7 @@ async def cmd_repley(message: Message) -> None:
         await spy_pair(message, names[0], names[1])
         return
     SPY_WAIT[message.from_user.id] = "pair"
-    await message.answer("В«РџСЂРёС€Р»Рё РґРІР° СЋР·РµСЂРЅРµР№РјР° С‡РµСЂРµР· РїСЂРѕР±РµР»: @РЅРёРє1 @РЅРёРє2В»")
+    await message.answer("«Пришли два юзернейма через пробел: @ник1 @ник2»")
 
 
 @dp.message(Command("tgyou"))
@@ -1777,7 +1777,7 @@ async def cmd_tgyou(message: Message) -> None:
         await spy_person(message, names[0])
         return
     SPY_WAIT[message.from_user.id] = "one"
-    await message.answer("В«РџСЂРёС€Р»Рё РѕРґРёРЅ СЋР·РµСЂРЅРµР№Рј: @РЅРёРєВ»")
+    await message.answer("«Пришли один юзернейм: @ник»")
 
 
 @dp.message(Command("abaytme"))
@@ -1788,23 +1788,23 @@ async def cmd_abaytme(message: Message) -> None:
 @dp.message(Command("users"))
 async def cmd_users(message: Message) -> None:
     if not is_admin(message):
-        await message.answer("РўРѕР»СЊРєРѕ РґР»СЏ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂР°.")
+        await message.answer("Только для администратора.")
         return
     rows = store.users(100)
-    lines = [f"рџ‘Ґ РџРѕР»СЊР·РѕРІР°С‚РµР»РµР№: {len(rows)}", ""]
+    lines = [f"👥 Пользователей: {len(rows)}", ""]
     for row in rows[:40]:
-        lines.append(f"вЂў {row['user_id']} @{row['username'] or 'вЂ”'}")
+        lines.append(f"• {row['user_id']} @{row['username'] or '—'}")
     await message.answer("\n".join(lines))
 
 
 @dp.message(Command("broadcast"))
 async def cmd_broadcast(message: Message) -> None:
     if not is_admin(message):
-        await message.answer("РўРѕР»СЊРєРѕ РґР»СЏ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂР°.")
+        await message.answer("Только для администратора.")
         return
     text = (message.text or "").partition(" ")[2].strip()
     if not text:
-        await message.answer("РќР°РїРёС€Рё С‚Р°Рє: /broadcast С‚РµРєСЃС‚")
+        await message.answer("Напиши так: /broadcast текст")
         return
     ok = failed = 0
     for row in store.users(1000):
@@ -1816,21 +1816,21 @@ async def cmd_broadcast(message: Message) -> None:
             ok += 1
         except Exception:
             failed += 1
-    await message.answer(f"рџ“Ј РћС‚РїСЂР°РІР»РµРЅРѕ: {ok}. РќРµ РґРѕС€Р»Рѕ: {failed}.")
+    await message.answer(f"📣 Отправлено: {ok}. Не дошло: {failed}.")
 
 
 @dp.message(Command("tech"))
 async def cmd_tech(message: Message) -> None:
     if not is_admin(message):
-        await message.answer("РўРѕР»СЊРєРѕ РґР»СЏ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂР°.")
+        await message.answer("Только для администратора.")
         return
     stats = store.db_stats()
     await message.answer(
-        "рџ›  РўРµС…РЅРёС‡РµСЃРєР°СЏ С‡Р°СЃС‚СЊ\n\n"
-        f"Р’РµСЂСЃРёСЏ: {BOT_VERSION}\n"
-        f"РњРѕРґРµР»Рё: {', '.join(MODELS)}\n"
-        f"РЎРѕРѕР±С‰РµРЅРёР№ РІ Р±Р°Р·Рµ: {stats['messages']}\n"
-        f"РџРѕР»СЊР·РѕРІР°С‚РµР»РµР№: {stats['users']} В· С‡Р°С‚РѕРІ: {stats['chats']}"
+        "🛠 Техническая часть\n\n"
+        f"Версия: {BOT_VERSION}\n"
+        f"Модели: {', '.join(MODELS)}\n"
+        f"Сообщений в базе: {stats['messages']}\n"
+        f"Пользователей: {stats['users']} · чатов: {stats['chats']}"
     )
 
 
@@ -1861,32 +1861,32 @@ async def show_status(message: Message) -> None:
         pass
     connected, info = await asyncio.to_thread(conn_summary, uid)
     name = (info or {}).get("username") or ""
-    line = ("вњ… <b>РџРѕРґРєР»СЋС‡С‘РЅ</b>" if connected else "вљЄ <b>РќРµ РїРѕРґРєР»СЋС‡С‘РЅ</b>")
+    line = ("✅ <b>Подключён</b>" if connected else "⚪ <b>Не подключён</b>")
     if name:
-        line += f" вЂ” @{name}"
-    lines = ["рџ“Ў <b>РЎС‚Р°С‚СѓСЃ</b>", "", line, "", "<b>Android</b>",
-             f"РќР°СЃС‚СЂРѕР№РєРё в†’ РђРєРєР°СѓРЅС‚ в†’ РђРІС‚РѕРјР°С‚РёР·Р°С†РёСЏ С‡Р°С‚РѕРІ в†’ РІС‹Р±СЂР°С‚СЊ @{BOT_USERNAME} в†’ СЂР°Р·СЂРµС€РёС‚СЊ РІСЃС‘.",
+        line += f" — @{name}"
+    lines = ["📡 <b>Статус</b>", "", line, "", "<b>Android</b>",
+             f"Настройки → Аккаунт → Автоматизация чатов → выбрать @{BOT_USERNAME} → разрешить всё.",
              "", "<b>iPhone</b>",
-             f"РќР°СЃС‚СЂРѕР№РєРё в†’ РњРѕР№ РїСЂРѕС„РёР»СЊ в†’ РР·РјРµРЅРёС‚СЊ в†’ РђРІС‚РѕРјР°С‚РёР·Р°С†РёСЏ С‡Р°С‚РѕРІ в†’ РІСЃС‚Р°РІРёС‚СЊ @{BOT_USERNAME} в†’ РґР°С‚СЊ РІСЃРµ СЂР°Р·СЂРµС€РµРЅРёСЏ."]
+             f"Настройки → Мой профиль → Изменить → Автоматизация чатов → вставить @{BOT_USERNAME} → дать все разрешения."]
     try:
         me = await asyncio.wait_for(message.bot.get_me(), timeout=2)
     except Exception:
         me = None
     allowed = getattr(me, "can_connect_to_business", None) if me else None
     if allowed is False:
-        lines += ["", "вљ™пёЏ Business Mode Сѓ Р±РѕС‚Р° РІС‹РєР»СЋС‡РµРЅ вЂ” РІРєР»СЋС‡Рё РІ @BotFather."]
+        lines += ["", "⚙️ Business Mode у бота выключен — включи в @BotFather."]
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="в¬…пёЏ Р’ РјРµРЅСЋ", callback_data="menu_main")],
-            [InlineKeyboardButton(text="рџ¤– РќР°СЃС‚СЂРѕР№РєРё Android", url="tg://settings"),
-             InlineKeyboardButton(text="рџЌЏ РќР°СЃС‚СЂРѕР№РєРё iPhone", url="tg://settings")],
+            [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu_main")],
+            [InlineKeyboardButton(text="🤖 Настройки Android", url="tg://settings"),
+             InlineKeyboardButton(text="🍏 Настройки iPhone", url="tg://settings")],
         ]
     )
     await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=kb)
 
 
 def menu_cover():
-    """РћР±Р»РѕР¶РєР° РјРµРЅСЋ: СЃРѕС…СЂР°РЅС‘РЅРЅС‹Р№ file_id РёР»Рё Р»РѕРєР°Р»СЊРЅС‹Р№ cover.png."""
+    """Обложка меню: сохранённый file_id или локальный cover.png."""
     try:
         fid = store.get_setting(0, "menu_file_id", "")
         if fid:
@@ -1904,7 +1904,7 @@ def menu_cover():
 
 
 async def push_card(callback: CallbackQuery, text: str, keyboard=None) -> None:
-    """РџСЂР°РІРёС‚ РєР°СЂС‚РѕС‡РєСѓ РјРµРЅСЋ: РєР°СЂС‚РёРЅРєР°, РїРѕРґРїРёСЃСЊ Рё РєРЅРѕРїРєРё РѕСЃС‚Р°СЋС‚СЃСЏ РѕРґРЅРёРј СЃРѕРѕР±С‰РµРЅРёРµРј."""
+    """Правит карточку меню: картинка, подпись и кнопки остаются одним сообщением."""
     m = callback.message
     if m is None:
         return
@@ -2001,22 +2001,22 @@ async def cb_conn_status(callback: CallbackQuery) -> None:
         pass
     connected, info = await asyncio.to_thread(conn_summary, uid)
     name = (info or {}).get("username") or ""
-    line = ("В«вњ… РџРѕРґРєР»СЋС‡С‘РЅВ»" if connected else "В«вљЄ РќРµ РїРѕРґРєР»СЋС‡С‘РЅВ»")
+    line = ("«✅ Подключён»" if connected else "«⚪ Не подключён»")
     if name:
-        line += f" вЂ” В«@{name}В»"
-    line += "\n\nВ«Android: РќР°СЃС‚СЂРѕР№РєРё в†’ РђРєРєР°СѓРЅС‚ в†’ РђРІС‚РѕРјР°С‚РёР·Р°С†РёСЏ С‡Р°С‚РѕРІ.В»"
-    line += f"\nВ«Р’С‹Р±СЂР°С‚СЊ @{BOT_USERNAME}, СЂР°Р·СЂРµС€РёС‚СЊ РІСЃС‘.В»"
-    line += "\n\nВ«iPhone: РќР°СЃС‚СЂРѕР№РєРё в†’ РњРѕР№ РїСЂРѕС„РёР»СЊ в†’ РР·РјРµРЅРёС‚СЊ в†’ РђРІС‚РѕРјР°С‚РёР·Р°С†РёСЏ С‡Р°С‚РѕРІ.В»"
-    line += f"\nВ«Р’СЃС‚Р°РІРёС‚СЊ @{BOT_USERNAME}, РґР°С‚СЊ РІСЃРµ СЂР°Р·СЂРµС€РµРЅРёСЏ.В»"
+        line += f" — «@{name}»"
+    line += "\n\n«Android: Настройки → Аккаунт → Автоматизация чатов.»"
+    line += f"\n«Выбрать @{BOT_USERNAME}, разрешить всё.»"
+    line += "\n\n«iPhone: Настройки → Мой профиль → Изменить → Автоматизация чатов.»"
+    line += f"\n«Вставить @{BOT_USERNAME}, дать все разрешения.»"
     keyboard = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="рџ”„ РћР±РЅРѕРІРёС‚СЊ", callback_data="conn_status")],
-            [InlineKeyboardButton(text="в¬…пёЏ Р’ РјРµРЅСЋ", callback_data="menu_main")],
-            [InlineKeyboardButton(text="рџ¤– РќР°СЃС‚СЂРѕР№РєРё Android", url="tg://settings"),
-             InlineKeyboardButton(text="рџЌЏ РќР°СЃС‚СЂРѕР№РєРё iPhone", url="tg://settings")],
+            [InlineKeyboardButton(text="🔄 Обновить", callback_data="conn_status")],
+            [InlineKeyboardButton(text="⬅️ В меню", callback_data="menu_main")],
+            [InlineKeyboardButton(text="🤖 Настройки Android", url="tg://settings"),
+             InlineKeyboardButton(text="🍏 Настройки iPhone", url="tg://settings")],
         ]
     )
-    await push_card(callback, "В«рџ“Ў РЎС‚Р°С‚СѓСЃВ»\n\n" + line, keyboard)
+    await push_card(callback, "«📡 Статус»\n\n" + line, keyboard)
 
 
 async def cb_conn_help(callback: CallbackQuery) -> None:
@@ -2028,15 +2028,15 @@ async def cb_conn_help(callback: CallbackQuery) -> None:
 async def cb_about_bot(callback: CallbackQuery) -> None:
     await callback.answer()
     text = (
-        "В«рџ“– Р§С‚Рѕ СѓРјРµСЋВ»\n\n"
+        "«📖 Что умею»\n\n"
         "<blockquote>"
-        "В«рџ’¬ РћС‚РІРµС‡Р°СЋ РЅР° Р»СЋР±РѕР№ РІРѕРїСЂРѕСЃ Рё РґРµСЂР¶Сѓ РєРѕРЅС‚РµРєСЃС‚В»\n"
-        "В«рџ“ё Р Р°Р·Р±РёСЂР°СЋ Р·Р°РґР°С‡Рё СЃ С„РѕС‚РѕВ»\n"
-        "В«рџ—‚ Р’РµРґСѓ Р°СЂС…РёРІ РїРµСЂРµРїРёСЃРѕРє BusinessВ»\n"
-        "В«рџ¤– РћС‚РІРµС‡Р°СЋ Р·Р° С‚РµР±СЏ, РїРѕРєР° С‚С‹ РѕС„Р»Р°Р№РЅВ»\n"
-        "В«рџ”‡ РњСѓС‚ Рё СЂР°Р·РјСѓС‚ СЃРѕР±РµСЃРµРґРЅРёРєР°В»\n"
-        "В«рџ§Є РџСЂРѕРјС‚С‹ Р·Р° Р·РІС‘Р·РґС‹В»\n"
-        "В«рџЄћ Р—РµСЂРєР°Р»Рѕ вЂ” СЃРІРѕР№ Р±РѕС‚ СЃ С‚РµРј Р¶Рµ РјРѕР·РіРѕРјВ»"
+        "«💬 Отвечаю на любой вопрос и держу контекст»\n"
+        "«📸 Разбираю задачи с фото»\n"
+        "«🗂 Веду архив переписок Business»\n"
+        "«🤖 Отвечаю за тебя, пока ты офлайн»\n"
+        "«🔇 Мут и размут собеседника»\n"
+        "«🧪 Промты за звёзды»\n"
+        "«🪞 Зеркало — свой бот с тем же мозгом»"
         "</blockquote>"
     )
     await push_card(callback, text, back_keyboard())
@@ -2049,14 +2049,14 @@ async def cb_mode_toggle(callback: CallbackQuery) -> None:
     new_mode = "normal" if store.get_mode(uid) == "aggro" else "aggro"
     store.set_mode(uid, new_mode)
     store.clear_context(uid)
-    text = "В«рџЊ РЎС‚Р°РЅРґР°СЂС‚РЅС‹Р№ СЂРµР¶РёРј РІРєР»СЋС‡С‘РЅВ»" if new_mode == "normal" else "В«рџ€ Р—Р»РѕР№ СЂРµР¶РёРј РІРєР»СЋС‡С‘РЅВ»"
+    text = "«😌 Стандартный режим включён»" if new_mode == "normal" else "«😈 Злой режим включён»"
     await push_card(callback, text, back_keyboard())
 
 
 @dp.callback_query(F.data == "mirror")
 async def cb_mirror(callback: CallbackQuery) -> None:
     if MIRRORS_OFF:
-        await callback.answer("Р’ С‚РµСЃС‚РѕРІРѕР№ РєРѕРїРёРё Р»РёС‡РЅС‹Рµ Р±РѕС‚С‹ РѕС‚РєР»СЋС‡РµРЅС‹", show_alert=True)
+        await callback.answer("В тестовой копии личные боты отключены", show_alert=True)
         return
     await callback.answer()
     if callback.from_user is None:
@@ -2064,13 +2064,13 @@ async def cb_mirror(callback: CallbackQuery) -> None:
     MIRROR_WAIT[callback.from_user.id] = True
     await push_card(
         callback,
-        "В«рџЄћ Р›РёС‡РЅС‹Р№ Р±РѕС‚В»\n\n"
-        "РџСЂРёС€Р»Рё С‚РѕРєРµРЅ РЅРѕРІРѕРіРѕ Р±РѕС‚Р° РёР· @BotFather (/newbot).\n"
-        "РљРѕРїРёСЏ Р±СѓРґРµС‚ РѕС‚РІРµС‡Р°С‚СЊ С‚Р°Рє Р¶Рµ, РєР°Рє РѕСЃРЅРѕРІРЅРѕР№ Р±РѕС‚.",
+        "«🪞 Личный бот»\n\n"
+        "Пришли токен нового бота из @BotFather (/newbot).\n"
+        "Копия будет отвечать так же, как основной бот.",
         InlineKeyboardMarkup(
             inline_keyboard=[
-                [InlineKeyboardButton(text="рџЄћ РћС‚РєСЂС‹С‚СЊ @BotFather", url="https://t.me/BotFather")],
-                [InlineKeyboardButton(text="в†ђ Р’ РіР»Р°РІРЅРѕРµ РјРµРЅСЋ", callback_data="menu_main")],
+                [InlineKeyboardButton(text="🪞 Открыть @BotFather", url="https://t.me/BotFather")],
+                [InlineKeyboardButton(text="← В главное меню", callback_data="menu_main")],
             ]
         ),
     )
@@ -2136,7 +2136,7 @@ def _attr_any(obj, names) -> bool:
 
 
 def is_one_time(message: Message) -> bool:
-    """РћРґРЅРѕСЂР°Р·РѕРІРѕРµ (СЃР°РјРѕСѓРЅРёС‡С‚РѕР¶Р°СЋС‰РµРµСЃСЏ) СЃРѕРѕР±С‰РµРЅРёРµ РёР»Рё РјРµРґРёР°."""
+    """Одноразовое (самоуничтожающееся) сообщение или медиа."""
     if _attr_any(message, ONE_TIME_ATTRS):
         return True
     for name in MEDIA_ATTRS:
@@ -2149,7 +2149,7 @@ def is_one_time(message: Message) -> bool:
 
 
 def media_attr_keys(message: Message) -> str:
-    """РљР°РєРёРµ РїРѕР»СЏ СЂРµР°Р»СЊРЅРѕ РїСЂРёС€Р»Рё Сѓ РјРµРґРёР° вЂ” РґР»СЏ РґРёР°РіРЅРѕСЃС‚РёРєРё РѕРґРЅРѕСЂР°Р·РѕРІС‹С…."""
+    """Какие поля реально пришли у медиа — для диагностики одноразовых."""
     keys = []
     for name in MEDIA_ATTRS:
         item = getattr(message, name, None)
@@ -2167,18 +2167,18 @@ def media_attr_keys(message: Message) -> str:
 
 def placeholder(message: Message) -> str:
     if message.photo:
-        return "[С„РѕС‚Рѕ]"
+        return "[фото]"
     if message.video:
-        return "[РІРёРґРµРѕ]"
+        return "[видео]"
     if message.voice:
-        return "[РіРѕР»РѕСЃРѕРІРѕРµ]"
+        return "[голосовое]"
     if message.video_note:
-        return "[РєСЂСѓР¶РѕРє]"
+        return "[кружок]"
     if message.audio:
-        return "[Р°СѓРґРёРѕ]"
+        return "[аудио]"
     if message.document:
-        return "[С„Р°Р№Р»] " + (message.document.file_name or "")
-    return "[СЃРѕРѕР±С‰РµРЅРёРµ]"
+        return "[файл] " + (message.document.file_name or "")
+    return "[сообщение]"
 
 
 @dp.business_connection()
@@ -2187,12 +2187,12 @@ async def on_business_connection(connection) -> None:
         await _save_connection_event(connection)
     except Exception:
         import traceback
-        print("[business] РѕС€РёР±РєР° РѕР±СЂР°Р±РѕС‚РєРё РїРѕРґРєР»СЋС‡РµРЅРёСЏ:", flush=True)
+        print("[business] ошибка обработки подключения:", flush=True)
         traceback.print_exc()
 
 
 async def recheck_connection(cid: str) -> None:
-    """Р§РµСЂРµР· 30 СЃРµРєСѓРЅРґ СЃРјРѕС‚СЂРёС‚, РЅРµ РІС‹РєР»СЋС‡РёР» Р»Рё Telegram РїРѕРґРєР»СЋС‡РµРЅРёРµ СЃР°Рј."""
+    """Через 30 секунд смотрит, не выключил ли Telegram подключение сам."""
     await asyncio.sleep(30)
     bot = BOT
     if bot is None:
@@ -2204,7 +2204,7 @@ async def recheck_connection(cid: str) -> None:
         print(f"[recheck] {cid} enabled={conn.is_enabled} can_reply={conn.can_reply}", flush=True)
     except Exception as exc:
         store.log_event("recheck_error", cid)
-        print(f"[recheck] {cid} РѕС€РёР±РєР°: {type(exc).__name__}", flush=True)
+        print(f"[recheck] {cid} ошибка: {type(exc).__name__}", flush=True)
 
 
 async def _save_connection_event(connection) -> None:
@@ -2235,7 +2235,7 @@ async def _save_connection_event(connection) -> None:
             saved = True
             break
         except Exception as exc:
-            print(f"[business] СЃРѕС…СЂР°РЅРµРЅРёРµ РЅРµ СѓРґР°Р»РѕСЃСЊ (РїРѕРїС‹С‚РєР° {attempt + 1}): "
+            print(f"[business] сохранение не удалось (попытка {attempt + 1}): "
                   f"{type(exc).__name__}: {str(exc)[:160]}", flush=True)
             try:
                 store.log_event("conn_save_error_" + type(exc).__name__, connection.id)
@@ -2262,12 +2262,12 @@ async def _save_connection_event(connection) -> None:
             pass
 
     head = (
-        "рџ”Њ <b>РђРєРєР°СѓРЅС‚ РїРѕРґРєР»СЋС‡С‘РЅ</b>\n"
-        "РќР°С‡Р°Р» СЃРѕС…СЂР°РЅСЏС‚СЊ РґРёР°Р»РѕРіРё РІ Р°СЂС…РёРІ. РљРѕРјР°РЅРґС‹ СЃР»РµР¶РєРё Рё РџР°РЅРµР»СЊРєР° РѕС‚РєСЂС‹С‚С‹.\n\n"
+        "🔌 <b>Аккаунт подключён</b>\n"
+        "Начал сохранять диалоги в архив. Команды слежки и Панелька открыты.\n\n"
         if connection.is_enabled
-        else "вљЄ <b>РђРєРєР°СѓРЅС‚ РѕС‚РєР»СЋС‡С‘РЅ</b>\n"
-             "РќРѕРІС‹Рµ СЃРѕРѕР±С‰РµРЅРёСЏ РЅРµ СЃРѕС…СЂР°РЅСЏСЋ, Р°СЂС…РёРІ РїРѕ СЌС‚РѕРјСѓ Р°РєРєР°СѓРЅС‚Сѓ СЃРѕС…СЂР°РЅС‘РЅ Рё Р·Р°РјРѕСЂРѕР¶РµРЅ.\n"
-             "РџРѕРґРєР»СЋС‡РёС€СЊ СЃРЅРѕРІР° вЂ” РїСЂРѕРґРѕР»Р¶Сѓ СЃ С‚РѕРіРѕ Р¶Рµ РјРµСЃС‚Р°.\n\n"
+        else "⚪ <b>Аккаунт отключён</b>\n"
+             "Новые сообщения не сохраняю, архив по этому аккаунту сохранён и заморожен.\n"
+             "Подключишь снова — продолжу с того же места.\n\n"
     )
     try:
         cids = store.panel_cids(connection.user.id)
@@ -2288,7 +2288,7 @@ async def _save_connection_event(connection) -> None:
 
 
 async def media_download_save(bot, mid: int, file_id: str, mime: str) -> bool:
-    """РЎРєР°С‡РёРІР°РµС‚ С„Р°Р№Р» РїРѕ file_id Рё РєР»Р°РґС‘С‚ РІ media_blobs: РіРѕРґРёС‚СЃСЏ Рё РґР»СЏ РЅРѕРІС‹С…, Рё РґР»СЏ СЃС‚Р°СЂС‹С…."""
+    """Скачивает файл по file_id и кладёт в media_blobs: годится и для новых, и для старых."""
     try:
         f = await bot.get_file(file_id)
     except Exception as exc:
@@ -2323,7 +2323,7 @@ async def media_download_save(bot, mid: int, file_id: str, mime: str) -> bool:
 
 
 async def save_media_copy(message: Message, cid: str) -> None:
-    """РЎРєР°С‡РёРІР°РµС‚ РјРµРґРёР° РёР· С‡Р°С‚Р° Рё РєР»Р°РґС‘С‚ РІ Р±Р°Р·Сѓ, С‡С‚РѕР±С‹ РџР°РЅРµР»СЊРєР° РµРіРѕ РїСЂРѕРёРіСЂС‹РІР°Р»Р°."""
+    """Скачивает медиа из чата и кладёт в базу, чтобы Панелька его проигрывала."""
     kind = media_kind(message)
     if kind not in {"photo", "voice", "round", "video", "video_note"}:
         return
@@ -2343,16 +2343,16 @@ async def save_media_copy(message: Message, cid: str) -> None:
         else:
             mime = "image/jpeg"
         ok = await media_download_save(message.bot, mid, file_id, mime)
-        print(f"[media] {'СЃРѕС…СЂР°РЅРµРЅРѕ' if ok else 'РЅРµ СЃРѕС…СЂР°РЅРµРЅРѕ'} РІ Р±Р°Р·Сѓ: id={mid} kind={kind}", flush=True)
+        print(f"[media] {'сохранено' if ok else 'не сохранено'} в базу: id={mid} kind={kind}", flush=True)
     except Exception as exc:
-        print(f"[media] РЅРµ СЃРѕС…СЂР°РЅРµРЅРѕ: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
+        print(f"[media] не сохранено: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
 
 
 MEDIA_BACKFILL_RUNNING = False
 
 
 async def backfill_media(bot) -> None:
-    """РџСЂРѕС…РѕРґРёС‚ РїРѕ РІСЃРµР№ Р±Р°Р·Рµ Рё РґРѕРєР°С‡РёРІР°РµС‚ РјРµРґРёР°, Сѓ РєРѕС‚РѕСЂРѕРіРѕ РµСЃС‚СЊ file_id, РЅРѕ РЅРµС‚ РґР°РЅРЅС‹С…."""
+    """Проходит по всей базе и докачивает медиа, у которого есть file_id, но нет данных."""
     global MEDIA_BACKFILL_RUNNING
     if MEDIA_BACKFILL_RUNNING:
         return
@@ -2372,8 +2372,8 @@ async def backfill_media(bot) -> None:
                 else:
                     fail += 1
                 await asyncio.sleep(0.2)
-            print(f"[backfill] СЃРѕС…СЂР°РЅРµРЅРѕ {ok}, РѕС€РёР±РѕРє {fail}", flush=True)
-        print(f"[backfill] РіРѕС‚РѕРІРѕ: ok={ok}, fail={fail}", flush=True)
+            print(f"[backfill] сохранено {ok}, ошибок {fail}", flush=True)
+        print(f"[backfill] готово: ok={ok}, fail={fail}", flush=True)
         try:
             store.log_event("media_backfill", f"ok={ok} fail={fail}")
         except Exception:
@@ -2383,7 +2383,7 @@ async def backfill_media(bot) -> None:
 
 
 async def resave_media(bot) -> None:
-    """РћРґРёРЅ СЂР°Р· РїРµСЂРµРєР°С‡РёРІР°РµС‚ РІСЃС‘ РјРµРґРёР° Р·Р°РЅРѕРІРѕ: С‡РёРЅРёС‚ Р·Р°РїРёСЃРё, СЃРѕС…СЂР°РЅС‘РЅРЅС‹Рµ РґРѕ РїРѕС‡РёРЅРєРё."""
+    """Один раз перекачивает всё медиа заново: чинит записи, сохранённые до починки."""
     try:
         if store.get_setting(0, "media_resave_v2", "") == "1":
             return
@@ -2401,14 +2401,14 @@ async def resave_media(bot) -> None:
             else:
                 fail += 1
             await asyncio.sleep(0.2)
-        print(f"[resave] РіРѕС‚РѕРІРѕ: ok={ok}, fail={fail}", flush=True)
+        print(f"[resave] готово: ok={ok}, fail={fail}", flush=True)
         try:
             store.log_event("media_resave", f"ok={ok} fail={fail}")
         except Exception:
             pass
         store.set_setting(0, "media_resave_v2", "1")
     except Exception as exc:
-        print(f"[resave] РЅРµ РїСЂРѕС€Р»Рѕ: {type(exc).__name__}", flush=True)
+        print(f"[resave] не прошло: {type(exc).__name__}", flush=True)
 
 
 def conn_owner(cid: str) -> int:
@@ -2427,7 +2427,7 @@ async def biz_delete(message: Message, cid: str, ids) -> bool:
             )
         except Exception as exc:
             ok = False
-            print(f"[del] РЅРµ СѓРґР°Р»РёР»РѕСЃСЊ {mid}: {type(exc).__name__}", flush=True)
+            print(f"[del] не удалилось {mid}: {type(exc).__name__}", flush=True)
             try:
                 store.log_event("del_fail_" + type(exc).__name__, cid)
             except Exception:
@@ -2444,7 +2444,7 @@ async def _drop_cmd(message: Message, cid: str) -> None:
 
 
 async def biz_say(message: Message, cid: str, text: str, kb=None) -> bool:
-    """РћС‚РІРµС‚ РІ Р±РёР·РЅРµСЃ-С‡Р°С‚ СЃ Р»РѕРіРѕРј, С‡С‚РѕР±С‹ РїСЂРѕРІР°Р» РЅРµ С‚РµСЂСЏР»СЃСЏ."""
+    """Ответ в бизнес-чат с логом, чтобы провал не терялся."""
     try:
         await message.bot.send_message(
             message.chat.id, text, business_connection_id=cid, parse_mode="HTML", reply_markup=kb
@@ -2455,7 +2455,7 @@ async def biz_say(message: Message, cid: str, text: str, kb=None) -> bool:
             pass
         return True
     except Exception as exc:
-        print(f"[cmd] РѕС‚РІРµС‚ РЅРµ РѕС‚РїСЂР°РІР»РµРЅ: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
+        print(f"[cmd] ответ не отправлен: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
         try:
             store.log_event("say_fail_" + type(exc).__name__, cid)
         except Exception:
@@ -2464,8 +2464,8 @@ async def biz_say(message: Message, cid: str, text: str, kb=None) -> bool:
 
 
 def unmute_keyboard(token: str) -> InlineKeyboardMarkup:
-    """Р—РµР»С‘РЅР°СЏ РєРЅРѕРїРєР° В«Р Р°Р·РјСѓС‚РёС‚СЊВ»: РЅР°Р¶Р°С‚СЊ РµС‘ РјРѕР¶РµС‚ С‚РѕР»СЊРєРѕ С‚РѕС‚, РєС‚Рѕ Р·Р°РјСѓС‚РёР»."""
-    data = {"text": "\U0001F7E2 Р Р°Р·РјСѓС‚РёС‚СЊ", "callback_data": "unm:" + token}
+    """Зелёная кнопка «Размутить»: нажать её может только тот, кто замутил."""
+    data = {"text": "\U0001F7E2 Размутить", "callback_data": "unm:" + token}
     try:
         if "style" in getattr(InlineKeyboardButton, "model_fields", {}):
             data["style"] = "success"
@@ -2474,10 +2474,10 @@ def unmute_keyboard(token: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(**data)]])
 
 
-MUTE_ON_TEXT = "\U0001F507 Mute РІРєР»СЋС‡С‘РЅ: СЃРѕРѕР±С‰РµРЅРёСЏ СЃРѕР±РµСЃРµРґРЅРёРєР° СѓРґР°Р»СЏСЋС‚СЃСЏ. РЎРЅСЏС‚СЊ вЂ” РєРЅРѕРїРєР° В«\U0001F7E2 Р Р°Р·РјСѓС‚РёС‚СЊВ» РЅРёР¶Рµ."
-MUTE_FAIL_TEXT = "\u26A0\uFE0F РќРµ РїРѕР»СѓС‡РёР»РѕСЃСЊ РІРєР»СЋС‡РёС‚СЊ mute, РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·."
-MUTE_OFF_TEXT = "\U0001F50A Mute СЃРЅСЏС‚: СЃРѕРѕР±С‰РµРЅРёСЏ СЃРѕР±РµСЃРµРґРЅРёРєР° СЃРЅРѕРІР° РїСЂРёРЅРёРјР°СЋС‚СЃСЏ."
-MUTE_ONLY_OWNER = "Р’СЃС‘ РґР»СЏ С‚РµР±СЏ, РЅРѕ СЃРµРіРѕРґРЅСЏ С‚С‹ РІ РёРіРЅРѕСЂРµ"
+MUTE_ON_TEXT = "\U0001F507 Mute включён: сообщения собеседника удаляются. Снять — кнопка «\U0001F7E2 Размутить» ниже."
+MUTE_FAIL_TEXT = "\u26A0\uFE0F Не получилось включить mute, попробуй ещё раз."
+MUTE_OFF_TEXT = "\U0001F50A Mute снят: сообщения собеседника снова принимаются."
+MUTE_ONLY_OWNER = "Всё для тебя, но сегодня ты в игноре"
 
 
 @dp.business_message(Command("mute"))
@@ -2488,8 +2488,8 @@ async def biz_mute(message: Message) -> None:
         return
     sender_id = message.from_user.id if message.from_user else 0
     if sender_id and int(sender_id) == int(message.chat.id):
-        # /mute РЅР°РїРёСЃР°Р» СЃР°Рј СЃРѕР±РµСЃРµРґРЅРёРє: РіР»СѓС€РёС‚СЊ РІР»Р°РґРµР»СЊС†Р° РµРјСѓ РЅРµР»СЊР·СЏ,
-        # РєРѕРјР°РЅРґСѓ РїСЂРѕСЃС‚Рѕ СѓР±РёСЂР°РµРј Рё РЅРёС‡РµРіРѕ РЅРµ РѕС‚РІРµС‡Р°РµРј.
+        # /mute написал сам собеседник: глушить владельца ему нельзя,
+        # команду просто убираем и ничего не отвечаем.
         await _drop_cmd(message, cid)
         return
     peer = getattr(message.chat, "username", "") or str(message.chat.id)
@@ -2521,7 +2521,7 @@ async def cb_biz_unmute(cq: CallbackQuery) -> None:
     except Exception:
         row = None
     if not row:
-        await cq.answer("РњСѓС‚ СѓР¶Рµ СЃРЅСЏС‚.")
+        await cq.answer("Мут уже снят.")
         return
     if int(cq.from_user.id) != int(row.get("by_user_id") or 0):
         await cq.answer(MUTE_ONLY_OWNER, show_alert=True)
@@ -2529,9 +2529,9 @@ async def cb_biz_unmute(cq: CallbackQuery) -> None:
     try:
         store.drop_mute_token(token)
     except Exception:
-        await cq.answer("\u26A0\uFE0F РќРµ РїРѕР»СѓС‡РёР»РѕСЃСЊ СЃРЅСЏС‚СЊ РјСѓС‚.")
+        await cq.answer("\u26A0\uFE0F Не получилось снять мут.")
         return
-    await cq.answer("РњСѓС‚ СЃРЅСЏС‚.")
+    await cq.answer("Мут снят.")
     cid = row.get("connection_id") or ""
     chat_id = int(row.get("chat_id") or 0)
     msg_id = cq.message.message_id if cq.message else None
@@ -2562,7 +2562,7 @@ async def biz_id(message: Message) -> None:
     peer = message.chat.id
     name = getattr(message.chat, "username", "") or ""
     await _drop_cmd(message, cid)
-    await biz_say(message, cid, f"рџ†” id: {peer}" + (f" В· @{name}" if name else ""))
+    await biz_say(message, cid, f"🆔 id: {peer}" + (f" · @{name}" if name else ""))
 
 
 @dp.business_message(Command("lan"))
@@ -2574,20 +2574,20 @@ async def biz_lan(message: Message) -> None:
     target = message.reply_to_message
     await _drop_cmd(message, cid)
     if target is None:
-        await biz_say(message, cid, "в†©пёЏ РћС‚РІРµС‚СЊ РєРѕРјР°РЅРґРѕР№ /lan РЅР° СЃРѕРѕР±С‰РµРЅРёРµ, РєРѕС‚РѕСЂРѕРµ РЅСѓР¶РЅРѕ РїРµСЂРµРІРµСЃС‚Рё.")
+        await biz_say(message, cid, "↩️ Ответь командой /lan на сообщение, которое нужно перевести.")
         return
     src = (target.text or target.caption or "").strip()
     if not src:
-        await biz_say(message, cid, "в†©пёЏ Р’ СЌС‚РѕРј СЃРѕРѕР±С‰РµРЅРёРё РЅРµС‚ С‚РµРєСЃС‚Р° РґР»СЏ РїРµСЂРµРІРѕРґР°.")
+        await biz_say(message, cid, "↩️ В этом сообщении нет текста для перевода.")
         return
     try:
         out = await asyncio.to_thread(
-            db_ask, "РџРµСЂРµРІРµРґРё С‚РµРєСЃС‚ РЅР° СЂСѓСЃСЃРєРёР№, СЃРѕС…СЂР°РЅСЏСЏ СЃРјС‹СЃР» Рё С‚РѕРЅ. РћС‚РІРµС‚СЊ С‚РѕР»СЊРєРѕ РїРµСЂРµРІРѕРґРѕРј.", src
+            db_ask, "Переведи текст на русский, сохраняя смысл и тон. Ответь только переводом.", src
         )
     except Exception as exc:
-        await biz_say(message, cid, f"вљ пёЏ РџРµСЂРµРІРѕРґС‡РёРє РЅРµ РѕС‚РІРµС‚РёР»: {type(exc).__name__}")
+        await biz_say(message, cid, f"⚠️ Переводчик не ответил: {type(exc).__name__}")
         return
-    await biz_say(message, cid, "рџЊђ " + pretty(out))
+    await biz_say(message, cid, "🌐 " + pretty(out))
 
 
 @dp.business_message(Command("online"))
@@ -2600,10 +2600,10 @@ async def biz_online(message: Message) -> None:
     for _ in range(30):
         try:
             sent = await message.bot.send_message(
-                message.chat.id, "В·", business_connection_id=cid
+                message.chat.id, "·", business_connection_id=cid
             )
         except Exception as exc:
-            print(f"[online] С‚РѕС‡РєСѓ РЅРµ РѕС‚РїСЂР°РІРёС‚СЊ: {type(exc).__name__}", flush=True)
+            print(f"[online] точку не отправить: {type(exc).__name__}", flush=True)
             try:
                 store.log_event("online_fail_" + type(exc).__name__, cid)
             except Exception:
@@ -2626,7 +2626,7 @@ async def biz_stat(message: Message) -> None:
     except Exception:
         pass
     if not rows:
-        await biz_say(message, cid, "рџ“Љ Р’ СЌС‚РѕРј С‡Р°С‚Рµ РїРѕРєР° РЅРµС‚ СЃРѕС…СЂР°РЅС‘РЅРЅС‹С… СЃРѕРѕР±С‰РµРЅРёР№.")
+        await biz_say(message, cid, "📊 В этом чате пока нет сохранённых сообщений.")
         return
     owner_msgs = sum(1 for r in rows if (r.get("role") or "") == "me")
     peer_msgs = len(rows) - owner_msgs
@@ -2634,21 +2634,21 @@ async def biz_stat(message: Message) -> None:
     owner_pct = round(owner_msgs * 100 / total)
     peer_pct = 100 - owner_pct
     data = "\n".join(
-        f"{'РІР»Р°РґРµР»РµС†' if (r.get('role') or '') == 'me' else 'СЃРѕР±РµСЃРµРґРЅРёРє'}: {(r.get('text') or '')[:200]}"
+        f"{'владелец' if (r.get('role') or '') == 'me' else 'собеседник'}: {(r.get('text') or '')[:200]}"
         for r in rows[-120:]
     )
     try:
         advice = await asyncio.to_thread(
             db_ask,
-            "РџРѕ РїРµСЂРµРїРёСЃРєРµ РѕС†РµРЅРё РёРЅС‚РµСЂРµСЃ РєР°Р¶РґРѕРіРѕ Рё РґР°Р№ РєРѕСЂРѕС‚РєРёР№ СЃРѕРІРµС‚, РєР°Рє СЃС‚Р°С‚СЊ Р±Р»РёР¶Рµ. "
-            "РќРµ РёСЃРїРѕР»СЊР·СѓР№ Р·РІС‘Р·РґРѕС‡РєРё. Р”РѕРіР°РґРєРё РїРѕРјРµС‡Р°Р№ В«РїРѕС…РѕР¶РµВ».",
+            "По переписке оцени интерес каждого и дай короткий совет, как стать ближе. "
+            "Не используй звёздочки. Догадки помечай «похоже».",
             data,
         )
     except Exception:
         advice = ""
-    head = (f"рџ“Љ <b>РЎС‚Р°С‚РёСЃС‚РёРєР°</b>\n"
-            f"РІР»Р°РґРµР»РµС†: {owner_msgs} ({owner_pct}%)\n"
-            f"СЃРѕР±РµСЃРµРґРЅРёРє: {peer_msgs} ({peer_pct}%)")
+    head = (f"📊 <b>Статистика</b>\n"
+            f"владелец: {owner_msgs} ({owner_pct}%)\n"
+            f"собеседник: {peer_msgs} ({peer_pct}%)")
     await biz_say(message, cid, head + "\n\n" + pretty(advice))
 
 
@@ -2658,7 +2658,7 @@ def chat500_lines(uid: int, args: str):
     if not names:
         names = [w.lower() for w in words if w and not w.startswith("/")]
     if len(names) < 1:
-        return None, "В«рџ”Ћ РџСЂРёС€Р»Рё РґРІР° РЅРёРєР°: /chat500 @РЅРёРє1 @РЅРёРє2В»"
+        return None, "«🔎 Пришли два ника: /chat500 @ник1 @ник2»"
     own = owner_username(uid)
 
     hits = []
@@ -2677,11 +2677,11 @@ def chat500_lines(uid: int, args: str):
                 picked = found
                 break
         if not picked:
-            return None, ("В«рџ¤” Р”РІР° СЂР°Р·РЅС‹С… С‡Р°С‚Р° РїРѕРґС…РѕРґСЏС‚ РїРѕРґ СЌС‚Рё РЅРёРєРё. РџСЂРёС€Р»Рё С‚Р°Рє: "
-                          "/chat500 @" + names[0] + " @" + names[1] + " вЂ” РіРґРµ РѕРґРёРЅ РЅРёРє С‚РІРѕР№, РІС‚РѕСЂРѕР№ СЃРѕР±РµСЃРµРґРЅРёРєР°.В»")
+            return None, ("«🤔 Два разных чата подходят под эти ники. Пришли так: "
+                          "/chat500 @" + names[0] + " @" + names[1] + " — где один ник твой, второй собеседника.»")
         cid, chat_id, _info = picked
     else:
-        return None, "В«рџ“­ РќРµС‚ РІ Р±Р°Р·Рµ РїРµСЂРµРїРёСЃРєРё СЃ " + ", ".join("@" + n for n in names[:2]) + "В»"
+        return None, "«📭 Нет в базе переписки с " + ", ".join("@" + n for n in names[:2]) + "»"
 
     try:
         rows = store.peer_messages_for(uid, cid, chat_id, 500)
@@ -2694,16 +2694,16 @@ def chat500_lines(uid: int, args: str):
             continue
         who = (row.get("author_username") or "").strip().lstrip("@")
         if not who:
-            who = own or "РІР»Р°РґРµР»РµС†" if (row.get("role") or "") == "me" else "СЃРѕР±РµСЃРµРґРЅРёРє"
+            who = own or "владелец" if (row.get("role") or "") == "me" else "собеседник"
         lines.append("@" + who + ": " + text[:600])
     if not lines:
-        return None, "В«рџ“­ Р’ СЌС‚РѕРј С‡Р°С‚Рµ РїРѕРєР° РЅРµС‚ С‚РµРєСЃС‚РѕРІС‹С… СЃРѕРѕР±С‰РµРЅРёР№В»"
+        return None, "«📭 В этом чате пока нет текстовых сообщений»"
     return lines, None
 
 
 async def chat500_send(answer, uid: int, args: str) -> None:
     if admin_query_blocked(uid, *(args or "").split()):
-        await answer("В«Р­С‚Рѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂС‹ Р±РѕС‚Р°: РёС… РЅРµ С‚СЂРѕРіР°РµРј, РїСЂРѕРІРµСЂСЏС‚СЊ СЌС‚Рё РїР»Р°РіРёРЅС‹ РЅР° СЃРµР±Рµ РјРѕРіСѓС‚ С‚РѕР»СЊРєРѕ РѕРЅРё.В»")
+        await answer("«Это администраторы бота: их не трогаем, проверять эти плагины на себе могут только они.»")
         return
     lines, err = chat500_lines(uid, args)
     if err:
@@ -2724,7 +2724,7 @@ async def chat500_send(answer, uid: int, args: str) -> None:
 async def cmd_chat500(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
     if "chat500" not in installed_modules(uid):
-        await message.answer("В«рџ§© РњРѕРґСѓР»СЊ РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅ. РћС‚РєСЂРѕР№ РџР°РЅРµР»СЊРєСѓ в†’ РњРѕРґСѓР»Рё в†’ РЈСЃС‚Р°РЅРѕРІРёС‚СЊ.В»")
+        await message.answer("«🧩 Модуль не установлен. Открой Панельку → Модули → Установить.»")
         return
     await _drop_or_noop(message)
     await chat500_send(message.answer, uid, _cmd_arg(message))
@@ -2741,7 +2741,7 @@ async def biz_chat500(message: Message) -> None:
         return
     await _drop_cmd(message, cid)
     if "chat500" not in installed_modules(owner):
-        await biz_say(message, cid, "рџ§© РњРѕРґСѓР»СЊ РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅ. РћС‚РєСЂРѕР№ РџР°РЅРµР»СЊРєСѓ в†’ РњРѕРґСѓР»Рё в†’ РЈСЃС‚Р°РЅРѕРІРёС‚СЊ.")
+        await biz_say(message, cid, "🧩 Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     async def answer(text: str) -> None:
         await biz_say(message, cid, text)
@@ -2749,43 +2749,43 @@ async def biz_chat500(message: Message) -> None:
 
 
 MISTIK_CHAT = [
-    "рџЊ™ СЃРєРѕСЂРѕ РІ СЌС‚РѕРј С‡Р°С‚Рµ СЃС‚Р°РЅРµС‚ С‚РµРїР»РµРµ: СЂР°Р·РіРѕРІРѕСЂ РїРѕР№РґС‘С‚ Р»РµРіС‡Рµ, С‡РµРј РЅР°С‡РёРЅР°Р»СЃСЏ.",
-    "вљЎпёЏ РЅР° РґРЅСЏС… РІРѕР·РјРѕР¶РЅР° РєРѕСЂРѕС‚РєР°СЏ СЃСЃРѕСЂР° РёР·-Р·Р° РїСѓСЃС‚СЏРєР° вЂ” РЅРµ РєРѕРїРёС‚Рµ РѕР±РёРґС‹, РїСЂРѕРіРѕРІРѕСЂРёС‚Рµ СЃСЂР°Р·Сѓ.",
-    "рџЌЂ С‡Р°С‚ Р¶РґС‘С‚ СЃРїРѕРєРѕР№РЅР°СЏ РїРѕР»РѕСЃР°: Р±СѓРґРµС‚ Рѕ С‡С‘Рј РІСЃРїРѕРјРЅРёС‚СЊ СЃ СѓР»С‹Р±РєРѕР№.",
-    "рџЊ« Р±Р»РёР¶Р°Р№С€РёРµ РґРЅРё РїСЂРёРЅРµСЃСѓС‚ РЅРµСЏСЃРЅРѕСЃС‚СЊ: РєС‚Рѕ-С‚Рѕ РЅРµРґРѕРіРѕРІР°СЂРёРІР°РµС‚, Р»СѓС‡С€Рµ СЃРїСЂРѕСЃРёС‚СЊ РїСЂСЏРјРѕ.",
-    "рџ”Ґ СЂР°Р·РіРѕРІРѕСЂ РІСЃРїС‹С…РЅРµС‚ РЅРµРѕР¶РёРґР°РЅРЅРѕ, Рё РїРѕСЃР»Рµ РЅРµРіРѕ РІС‹ СЃС‚Р°РЅРµС‚Рµ Р±Р»РёР¶Рµ.",
-    "рџ§Љ РІРѕР·РјРѕР¶РЅР° РїР°СѓР·Р° РІ РѕР±С‰РµРЅРёРё вЂ” РЅРµ РїСЂРёРЅРёРјР°Р№С‚Рµ РµС‘ РЅР° СЃРІРѕР№ СЃС‡С‘С‚.",
-    "рџЋЇ СЃС‚РѕРёС‚ РѕР±СЃСѓРґРёС‚СЊ РїР»Р°РЅС‹ РЅР° Р±СѓРґСѓС‰РµРµ: СЃРµР№С‡Р°СЃ РґР»СЏ СЌС‚РѕРіРѕ С…РѕСЂРѕС€РёР№ РјРѕРјРµРЅС‚.",
-    "рџ•Ї РєС‚Рѕ-С‚Рѕ РёР· РІР°СЃ Р¶РґС‘С‚ РїРµСЂРІРѕРіРѕ С€Р°РіР°, Рё СЌС‚РѕС‚ С€Р°Рі РѕРєСѓРїРёС‚СЃСЏ.",
+    "🌙 скоро в этом чате станет теплее: разговор пойдёт легче, чем начинался.",
+    "⚡️ на днях возможна короткая ссора из-за пустяка — не копите обиды, проговорите сразу.",
+    "🍀 чат ждёт спокойная полоса: будет о чём вспомнить с улыбкой.",
+    "🌫 ближайшие дни принесут неясность: кто-то недоговаривает, лучше спросить прямо.",
+    "🔥 разговор вспыхнет неожиданно, и после него вы станете ближе.",
+    "🧊 возможна пауза в общении — не принимайте её на свой счёт.",
+    "🎯 стоит обсудить планы на будущее: сейчас для этого хороший момент.",
+    "🕯 кто-то из вас ждёт первого шага, и этот шаг окупится.",
 ]
 
 MISTIK_LOVE = [
-    "рџ’ћ РІ СЃРµСЂРґС†Рµ СЃРµР№С‡Р°СЃ С‚РёС…Р°СЏ СЃРёРјРїР°С‚РёСЏ вЂ” РѕРЅР° РєСЂРµРїРЅРµС‚ СЃ РєР°Р¶РґС‹Рј РґРЅС‘Рј.",
-    "рџҐЂ С‡СѓРІСЃС‚РІР° РѕСЃС‚С‹РІР°СЋС‚: РЅСѓР¶РЅРѕ РІРЅРёРјР°РЅРёРµ, РёРЅР°С‡Рµ С‚СЂРµС‰РёРЅРєР° СЃС‚Р°РЅРµС‚ С‚СЂРµС‰РёРЅРѕР№.",
-    "рџЊё РІР·Р°РёРјРЅРѕСЃС‚СЊ СЂСЏРґРѕРј, РїСЂРѕСЃС‚Рѕ РѕРЅР° СЂРѕР±РєР°СЏ вЂ” СЃРєР°Р¶РёС‚Рµ Рѕ СЃРІРѕРёС… С‡СѓРІСЃС‚РІР°С… РїРµСЂРІС‹Рј.",
-    "рџ’” РІРѕР·РјРѕР¶РЅР° РѕР±РёРґР° РЅР° РїСѓСЃС‚РѕРј РјРµСЃС‚Рµ, РЅРѕ РѕРЅР° РїСЂРѕР№РґС‘С‚ Р·Р° РїР°СЂСѓ РґРЅРµР№.",
-    "рџЊ№ РІР°СЃ С‚СЏРЅРµС‚ РґСЂСѓРі Рє РґСЂСѓРіСѓ, Рё СЌС‚Рѕ Р·Р°РјРµС‚РЅРѕ СЃРѕ СЃС‚РѕСЂРѕРЅС‹.",
-    "вљ–пёЏ РѕРґРёРЅ РёР· РІР°СЃ РІР»СЋР±Р»С‘РЅ СЃРёР»СЊРЅРµРµ вЂ” РїРѕРїСЂРѕР±СѓР№С‚Рµ РІС‹СЂРѕРІРЅСЏС‚СЊ СЌС‚РѕС‚ Р±Р°Р»Р°РЅСЃ.",
-    "рџ•Љ РІ РѕС‚РЅРѕС€РµРЅРёСЏС… РЅР°СЃС‚СѓРїРёС‚ СЃРїРѕРєРѕР№СЃС‚РІРёРµ Рё РґРѕРІРµСЂРёРµ.",
-    "в›…пёЏ Р»С‘РіРєР°СЏ СЂРµРІРЅРѕСЃС‚СЊ Р±РµР· РїСЂРёС‡РёРЅС‹ вЂ” РЅРµ СѓСЃС‚СЂР°РёРІР°Р№С‚Рµ РїСЂРѕРІРµСЂРѕРє.",
+    "💞 в сердце сейчас тихая симпатия — она крепнет с каждым днём.",
+    "🥀 чувства остывают: нужно внимание, иначе трещинка станет трещиной.",
+    "🌸 взаимность рядом, просто она робкая — скажите о своих чувствах первым.",
+    "💔 возможна обида на пустом месте, но она пройдёт за пару дней.",
+    "🌹 вас тянет друг к другу, и это заметно со стороны.",
+    "⚖️ один из вас влюблён сильнее — попробуйте выровнять этот баланс.",
+    "🕊 в отношениях наступит спокойствие и доверие.",
+    "⛅️ лёгкая ревность без причины — не устраивайте проверок.",
 ]
 
 MISTIK_MONEY = [
-    "рџ’° СЃРєРѕСЂРѕ РїСЂРёРґС‘С‚ РЅРµР±РѕР»СЊС€Р°СЏ, РЅРѕ РїСЂРёСЏС‚РЅР°СЏ СЃСѓРјРјР°.",
-    "рџ“‰ РґРµРЅСЊРіРё СѓС‚РµРєР°СЋС‚ РЅР° РјРµР»РѕС‡Рё вЂ” СЃС‚РѕРёС‚ РЅРµРґРµР»СЋ Р·Р°РїРёСЃС‹РІР°С‚СЊ С‚СЂР°С‚С‹.",
-    "рџЋЃ Р¶РґРёС‚Рµ РїРѕРґР°СЂРѕРє РёР»Рё РЅРµРѕР¶РёРґР°РЅРЅСѓСЋ РїРѕРјРѕС‰СЊ.",
-    "рџ§ѕ РїРѕСЏРІРёС‚СЃСЏ РґРѕР»Рі РёР»Рё СЃС‡С‘С‚, РєРѕС‚РѕСЂС‹Р№ Р»СѓС‡С€Рµ Р·Р°РєСЂС‹С‚СЊ СЃСЂР°Р·Сѓ.",
-    "рџ“€ СѓРґР°С‡РЅС‹Р№ РјРѕРјРµРЅС‚ РґР»СЏ РЅРѕРІРѕР№ РїРѕРґСЂР°Р±РѕС‚РєРё РёР»Рё РёРґРµРё.",
-    "рџљ« РЅРµ РѕРґР°Р»Р¶РёРІР°Р№С‚Рµ РєСЂСѓРїРЅРѕ РІ Р±Р»РёР¶Р°Р№С€РёР№ РјРµСЃСЏС†.",
-    "рџЏ¦ РєРѕРїРёСЏ РЅР°С‡РЅС‘С‚ СЂР°СЃС‚Рё, РµСЃР»Рё РѕС‚Р»РѕР¶РёС‚СЊ С…РѕС‚СЏ Р±С‹ РґРµСЃСЏС‚СѓСЋ С‡Р°СЃС‚СЊ.",
-    "вљ пёЏ РІРѕР·РјРѕР¶РЅР° РїРѕС‚РµСЂСЏ РјРµР»РѕС‡Рё РёР»Рё РїРµСЂРµРїР»Р°С‚Р° вЂ” РїСЂРѕРІРµСЂСЏР№С‚Рµ С‡РµРєРё.",
+    "💰 скоро придёт небольшая, но приятная сумма.",
+    "📉 деньги утекают на мелочи — стоит неделю записывать траты.",
+    "🎁 ждите подарок или неожиданную помощь.",
+    "🧾 появится долг или счёт, который лучше закрыть сразу.",
+    "📈 удачный момент для новой подработки или идеи.",
+    "🚫 не одалживайте крупно в ближайший месяц.",
+    "🏦 копия начнёт расти, если отложить хотя бы десятую часть.",
+    "⚠️ возможна потеря мелочи или переплата — проверяйте чеки.",
 ]
 
 
 def mistik_keyboard(key: str):
     return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="рџ’ћ РџРѕРіР°РґР°С‚СЊ РЅР° Р»СЋР±РѕРІСЊ", callback_data="mys:l:" + key),
-        InlineKeyboardButton(text="рџ’° РџРѕРіР°РґР°С‚СЊ РЅР° РґРµРЅСЊРіРё", callback_data="mys:m:" + key),
+        InlineKeyboardButton(text="💞 Погадать на любовь", callback_data="mys:l:" + key),
+        InlineKeyboardButton(text="💰 Погадать на деньги", callback_data="mys:m:" + key),
     ]])
 
 
@@ -2802,37 +2802,37 @@ def mistik_key(a: str, b: str, cid: str = "", chat_id: int = 0) -> str:
 
 
 def mistik_intro(a: str, b: str) -> str:
-    return ("рџ”® Р”Р°РІР°Р№С‚Рµ РїРѕРіР°РґР°РµРј.\n\nРЇ Р·Р°РіР»СЏРЅСѓР» РІ РїРµСЂРµРїРёСЃРєСѓ @" + a + " Рё @" + b +
-            ": " + random.choice(MISTIK_CHAT) + "\n\nР’С‹Р±РµСЂРёС‚Рµ, РЅР° С‡С‚Рѕ РіР°РґР°С‚СЊ.")
+    return ("🔮 Давайте погадаем.\n\nЯ заглянул в переписку @" + a + " и @" + b +
+            ": " + random.choice(MISTIK_CHAT) + "\n\nВыберите, на что гадать.")
     # noqa
 
 
 def mistik_text(mode: str, ctx: dict) -> str:
-    a, b = ctx.get("a") or "РІС‹", ctx.get("b") or "СЃРѕР±РµСЃРµРґРЅРёРє"
+    a, b = ctx.get("a") or "вы", ctx.get("b") or "собеседник"
     if mode == "l":
         love_a, love_b = random.choice(MISTIK_LOVE), random.choice(MISTIK_LOVE)
         while love_a == love_b:
             love_b = random.choice(MISTIK_LOVE)
-        return ("рџ’ћ Р“Р°РґР°РЅРёРµ РЅР° Р»СЋР±РѕРІСЊ\n\n"
-                "Р§Р°С‚: " + random.choice(MISTIK_CHAT) + "\n\n"
+        return ("💞 Гадание на любовь\n\n"
+                "Чат: " + random.choice(MISTIK_CHAT) + "\n\n"
                 "@" + a + ": " + love_a + "\n"
                 "@" + b + ": " + love_b + "\n\n"
-                "РџР°СЂР°: " + random.choice(MISTIK_LOVE))
+                "Пара: " + random.choice(MISTIK_LOVE))
     money_a, money_b = random.choice(MISTIK_MONEY), random.choice(MISTIK_MONEY)
     while money_a == money_b:
         money_b = random.choice(MISTIK_MONEY)
-    return ("рџ’° Р“Р°РґР°РЅРёРµ РЅР° РґРµРЅСЊРіРё\n\n"
-            "Р§Р°С‚: " + random.choice(MISTIK_CHAT) + "\n\n"
+    return ("💰 Гадание на деньги\n\n"
+            "Чат: " + random.choice(MISTIK_CHAT) + "\n\n"
             "@" + a + ": " + money_a + "\n"
             "@" + b + ": " + money_b + "\n\n"
-            "РЎРѕРІРµС‚: " + random.choice(MISTIK_MONEY))
+            "Совет: " + random.choice(MISTIK_MONEY))
 
 
 def mistik_names(uid: int, args: str):
     words = [w.strip().lstrip("@") for w in (args or "").split() if w.strip().startswith("@")]
     if len(words) < 2:
         words = [w.strip() for w in (args or "").split() if w.strip()]
-    own = owner_username(uid) or "С‚С‹"
+    own = owner_username(uid) or "ты"
     if len(words) == 1:
         return own, words[0].lstrip("@")
     if len(words) >= 2:
@@ -2844,14 +2844,14 @@ def mistik_names(uid: int, args: str):
 async def cmd_mistik(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
     if "mistik" not in installed_modules(uid):
-        await message.answer("РњРѕРґСѓР»СЊ РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅ. РћС‚РєСЂРѕР№ РџР°РЅРµР»СЊРєСѓ в†’ РњРѕРґСѓР»Рё в†’ РЈСЃС‚Р°РЅРѕРІРёС‚СЊ.")
+        await message.answer("Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     a, b = mistik_names(uid, _cmd_arg(message))
     if admin_query_blocked(uid, a, b):
-        await message.answer("В«Р­С‚Рѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂС‹ Р±РѕС‚Р°: РёС… РЅРµ С‚СЂРѕРіР°РµРј, РїСЂРѕРІРµСЂСЏС‚СЊ СЌС‚Рё РїР»Р°РіРёРЅС‹ РЅР° СЃРµР±Рµ РјРѕРіСѓС‚ С‚РѕР»СЊРєРѕ РѕРЅРё.В»")
+        await message.answer("«Это администраторы бота: их не трогаем, проверять эти плагины на себе могут только они.»")
         return
     if not a or not b:
-        await message.answer("РџСЂРёС€Р»Рё РґРІР° РЅРёРєР°: /mistik @РЅРёРє1 @РЅРёРє2 вЂ” РёР»Рё РѕРґРёРЅ РЅРёРє РґСЂСѓРіР°, РµСЃР»Рё РѕРЅ РµСЃС‚СЊ РІ Р±Р°Р·Рµ.")
+        await message.answer("Пришли два ника: /mistik @ник1 @ник2 — или один ник друга, если он есть в базе.")
         return
     key = mistik_key(a, b, "", message.chat.id)
     await message.answer(mistik_intro(a, b), reply_markup=mistik_keyboard(key))
@@ -2868,15 +2868,15 @@ async def biz_mistik(message: Message) -> None:
         return
     await _drop_cmd(message, cid)
     if "mistik" not in installed_modules(owner):
-        await biz_say(message, cid, "РњРѕРґСѓР»СЊ РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅ. РћС‚РєСЂРѕР№ РџР°РЅРµР»СЊРєСѓ в†’ РњРѕРґСѓР»Рё в†’ РЈСЃС‚Р°РЅРѕРІРёС‚СЊ.")
+        await biz_say(message, cid, "Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     info = {}
     try:
         info = (store.peers(cid) or {}).get(message.chat.id) or {}
     except Exception:
         info = {}
-    a = (message.from_user.username if message.from_user else "") or "С‚С‹"
-    b = (info.get("username") or "").lstrip("@") or (info.get("name") or "СЃРѕР±РµСЃРµРґРЅРёРє")
+    a = (message.from_user.username if message.from_user else "") or "ты"
+    b = (info.get("username") or "").lstrip("@") or (info.get("name") or "собеседник")
     key = mistik_key(a, b, cid, message.chat.id)
     try:
         await message.bot.send_message(
@@ -2884,58 +2884,58 @@ async def biz_mistik(message: Message) -> None:
             business_connection_id=cid, reply_markup=mistik_keyboard(key)
         )
     except Exception:
-        await biz_say(message, cid, "РќРµ РїРѕР»СѓС‡РёР»РѕСЃСЊ РѕС‚РєСЂС‹С‚СЊ РіР°РґР°РЅРёРµ, РїРѕРїСЂРѕР±СѓР№С‚Рµ РµС‰С‘ СЂР°Р·.")
+        await biz_say(message, cid, "Не получилось открыть гадание, попробуйте ещё раз.")
 
 
 VIZIT_FONT = {
-    "Рђ": ("###", "#.#", "###", "#.#", "#.#"),
-    "Р‘": ("###", "#..", "###", "#.#", "###"),
-    "Р’": ("###", "#.#", "##.", "#.#", "###"),
-    "Р“": ("###", "#..", "#..", "#..", "#.."),
-    "Р”": (".#.", "###", "#.#", "#.#", "###"),
-    "Р•": ("###", "#..", "##.", "#..", "###"),
-    "РЃ": ("#.#", "###", "#..", "##.", "###"),
-    "Р–": ("#.#", "###", "###", "#.#", "#.#"),
-    "Р—": ("###", "..#", ".##", "..#", "###"),
-    "Р": ("#.#", "#.#", "###", "#.#", "#.#"),
-    "Р™": ("#.#", "###", "###", "#.#", "#.#"),
-    "Рљ": ("#.#", "###", "##.", "#.#", "#.#"),
-    "Р›": (".##", "#.#", "#.#", "#.#", "#.#"),
-    "Рњ": ("#.#", "###", "###", "#.#", "#.#"),
-    "Рќ": ("#.#", "#.#", "###", "#.#", "#.#"),
-    "Рћ": ("###", "#.#", "#.#", "#.#", "###"),
-    "Рџ": ("###", "#.#", "#.#", "#.#", "#.#"),
-    "Р ": ("###", "#.#", "###", "#..", "#.."),
-    "РЎ": ("###", "#..", "#..", "#..", "###"),
-    "Рў": ("###", ".#.", ".#.", ".#.", ".#."),
-    "РЈ": ("#.#", "#.#", "###", "..#", "###"),
-    "Р¤": (".#.", "###", "#.#", "###", ".#."),
-    "РҐ": ("#.#", "#.#", ".#.", "#.#", "#.#"),
-    "Р¦": ("#.#", "#.#", "#.#", "#.#", "###"),
-    "Р§": ("#.#", "#.#", "###", "..#", "..#"),
-    "РЁ": ("#.#", "#.#", "#.#", "#.#", "###"),
-    "Р©": ("#.#", "#.#", "#.#", "#.#", "####"),
-    "РЄ": ("#..", "#..", "###", "#.#", "###"),
-    "Р«": ("#.#", "#.#", "###", "#.#", "###"),
-    "Р¬": ("#..", "#..", "###", "#.#", "###"),
-    "Р­": ("###", "..#", ".##", "..#", "###"),
-    "Р®": ("#.#", "###", "###", "###", "#.#"),
-    "РЇ": ("###", "#.#", ".##", "#.#", "#.#"),
+    "А": ("###", "#.#", "###", "#.#", "#.#"),
+    "Б": ("###", "#..", "###", "#.#", "###"),
+    "В": ("###", "#.#", "##.", "#.#", "###"),
+    "Г": ("###", "#..", "#..", "#..", "#.."),
+    "Д": (".#.", "###", "#.#", "#.#", "###"),
+    "Е": ("###", "#..", "##.", "#..", "###"),
+    "Ё": ("#.#", "###", "#..", "##.", "###"),
+    "Ж": ("#.#", "###", "###", "#.#", "#.#"),
+    "З": ("###", "..#", ".##", "..#", "###"),
+    "И": ("#.#", "#.#", "###", "#.#", "#.#"),
+    "Й": ("#.#", "###", "###", "#.#", "#.#"),
+    "К": ("#.#", "###", "##.", "#.#", "#.#"),
+    "Л": (".##", "#.#", "#.#", "#.#", "#.#"),
+    "М": ("#.#", "###", "###", "#.#", "#.#"),
+    "Н": ("#.#", "#.#", "###", "#.#", "#.#"),
+    "О": ("###", "#.#", "#.#", "#.#", "###"),
+    "П": ("###", "#.#", "#.#", "#.#", "#.#"),
+    "Р": ("###", "#.#", "###", "#..", "#.."),
+    "С": ("###", "#..", "#..", "#..", "###"),
+    "Т": ("###", ".#.", ".#.", ".#.", ".#."),
+    "У": ("#.#", "#.#", "###", "..#", "###"),
+    "Ф": (".#.", "###", "#.#", "###", ".#."),
+    "Х": ("#.#", "#.#", ".#.", "#.#", "#.#"),
+    "Ц": ("#.#", "#.#", "#.#", "#.#", "###"),
+    "Ч": ("#.#", "#.#", "###", "..#", "..#"),
+    "Ш": ("#.#", "#.#", "#.#", "#.#", "###"),
+    "Щ": ("#.#", "#.#", "#.#", "#.#", "####"),
+    "Ъ": ("#..", "#..", "###", "#.#", "###"),
+    "Ы": ("#.#", "#.#", "###", "#.#", "###"),
+    "Ь": ("#..", "#..", "###", "#.#", "###"),
+    "Э": ("###", "..#", ".##", "..#", "###"),
+    "Ю": ("#.#", "###", "###", "###", "#.#"),
+    "Я": ("###", "#.#", ".##", "#.#", "#.#"),
 }
 
 VIZIT_LATIN = {
-    "A": "Рђ", "B": "Р’", "C": "РЎ", "D": "Р”", "E": "Р•", "F": "Р¤", "G": "Р“", "H": "Рќ",
-    "I": "Р", "J": "Р™", "K": "Рљ", "L": "Р›", "M": "Рњ", "N": "Рќ", "O": "Рћ", "P": "Р ",
-    "Q": "Р¦", "R": "РЇ", "S": "РЎ", "T": "Рў", "U": "РЈ", "V": "РЈ", "W": "РЁ", "X": "РҐ",
-    "Y": "РЈ", "Z": "Р—",
+    "A": "А", "B": "В", "C": "С", "D": "Д", "E": "Е", "F": "Ф", "G": "Г", "H": "Н",
+    "I": "И", "J": "Й", "K": "К", "L": "Л", "M": "М", "N": "Н", "O": "О", "P": "Р",
+    "Q": "Ц", "R": "Я", "S": "С", "T": "Т", "U": "У", "V": "У", "W": "Ш", "X": "Х",
+    "Y": "У", "Z": "З",
 }
 
 VIZIT_THEMES = [
-    (("Р»СЋР±", "СЃРµСЂРґ", "Р»СЋР±РѕРІ", "Р»СЋР±РёРј"), ("\u2764\ufe0f", "\U0001F339", "\U0001F49E")),
-    (("РґРµРЅСЊРі", "Р±РѕРіР°С‚", "РєР°СЃСЃР°", "Р·Р°СЂРїР»Р°С‚"), ("\U0001F4B0", "\U0001F48E", "\U0001F911")),
-    (("СЃРјРµСЂС‚", "С‚РѕСЃРє", "Р±РѕР»СЊ", "РіСЂСѓСЃС‚"), ("\U0001F5A4", "\U0001F940", "\U0001F4A7")),
-    (("СЃРјРµС…", "С€СѓС‚Рє", "Р»РѕР»", "С…Р°С…Р°"), ("\U0001F602", "\U0001F923", "\u2728")),
-    (("РёРіСЂ", "РіРµР№Рј", "С‚Р°С‰"), ("\U0001F3AE", "\U0001F47E", "\u26A1")),
+    (("люб", "серд", "любов", "любим"), ("\u2764\ufe0f", "\U0001F339", "\U0001F49E")),
+    (("деньг", "богат", "касса", "зарплат"), ("\U0001F4B0", "\U0001F48E", "\U0001F911")),
+    (("смерт", "тоск", "боль", "груст"), ("\U0001F5A4", "\U0001F940", "\U0001F4A7")),
+    (("смех", "шутк", "лол", "хаха"), ("\U0001F602", "\U0001F923", "\u2728")),
+    (("игр", "гейм", "тащ"), ("\U0001F3AE", "\U0001F47E", "\u26A1")),
 ]
 
 VIZIT_DEFAULT = ("\u2728", "\u2B50", "\U0001F4AB")
@@ -2995,11 +2995,11 @@ def vizit_art(text: str) -> str:
 async def cmd_vizit(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
     if "vizit" not in installed_modules(uid):
-        await message.answer("\U0001F9E9 РњРѕРґСѓР»СЊ РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅ. РћС‚РєСЂРѕР№ РџР°РЅРµР»СЊРєСѓ в†’ РњРѕРґСѓР»Рё в†’ РЈСЃС‚Р°РЅРѕРІРёС‚СЊ.")
+        await message.answer("\U0001F9E9 Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     raw = _cmd_arg(message)
     if not raw:
-        await message.answer("РџСЂРёС€Р»Рё СЃР»РѕРІРѕ РёР»Рё С„СЂР°Р·Сѓ: /vizit Р»СЋР±Р»СЋ")
+        await message.answer("Пришли слово или фразу: /vizit люблю")
         return
     try:
         store.log_event("h_vizit", str(uid))
@@ -3007,7 +3007,7 @@ async def cmd_vizit(message: Message) -> None:
         pass
     art = vizit_art(raw)
     if not art:
-        await message.answer("РџСЂРёС€Р»Рё СЃР»РѕРІРѕ РёР»Рё С„СЂР°Р·Сѓ: /vizit Р»СЋР±Р»СЋ")
+        await message.answer("Пришли слово или фразу: /vizit люблю")
         return
     await message.answer(art)
 
@@ -3023,15 +3023,15 @@ async def biz_vizit(message: Message) -> None:
         return
     await _drop_cmd(message, cid)
     if "vizit" not in installed_modules(owner):
-        await biz_say(message, cid, "\U0001F9E9 РњРѕРґСѓР»СЊ РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅ. РћС‚РєСЂРѕР№ РџР°РЅРµР»СЊРєСѓ в†’ РњРѕРґСѓР»Рё в†’ РЈСЃС‚Р°РЅРѕРІРёС‚СЊ.")
+        await biz_say(message, cid, "\U0001F9E9 Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     raw = _cmd_arg(message)
     if not raw:
-        await biz_say(message, cid, "РџСЂРёС€Р»Рё СЃР»РѕРІРѕ РёР»Рё С„СЂР°Р·Сѓ: /vizit Р»СЋР±Р»СЋ")
+        await biz_say(message, cid, "Пришли слово или фразу: /vizit люблю")
         return
     art = vizit_art(raw)
     if not art:
-        await biz_say(message, cid, "РџСЂРёС€Р»Рё СЃР»РѕРІРѕ РёР»Рё С„СЂР°Р·Сѓ: /vizit Р»СЋР±Р»СЋ")
+        await biz_say(message, cid, "Пришли слово или фразу: /vizit люблю")
         return
     try:
         store.log_event("h_vizit_biz", cid)
@@ -3041,9 +3041,9 @@ async def biz_vizit(message: Message) -> None:
 
 
 LOVING_RULES = (
-    "РќР°РїРёС€Рё РѕРґРЅРѕ РєСЂР°СЃРёРІРѕРµ РїСЂРёР·РЅР°РЅРёРµ РІ Р»СЋР±РІРё РЅР° СЂСѓСЃСЃРєРѕРј СЏР·С‹РєРµ, РґРѕ 150 СЃРёРјРІРѕР»РѕРІ. "
-    "Р‘РµР· РєР°РІС‹С‡РµРє, Р±РµР· Markdown, Р±РµР· Р·РІС‘Р·РґРѕС‡РµРє, 1-2 РєРѕСЂРѕС‚РєРёС… РїСЂРµРґР»РѕР¶РµРЅРёСЏ. "
-    "РћС‚РІРµС‚СЊ С‚РѕР»СЊРєРѕ СЃР°РјРёРј С‚РµРєСЃС‚РѕРј РїСЂРёР·РЅР°РЅРёСЏ."
+    "Напиши одно красивое признание в любви на русском языке, до 150 символов. "
+    "Без кавычек, без Markdown, без звёздочек, 1-2 коротких предложения. "
+    "Ответь только самим текстом признания."
 )
 
 
@@ -3061,11 +3061,11 @@ def loving_cut(text: str) -> str:
 async def loving_send(uid: int) -> str:
     try:
         raw = await asyncio.to_thread(
-            ask_model, [types.Part.from_text(text="РќР°РїРёС€Рё РїСЂРёР·РЅР°РЅРёРµ РІ Р»СЋР±РІРё.")], [], LOVING_RULES
+            ask_model, [types.Part.from_text(text="Напиши признание в любви.")], [], LOVING_RULES
         )
         text = loving_cut(raw)
         if not text:
-            raise RuntimeError("РїСѓСЃС‚Рѕ")
+            raise RuntimeError("пусто")
     except Exception:
         try:
             store.log_event("loving_fail", str(uid))
@@ -3079,12 +3079,12 @@ async def loving_send(uid: int) -> str:
 async def cmd_loving(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
     if "loving" not in installed_modules(uid):
-        await message.answer("\U0001F9E9 РњРѕРґСѓР»СЊ РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅ. РћС‚РєСЂРѕР№ РџР°РЅРµР»СЊРєСѓ в†’ РњРѕРґСѓР»Рё в†’ РЈСЃС‚Р°РЅРѕРІРёС‚СЊ.")
+        await message.answer("\U0001F9E9 Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     store.log_event("h_loving", str(uid))
     text = await loving_send(uid)
     if not text:
-        await message.answer("РќРµ РїРѕР»СѓС‡РёР»РѕСЃСЊ РЅР°РїРёСЃР°С‚СЊ РїСЂРёР·РЅР°РЅРёРµ, РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·.")
+        await message.answer("Не получилось написать признание, попробуй ещё раз.")
         return
     await message.answer(text)
 
@@ -3100,7 +3100,7 @@ async def biz_loving(message: Message) -> None:
         return
     await _drop_cmd(message, cid)
     if "loving" not in installed_modules(owner):
-        await biz_say(message, cid, "\U0001F9E9 РњРѕРґСѓР»СЊ РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅ. РћС‚РєСЂРѕР№ РџР°РЅРµР»СЊРєСѓ в†’ РњРѕРґСѓР»Рё в†’ РЈСЃС‚Р°РЅРѕРІРёС‚СЊ.")
+        await biz_say(message, cid, "\U0001F9E9 Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     try:
         store.log_event("h_loving_biz", cid)
@@ -3108,14 +3108,14 @@ async def biz_loving(message: Message) -> None:
         pass
     text = await loving_send(owner)
     if not text:
-        await biz_say(message, cid, "РќРµ РїРѕР»СѓС‡РёР»РѕСЃСЊ РЅР°РїРёСЃР°С‚СЊ РїСЂРёР·РЅР°РЅРёРµ, РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·.")
+        await biz_say(message, cid, "Не получилось написать признание, попробуй ещё раз.")
         return
     await biz_say(message, cid, text)
 
 
 BOLL_RULES = (
-    "РћС‚РІРµС‚СЊ РЅР° РІРѕРїСЂРѕСЃ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РєСЂР°С‚РєРѕ Рё РїРѕРЅСЏС‚РЅРѕ, РЅР° СЂСѓСЃСЃРєРѕРј СЏР·С‹РєРµ, РјР°РєСЃРёРјСѓРј 900 СЃРёРјРІРѕР»РѕРІ. "
-    "Р‘РµР· Markdown, Р±РµР· Р·РІС‘Р·РґРѕС‡РµРє, Р±РµР· Р·Р°РіРѕР»РѕРІРєРѕРІ. РЎСЂР°Р·Сѓ РїРѕ РґРµР»Сѓ."
+    "Ответь на вопрос пользователя кратко и понятно, на русском языке, максимум 900 символов. "
+    "Без Markdown, без звёздочек, без заголовков. Сразу по делу."
 )
 
 
@@ -3136,7 +3136,7 @@ async def cmd_boll(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
     q = _cmd_arg(message)
     if not q:
-        await message.answer("РќР°РїРёС€Рё РІРѕРїСЂРѕСЃ: /boll РїРѕС‡РµРјСѓ РЅРµР±Рѕ СЃРёРЅРµРµ")
+        await message.answer("Напиши вопрос: /boll почему небо синее")
         return
     try:
         store.log_event("h_boll", str(uid))
@@ -3147,7 +3147,7 @@ async def cmd_boll(message: Message) -> None:
     except Exception:
         text = ""
     if not text:
-        await message.answer("РќРµ РїРѕР»СѓС‡РёР»РѕСЃСЊ РѕС‚РІРµС‚РёС‚СЊ, РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·.")
+        await message.answer("Не получилось ответить, попробуй ещё раз.")
         return
     await message.answer(text)
 
@@ -3164,7 +3164,7 @@ async def biz_boll(message: Message) -> None:
     await _drop_cmd(message, cid)
     q = _cmd_arg(message)
     if not q:
-        await biz_say(message, cid, "РќР°РїРёС€Рё РІРѕРїСЂРѕСЃ: /boll РїРѕС‡РµРјСѓ РЅРµР±Рѕ СЃРёРЅРµРµ")
+        await biz_say(message, cid, "Напиши вопрос: /boll почему небо синее")
         return
     try:
         store.log_event("h_boll_biz", cid)
@@ -3175,33 +3175,33 @@ async def biz_boll(message: Message) -> None:
     except Exception:
         text = ""
     if not text:
-        await biz_say(message, cid, "РќРµ РїРѕР»СѓС‡РёР»РѕСЃСЊ РѕС‚РІРµС‚РёС‚СЊ, РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·.")
+        await biz_say(message, cid, "Не получилось ответить, попробуй ещё раз.")
         return
     await biz_say(message, cid, text)
 
 
 TRANS_RULES = (
-    "РўС‹ Р°РЅР°Р»РёР·РёСЂСѓРµС€СЊ СЃРѕРѕР±С‰РµРЅРёСЏ РѕРґРЅРѕРіРѕ С‡РµР»РѕРІРµРєР° РёР· РµРіРѕ РїРµСЂРµРїРёСЃРѕРє. "
-    "РћРїСЂРµРґРµР»Рё: С‡С‚Рѕ РѕРЅ РјРѕР¶РµС‚ СЃРєСЂС‹РІР°С‚СЊ; РІ РєРѕРіРѕ РѕРЅ РјРѕР¶РµС‚ Р±С‹С‚СЊ С‚Р°Р№РЅРѕ РІР»СЋР±Р»С‘РЅ; РєРѕРіРѕ РѕРЅ РјРѕР¶РµС‚ РЅРµРЅР°РІРёРґРµС‚СЊ. "
-    "Р”Р»СЏ РєР°Р¶РґРѕРіРѕ РІС‹РІРѕРґР° РЅР°Р·С‹РІР°Р№ С‡РµР»РѕРІРµРєР° РїРѕ @СЋР·РµСЂРЅРµР№РјСѓ, РµСЃР»Рё РѕРЅ РµСЃС‚СЊ РІ РґР°РЅРЅС‹С…. "
-    "РљР°Р¶РґРѕРµ СѓС‚РІРµСЂР¶РґРµРЅРёРµ РїРѕРґС‚РІРµСЂР¶РґР°Р№ РєРѕСЂРѕС‚РєРѕР№ С†РёС‚Р°С‚РѕР№ РёР»Рё С„Р°РєС‚РѕРј РёР· С„СЂР°Р· СЃР°РјРѕРіРѕ С‡РµР»РѕРІРµРєР°. "
-    "Р•СЃР»Рё РґР°РЅРЅС‹С… РјР°Р»Рѕ, С‚Р°Рє Рё СЃРєР°Р¶Рё, РЅРёС‡РµРіРѕ РЅРµ РІС‹РґСѓРјС‹РІР°Р№. "
-    "РџРёС€Рё РїРѕ-СЂСѓСЃСЃРєРё, Р±РµР· Markdown Рё Р±РµР· Р·РІС‘Р·РґРѕС‡РµРє. "
-    "РџРѕСЃР»РµРґРЅРµР№ СЃС‚СЂРѕРєРѕР№ РѕР±СЏР·Р°С‚РµР»СЊРЅРѕ: В«Р­С‚Рѕ Р»РёС€СЊ РїСЂРµРґРїРѕР»РѕР¶РµРЅРёРµ, Р° РЅРµ С„Р°РєС‚.В»"
+    "Ты анализируешь сообщения одного человека из его переписок. "
+    "Определи: что он может скрывать; в кого он может быть тайно влюблён; кого он может ненавидеть. "
+    "Для каждого вывода называй человека по @юзернейму, если он есть в данных. "
+    "Каждое утверждение подтверждай короткой цитатой или фактом из фраз самого человека. "
+    "Если данных мало, так и скажи, ничего не выдумывай. "
+    "Пиши по-русски, без Markdown и без звёздочек. "
+    "Последней строкой обязательно: «Это лишь предположение, а не факт.»"
 )
 
 LAST_RULES = (
-    "РўС‹ РїРёС€РµС€СЊ РєРѕСЂРѕС‚РєРёР№ РѕС‚С‡С‘С‚ Рѕ С‡РµР»РѕРІРµРєРµ РїРѕ С‚РѕС‡РЅС‹Рј РїРѕРґСЃС‡С‘С‚Р°Рј РёР· РµРіРѕ РїРµСЂРµРїРёСЃРѕРє. "
-    "РЎС‚СЂРѕРіРѕ РѕРїРёСЂР°Р№СЃСЏ С‚РѕР»СЊРєРѕ РЅР° РїСЂРёРІРµРґС‘РЅРЅС‹Рµ С†РёС„СЂС‹ Рё С„СЂР°Р·С‹, РЅРёС‡РµРіРѕ РЅРµ РІС‹РґСѓРјС‹РІР°Р№. "
-    "РћС‚С‡С‘С‚ 8-12 СЃС‚СЂРѕРє, РїРѕ РїСѓРЅРєС‚Р°Рј: СЃРєРѕР»СЊРєРѕ РїСЂРёРјРµСЂРЅРѕ С‡Р°СЃРѕРІ РІ СЃСѓС‚РєРё С‡РµР»РѕРІРµРє РІ СЃРµС‚Рё; "
-    "СЃ РєРµРј Р±РѕР»СЊС€Рµ СЂР°Р·РіРѕРІР°СЂРёРІР°РµС‚; СЃ РєРµРј РјРёР»РµРµ; СЃ РєРµРј Р·Р»РµРµ вЂ” РІСЃРµРіРґР° РїРѕ @СЋР·РµСЂРЅРµР№РјР°Рј. "
-    "Р§РёСЃР»Р° РїСЂРёР±Р»РёР·РёС‚РµР»СЊРЅС‹Рµ, С‚Р°Рє Рё РЅР°РїРёС€Рё. РџРёС€Рё РїРѕ-СЂСѓСЃСЃРєРё, Р±РµР· Markdown Рё Р±РµР· Р·РІС‘Р·РґРѕС‡РµРє."
+    "Ты пишешь короткий отчёт о человеке по точным подсчётам из его переписок. "
+    "Строго опирайся только на приведённые цифры и фразы, ничего не выдумывай. "
+    "Отчёт 8-12 строк, по пунктам: сколько примерно часов в сутки человек в сети; "
+    "с кем больше разговаривает; с кем милее; с кем злее — всегда по @юзернеймам. "
+    "Числа приблизительные, так и напиши. Пиши по-русски, без Markdown и без звёздочек."
 )
 
-AFFECTION_WORDS = ("Р»СЋР±Р»СЋ", "Р»СЋР±РѕРІСЊ", "РјРёР»Р°СЏ", "РјРёР»С‹Р№", "СЃРєСѓС‡Р°СЋ", "РѕР±РЅРёРјР°СЋ",
+AFFECTION_WORDS = ("люблю", "любовь", "милая", "милый", "скучаю", "обнимаю",
                    "\u2764\ufe0f", "\U0001F618", "\U0001F970")
-ANGER_WORDS = ("РґСѓСЂР°Рє", "РёРґРёРѕС‚", "С‚СѓРїРѕР№", "Р±РµСЃРёС‚", "РЅРµРЅР°РІРёР¶Сѓ", "Р·Р°С‚РєРЅРёСЃСЊ")
-ANGER_STEMS = ("С…РµСЂ", "С…СѓР№", "РїРёР·Рґ", "Р±Р»СЏ", "РµР±Р°РЅ", "РјСѓРґ", "СЃСѓРє")
+ANGER_WORDS = ("дурак", "идиот", "тупой", "бесит", "ненавижу", "заткнись")
+ANGER_STEMS = ("хер", "хуй", "пизд", "бля", "ебан", "муд", "сук")
 
 
 def spy_target_dialogs(target: str):
@@ -3220,7 +3220,7 @@ def spy_target_arg(arg: str) -> str:
 
 def spy_name(d) -> str:
     who = (d.get("u") or "").strip().lstrip("@")
-    return "@" + who if who else (d.get("n") or "Р±РµР· РЅРёРєР°")
+    return "@" + who if who else (d.get("n") or "без ника")
 
 
 def anger_hits(text: str) -> int:
@@ -3279,9 +3279,9 @@ def last_report(target: str) -> dict:
                 other = (info.get("username") or "").strip().lstrip("@")
             except Exception:
                 other = ""
-            picked.append((d, other or ("РІР»Р°РґРµР»РµС† " + str(d.get("owner") or ""))))
+            picked.append((d, other or ("владелец " + str(d.get("owner") or ""))))
         elif tid and int(d.get("owner") or 0) == int(tid):
-            picked.append((d, (d.get("u") or "").strip().lstrip("@") or d.get("n") or "Р±РµР· РЅРёРєР°"))
+            picked.append((d, (d.get("u") or "").strip().lstrip("@") or d.get("n") or "без ника"))
     if not picked:
         return {}
     peers = {}
@@ -3316,7 +3316,7 @@ def last_report(target: str) -> dict:
         if last and last > (cur["last"] or ""):
             cur["last"] = last
         peers[other] = cur
-    per_day = "РЅ/Рґ"
+    per_day = "н/д"
     if days:
         per_day = str(round(sum(len(v) for v in days.values()) / len(days), 1))
     return {"target": t, "total": total, "per_day": per_day,
@@ -3326,8 +3326,8 @@ def last_report(target: str) -> dict:
 def last_peer_label(name: str) -> str:
     name = (name or "").strip()
     if not name:
-        return "Р±РµР· РЅРёРєР°"
-    if " " in name or name.startswith("РІР»Р°РґРµР»РµС†"):
+        return "без ника"
+    if " " in name or name.startswith("владелец"):
         return name
     return name if name.startswith("@") else "@" + name
 
@@ -3335,32 +3335,32 @@ def last_peer_label(name: str) -> str:
 def last_report_text(rep: dict) -> str:
     peers = rep["peers"]
     lines = [
-        "\U0001F4CA @" + rep["target"] + " РїРѕ Р±Р°Р·Рµ: С†РёС„СЂС‹ РёР· СЃРѕРѕР±С‰РµРЅРёР№, РЅРµ РґРѕРіР°РґРєРё",
-        "РЎРѕРѕР±С‰РµРЅРёР№ РѕС‚ РЅРµРіРѕ: " + str(rep["total"]) + "; РїСЂРёРјРµСЂРЅРѕ С‡Р°СЃРѕРІ РІ СЃСѓС‚РєРё РІ СЃРµС‚Рё: " + str(rep["per_day"]),
+        "\U0001F4CA @" + rep["target"] + " по базе: цифры из сообщений, не догадки",
+        "Сообщений от него: " + str(rep["total"]) + "; примерно часов в сутки в сети: " + str(rep["per_day"]),
         "",
-        "РЎ РєРµРј РѕР±С‰Р°РµС‚СЃСЏ:",
+        "С кем общается:",
     ]
     shown = peers[:15]
     for name, st in shown:
         extra = ""
         if st["love"]:
-            extra += "; РЅРµР¶РЅРѕСЃС‚СЊ: " + str(st["love"])
+            extra += "; нежность: " + str(st["love"])
         if st["anger"]:
-            extra += "; Р·Р»РѕСЃС‚СЊ: " + str(st["anger"])
-        lines.append("вЂў " + last_peer_label(name) + " вЂ” РѕС‚ РЅРµРіРѕ " + str(st["mine"]) +
-                     ", РµРјСѓ " + str(st["theirs"]) + "; РїРѕСЃР»РµРґРЅСЏСЏ Р°РєС‚РёРІРЅРѕСЃС‚СЊ: " +
-                     (ts_label(st["last"]) or "РЅРµС‚ РґР°С‚С‹") + extra)
+            extra += "; злость: " + str(st["anger"])
+        lines.append("• " + last_peer_label(name) + " — от него " + str(st["mine"]) +
+                     ", ему " + str(st["theirs"]) + "; последняя активность: " +
+                     (ts_label(st["last"]) or "нет даты") + extra)
     if len(peers) > len(shown):
-        lines.append("вЂ¦Рё РµС‰С‘ " + str(len(peers) - len(shown)) + " СЃРѕР±РµСЃРµРґРЅРёРєРѕРІ")
+        lines.append("…и ещё " + str(len(peers) - len(shown)) + " собеседников")
     if peers:
         love_top = max(peers, key=lambda kv: kv[1]["love"])
         anger_top = max(peers, key=lambda kv: kv[1]["anger"])
         if love_top[1]["love"]:
-            lines.append("РњРёР»РµРµ РІСЃРµРіРѕ РїРёС€РµС‚: " + last_peer_label(love_top[0]) +
-                         " (" + str(love_top[1]["love"]) + " РЅРµР¶РЅС‹С… С„СЂР°Р·)")
+            lines.append("Милее всего пишет: " + last_peer_label(love_top[0]) +
+                         " (" + str(love_top[1]["love"]) + " нежных фраз)")
         if anger_top[1]["anger"]:
-            lines.append("Р—Р»РµРµ РІСЃРµРіРѕ РїРёС€РµС‚: " + last_peer_label(anger_top[0]) +
-                         " (" + str(anger_top[1]["anger"]) + " СЂРµР·РєРёС… С„СЂР°Р·)")
+            lines.append("Злее всего пишет: " + last_peer_label(anger_top[0]) +
+                         " (" + str(anger_top[1]["anger"]) + " резких фраз)")
     return "\n".join(lines)
 
 
@@ -3369,20 +3369,20 @@ async def cmd_trans(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
     arg = " ".join((_cmd_arg(message) or "").split())
     if not can_scan_base(uid):
-        await message.answer("В«РЎР»РµР¶РєР° РґРѕСЃС‚СѓРїРЅР° Р°РґРјРёРЅР°Рј Рё РІР»Р°РґРµР»СЊС†Р°Рј РїРѕРґРєР»СЋС‡РµРЅРёР№.В»")
+        await message.answer("«Слежка доступна админам и владельцам подключений.»")
         return
     if arg and admin_query_blocked(uid, arg):
-        await message.answer("В«Р­С‚Рѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂС‹ Р±РѕС‚Р°: РёС… РЅРµ С‚СЂРѕРіР°РµРј, РїСЂРѕРІРµСЂСЏС‚СЊ СЌС‚Рё РїР»Р°РіРёРЅС‹ РЅР° СЃРµР±Рµ РјРѕРіСѓС‚ С‚РѕР»СЊРєРѕ РѕРЅРё.В»")
+        await message.answer("«Это администраторы бота: их не трогаем, проверять эти плагины на себе могут только они.»")
         return
     target = spy_target_arg(arg)
     if not target:
-        await message.answer("РџСЂРёС€Р»Рё СЋР·РµСЂРЅРµР№Рј: /trans @РЅРёРє")
+        await message.answer("Пришли юзернейм: /trans @ник")
         return
     dialogs = spy_target_dialogs(target)
     if not dialogs:
         await message.answer(spy_miss(uid, "@" + target))
         return
-    # РґРёР°Р»РѕРіРё, РіРґРµ С†РµР»СЊ СЃР°РјР° РІР»Р°РґРµР»РµС† РїРѕРґРєР»СЋС‡РµРЅРёСЏ, РЅРµ Р±РµСЂС‘Рј: РёРјРµРЅРё РІР»Р°РґРµР»СЊС†Р° РІ all_dialogs РЅРµС‚
+    # диалоги, где цель сама владелец подключения, не берём: имени владельца в all_dialogs нет
     try:
         store.log_event("h_trans", str(uid) + ":" + target[:40])
     except Exception:
@@ -3391,17 +3391,17 @@ async def cmd_trans(message: Message) -> None:
     for d in dialogs[:6]:
         body = await asyncio.to_thread(dialog_transcript, int(d["did"]), 120)
         if body:
-            blocks.append("=== РґРёР°Р»РѕРі " + spy_name(d) + " (" + str(d["did"]) + ") ===\n" + body)
+            blocks.append("=== диалог " + spy_name(d) + " (" + str(d["did"]) + ") ===\n" + body)
     if not blocks:
-        await message.answer("В«Р’ СЌС‚РёС… РґРёР°Р»РѕРіР°С… РїРѕРєР° РЅРµС‚ С‚РµРєСЃС‚РѕРІС‹С… СЃРѕРѕР±С‰РµРЅРёР№.В»")
+        await message.answer("«В этих диалогах пока нет текстовых сообщений.»")
         return
     payload = "\n\n".join(blocks)[:20000]
     try:
         out = await asyncio.to_thread(db_ask, TRANS_RULES, payload)
     except Exception:
-        await message.answer("РќРµ РїРѕР»СѓС‡РёР»РѕСЃСЊ РїСЂРѕР°РЅР°Р»РёР·РёСЂРѕРІР°С‚СЊ, РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·.")
+        await message.answer("Не получилось проанализировать, попробуй ещё раз.")
         return
-    text = "рџ•µпёЏ РђРЅР°Р»РёР· @" + target + "\n\n" + pretty(out)
+    text = "🕵️ Анализ @" + target + "\n\n" + pretty(out)
     for chunk in [text[i:i + TG_LIMIT] for i in range(0, len(text), TG_LIMIT)]:
         await message.answer(chunk, parse_mode="HTML")
 
@@ -3411,14 +3411,14 @@ async def cmd_last(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
     arg = " ".join((_cmd_arg(message) or "").split())
     if not can_scan_base(uid):
-        await message.answer("В«РЎР»РµР¶РєР° РґРѕСЃС‚СѓРїРЅР° Р°РґРјРёРЅР°Рј Рё РІР»Р°РґРµР»СЊС†Р°Рј РїРѕРґРєР»СЋС‡РµРЅРёР№.В»")
+        await message.answer("«Слежка доступна админам и владельцам подключений.»")
         return
     if arg and admin_query_blocked(uid, arg):
-        await message.answer("В«Р­С‚Рѕ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂС‹ Р±РѕС‚Р°: РёС… РЅРµ С‚СЂРѕРіР°РµРј, РїСЂРѕРІРµСЂСЏС‚СЊ СЌС‚Рё РїР»Р°РіРёРЅС‹ РЅР° СЃРµР±Рµ РјРѕРіСѓС‚ С‚РѕР»СЊРєРѕ РѕРЅРё.В»")
+        await message.answer("«Это администраторы бота: их не трогаем, проверять эти плагины на себе могут только они.»")
         return
     target = spy_target_arg(arg)
     if not target:
-        await message.answer("РџСЂРёС€Р»Рё СЋР·РµСЂРЅРµР№Рј: /last @РЅРёРє")
+        await message.answer("Пришли юзернейм: /last @ник")
         return
     try:
         store.log_event("h_last", str(uid) + ":" + target[:40])
@@ -3426,7 +3426,7 @@ async def cmd_last(message: Message) -> None:
         pass
     rep = await asyncio.to_thread(last_report, target)
     if not rep:
-        await message.answer("В«Р’ Р±Р°Р·Рµ РЅРµС‚ СЃРѕРѕР±С‰РµРЅРёР№ РѕС‚ @" + target + ".В»")
+        await message.answer("«В базе нет сообщений от @" + target + ".»")
         return
     text = last_report_text(rep)
     for chunk in [text[i:i + TG_LIMIT] for i in range(0, len(text), TG_LIMIT)]:
@@ -3440,11 +3440,11 @@ async def cb_mistik(cq: CallbackQuery) -> None:
     key = parts[2] if len(parts) > 2 else ""
     ctx = MISTIK_CTX.get(key)
     if not ctx:
-        await cq.answer("Р“Р°РґР°РЅРёРµ СѓСЃС‚Р°СЂРµР»Рѕ, РїСЂРёС€Р»Рё /mistik Р·Р°РЅРѕРІРѕ", show_alert=True)
+        await cq.answer("Гадание устарело, пришли /mistik заново", show_alert=True)
         return
     uid = cq.from_user.id if cq.from_user else 0
     if "mistik" not in installed_modules(uid):
-        await cq.answer("РњРѕРґСѓР»СЊ РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅ", show_alert=True)
+        await cq.answer("Модуль не установлен", show_alert=True)
         return
     text = mistik_text(mode, ctx)
     try:
@@ -3452,9 +3452,9 @@ async def cb_mistik(cq: CallbackQuery) -> None:
             await cq.bot.send_message(ctx["chat"], text, business_connection_id=ctx["cid"])
         else:
             await cq.bot.send_message(cq.from_user.id, text)
-        await cq.answer("Р“РѕС‚РѕРІРѕ")
+        await cq.answer("Готово")
     except Exception:
-        await cq.answer("РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РїСЂР°РІРёС‚СЊ, РїРѕРїСЂРѕР±СѓР№С‚Рµ РµС‰С‘ СЂР°Р·", show_alert=True)
+        await cq.answer("Не удалось отправить, попробуйте ещё раз", show_alert=True)
 
 
 async def _drop_or_noop(message: Message) -> None:
@@ -3472,57 +3472,57 @@ async def biz_sovet(message: Message) -> None:
         rows = store.peer_messages(cid, message.chat.id, 120)
     except Exception:
         rows = []
-    data = "\n".join(f"{(r.get('author_username') or 'СЃРѕР±РµСЃРµРґРЅРёРє')}: {(r.get('text') or '')[:200]}" for r in rows)
+    data = "\n".join(f"{(r.get('author_username') or 'собеседник')}: {(r.get('text') or '')[:200]}" for r in rows)
     if not data:
-        await biz_say(message, cid, "рџ’Ў РџРѕРєР° РЅРµС‡РµРіРѕ СЂР°Р·Р±РёСЂР°С‚СЊ: РІ СЌС‚РѕРј С‡Р°С‚Рµ РµС‰С‘ РЅРµС‚ СЃРѕРѕР±С‰РµРЅРёР№.")
+        await biz_say(message, cid, "💡 Пока нечего разбирать: в этом чате ещё нет сообщений.")
         return
     try:
         advice = await asyncio.to_thread(
             db_ask,
-            "РџСЂРѕР°РЅР°Р»РёР·РёСЂСѓР№ РїРµСЂРµРїРёСЃРєСѓ Рё РґР°Р№ РѕР±РѕРёРј РѕРґРёРЅ РЅРµР±РѕР»СЊС€РѕР№ СЃРѕРІРµС‚, РєР°Рє СЃС‚Р°С‚СЊ Р±Р»РёР¶Рµ. "
-            "Р•СЃР»Рё РѕР±СЃСѓР¶РґР°РµС‚СЃСЏ РїСЂРѕР±Р»РµРјР° вЂ” РїСЂРµРґР»РѕР¶Рё СЂРµС€РµРЅРёРµ. РќРµ РёСЃРїРѕР»СЊР·СѓР№ Р·РІС‘Р·РґРѕС‡РєРё.",
+            "Проанализируй переписку и дай обоим один небольшой совет, как стать ближе. "
+            "Если обсуждается проблема — предложи решение. Не используй звёздочки.",
             data,
         )
     except Exception as exc:
-        await biz_say(message, cid, f"вљ пёЏ РЎРѕРІРµС‚ РЅРµ РїРѕР»СѓС‡РёР»СЃСЏ: {type(exc).__name__}")
+        await biz_say(message, cid, f"⚠️ Совет не получился: {type(exc).__name__}")
         return
-    await biz_say(message, cid, "рџ’Ў " + pretty(advice))
+    await biz_say(message, cid, "💡 " + pretty(advice))
 
 
 HEART_SESSIONS: dict = {}
 HEART_TTL = 3600
 
 HEART_RULES = (
-    "РўС‹ РІРµРґСѓС‰РёР№ РёРіСЂС‹ РЅР° СЃРѕРІРјРµСЃС‚РёРјРѕСЃС‚СЊ РґРІСѓС… Р»СЋРґРµР№. РЎРѕСЃС‚Р°РІСЊ СЂРѕРІРЅРѕ 15 РєРѕСЂРѕС‚РєРёС… РІРѕРїСЂРѕСЃРѕРІ. "
-    "РћС‚РІРµС‚ РІРµСЂРЅРё СЃС‚СЂРѕРіРѕ JSON-РјР°СЃСЃРёРІРѕРј, Р±РµР· РїРѕСЏСЃРЅРµРЅРёР№, Р±РµР· Markdown Рё Р±РµР· ```: "
-    '[{"q":"С‚РµРєСЃС‚ РІРѕРїСЂРѕСЃР°","a":["РІР°СЂРёР°РЅС‚ 1","РІР°СЂРёР°РЅС‚ 2","РІР°СЂРёР°РЅС‚ 3"]}]. '
-    "Р’ РєР°Р¶РґРѕРј РІРѕРїСЂРѕСЃРµ РѕС‚ 2 РґРѕ 4 РІР°СЂРёР°РЅС‚РѕРІ, РєР°Р¶РґС‹Р№ РІР°СЂРёР°РЅС‚ РґРѕ 30 СЃРёРјРІРѕР»РѕРІ. "
-    "Р’РѕРїСЂРѕСЃС‹ РїСЂРѕ РїСЂРёРІС‹С‡РєРё, РґРѕСЃСѓРі, РѕР±С‰РµРЅРёРµ, РїР»Р°РЅС‹ Рё РІРєСѓСЃС‹. РџРёС€Рё РїРѕ-СЂСѓСЃСЃРєРё."
+    "Ты ведущий игры на совместимость двух людей. Составь ровно 15 коротких вопросов. "
+    "Ответ верни строго JSON-массивом, без пояснений, без Markdown и без ```: "
+    '[{"q":"текст вопроса","a":["вариант 1","вариант 2","вариант 3"]}]. '
+    "В каждом вопросе от 2 до 4 вариантов, каждый вариант до 30 символов. "
+    "Вопросы про привычки, досуг, общение, планы и вкусы. Пиши по-русски."
 )
 
 HEART_FINAL_RULES = (
-    "РўС‹ РїРѕРґРІРѕРґРёС€СЊ РёС‚РѕРі РёРіСЂС‹ РЅР° СЃРѕРІРјРµСЃС‚РёРјРѕСЃС‚СЊ РїРѕ РѕС‚РІРµС‚Р°Рј РґРІСѓС… Р»СЋРґРµР№. "
-    "РћС‚РІРµС‚СЊ РєРѕСЂРѕС‚РєРѕ, 6-10 СЃС‚СЂРѕРє: РїРµСЂРІРѕР№ СЃС‚СЂРѕРєРѕР№ В«РЎРѕРІРјРµСЃС‚РёРјРѕСЃС‚СЊ: NN%В», "
-    "Р·Р°С‚РµРј 2-3 РїСЂРµРґР»РѕР¶РµРЅРёСЏ РІС‹РІРѕРґР° Рё РѕРґРёРЅ РєРѕРЅРєСЂРµС‚РЅС‹Р№ СЃРѕРІРµС‚. "
-    "РџРёС€Рё РїРѕ-СЂСѓСЃСЃРєРё, Р±РµР· Markdown Рё Р±РµР· Р·РІС‘Р·РґРѕС‡РµРє."
+    "Ты подводишь итог игры на совместимость по ответам двух людей. "
+    "Ответь коротко, 6-10 строк: первой строкой «Совместимость: NN%», "
+    "затем 2-3 предложения вывода и один конкретный совет. "
+    "Пиши по-русски, без Markdown и без звёздочек."
 )
 
 HEART_FALLBACK = [
-    {"q": "РљР°Рє РІС‹ РѕР±С‹С‡РЅРѕ РїСЂРѕРІРѕРґРёС‚Рµ СЃРІРѕР±РѕРґРЅС‹Р№ РІРµС‡РµСЂ?", "a": ["Р”РѕРјР°", "Р’ РіРѕСЃС‚СЏС…", "РќР° СѓР»РёС†Рµ", "РџРѕ-СЂР°Р·РЅРѕРјСѓ"]},
-    {"q": "Р§С‚Рѕ РІР°Р¶РЅРµРµ РІ РѕР±С‰РµРЅРёРё?", "a": ["Р§РµСЃС‚РЅРѕСЃС‚СЊ", "Р®РјРѕСЂ", "Р—Р°Р±РѕС‚Р°", "РЎРІРѕР±РѕРґР°"]},
-    {"q": "РљР°Рє РѕС‚РЅРѕСЃРёС‚РµСЃСЊ Рє СЃРїРѕРЅС‚Р°РЅРЅС‹Рј РїРѕРµР·РґРєР°Рј?", "a": ["Р›СЋР±Р»СЋ", "РўРѕР»СЊРєРѕ РїРѕ РїР»Р°РЅСѓ", "Р РµРґРєРѕ"]},
-    {"q": "РљС‚Рѕ РїРµСЂРІС‹Рј РїРёС€РµС‚ РїРѕСЃР»Рµ СЃСЃРѕСЂС‹?", "a": ["РЇ", "РћРЅ РёР»Рё РѕРЅР°", "РћР±Р°", "Р–РґС‘Рј"]},
-    {"q": "РЎРєРѕР»СЊРєРѕ РІСЂРµРјРµРЅРё РЅСѓР¶РЅРѕ РЅР°РµРґРёРЅРµ СЃ СЃРѕР±РѕР№?", "a": ["РњР°Р»Рѕ", "РЎСЂРµРґРЅРµ", "РњРЅРѕРіРѕ"]},
-    {"q": "РљР°Рє РІС‹ РїСЂРѕСЃС‹РїР°РµС‚РµСЃСЊ?", "a": ["Р–Р°РІРѕСЂРѕРЅРѕРє", "РЎРѕРІР°", "РџРѕ-СЂР°Р·РЅРѕРјСѓ"]},
-    {"q": "Р§С‚Рѕ РІС‹Р±РµСЂРµС‚Рµ РЅР° СЃРІРёРґР°РЅРёРё?", "a": ["РљРёРЅРѕ", "РџСЂРѕРіСѓР»РєР°", "РљР°С„Рµ", "Р”РѕРј"]},
-    {"q": "РЎРѕРѕР±С‰РµРЅРёСЏ РєР°Р¶РґС‹Р№ РґРµРЅСЊ вЂ” СЌС‚Рѕ?", "a": ["РќСѓР¶РЅРѕ", "РРЅРѕРіРґР°", "РќРµ РІР°Р¶РЅРѕ"]},
-    {"q": "Р§С‚Рѕ РІР°Р¶РЅРµРµ РІ РѕС‚РЅРѕС€РµРЅРёСЏС…?", "a": ["Р”РѕРІРµСЂРёРµ", "РЎС‚СЂР°СЃС‚СЊ", "РЎС‚Р°Р±РёР»СЊРЅРѕСЃС‚СЊ", "Р”СЂСѓР¶Р±Р°"]},
-    {"q": "РљР°Рє РїСЂРёРЅРёРјР°РµС‚Рµ СЂРµС€РµРЅРёСЏ?", "a": ["Р›РѕРіРёРєРѕР№", "Р§СѓРІСЃС‚РІР°РјРё", "РЎРѕРІРµС‚СѓСЋСЃСЊ"]},
-    {"q": "РРґРµР°Р»СЊРЅС‹Р№ РѕС‚РїСѓСЃРє?", "a": ["РњРѕСЂРµ", "Р“РѕСЂС‹", "Р“РѕСЂРѕРґ", "Р”РѕРјР°"]},
-    {"q": "РљР°Рє РѕС‚РЅРѕСЃРёС‚РµСЃСЊ Рє СЂРµРІРЅРѕСЃС‚Рё?", "a": ["РќРѕСЂРјР°Р»СЊРЅРѕ", "РџР»РѕС…Рѕ", "Р—Р°РІРёСЃРёС‚"]},
-    {"q": "Р§С‚Рѕ РґРµР»Р°РµС‚Рµ РІ РїР»РѕС…РѕР№ РґРµРЅСЊ?", "a": ["РњРѕР»С‡Сѓ", "Р“РѕРІРѕСЂСЋ", "РЈС…РѕР¶Сѓ", "РџСЂРѕС€Сѓ РїРѕРґРґРµСЂР¶РєРё"]},
-    {"q": "РќР°СЃРєРѕР»СЊРєРѕ РѕС‚РєСЂС‹С‚С‹ СЃ Р±Р»РёР·РєРёРјРё?", "a": ["РџРѕР»РЅРѕСЃС‚СЊСЋ", "Р§Р°СЃС‚РёС‡РЅРѕ", "РњР°Р»Рѕ"]},
-    {"q": "РџР»Р°РЅС‹ РёР»Рё РёРјРїСЂРѕРІРёР·Р°С†РёСЏ?", "a": ["РџР»Р°РЅС‹", "РРјРїСЂРѕРІРёР·Р°С†РёСЏ", "РЎРµСЂРµРґРёРЅР°"]},
+    {"q": "Как вы обычно проводите свободный вечер?", "a": ["Дома", "В гостях", "На улице", "По-разному"]},
+    {"q": "Что важнее в общении?", "a": ["Честность", "Юмор", "Забота", "Свобода"]},
+    {"q": "Как относитесь к спонтанным поездкам?", "a": ["Люблю", "Только по плану", "Редко"]},
+    {"q": "Кто первым пишет после ссоры?", "a": ["Я", "Он или она", "Оба", "Ждём"]},
+    {"q": "Сколько времени нужно наедине с собой?", "a": ["Мало", "Средне", "Много"]},
+    {"q": "Как вы просыпаетесь?", "a": ["Жаворонок", "Сова", "По-разному"]},
+    {"q": "Что выберете на свидании?", "a": ["Кино", "Прогулка", "Кафе", "Дом"]},
+    {"q": "Сообщения каждый день — это?", "a": ["Нужно", "Иногда", "Не важно"]},
+    {"q": "Что важнее в отношениях?", "a": ["Доверие", "Страсть", "Стабильность", "Дружба"]},
+    {"q": "Как принимаете решения?", "a": ["Логикой", "Чувствами", "Советуюсь"]},
+    {"q": "Идеальный отпуск?", "a": ["Море", "Горы", "Город", "Дома"]},
+    {"q": "Как относитесь к ревности?", "a": ["Нормально", "Плохо", "Зависит"]},
+    {"q": "Что делаете в плохой день?", "a": ["Молчу", "Говорю", "Ухожу", "Прошу поддержки"]},
+    {"q": "Насколько открыты с близкими?", "a": ["Полностью", "Частично", "Мало"]},
+    {"q": "Планы или импровизация?", "a": ["Планы", "Импровизация", "Середина"]},
 ]
 
 
@@ -3563,8 +3563,8 @@ def heart_keyboard(key, qi, options):
 def heart_text(s):
     q = s["questions"][s["idx"]]
     got = len(s["answers"].get(s["idx"], {}))
-    tail = f"\n\nРћС‚РІРµС‚РёР»Рё: {got} РёР· 2" if got else "\n\nРћС‚РІРµС‡Р°СЋС‚ РѕР±Р°, РїРѕ РѕРґРЅРѕР№ РєРЅРѕРїРєРµ."
-    return f"рџ’ Р’РѕРїСЂРѕСЃ {s['idx'] + 1}/{len(s['questions'])}\n\n{q['q']}{tail}"
+    tail = f"\n\nОтветили: {got} из 2" if got else "\n\nОтвечают оба, по одной кнопке."
+    return f"💘 Вопрос {s['idx'] + 1}/{len(s['questions'])}\n\n{q['q']}{tail}"
 
 
 async def heart_question(bot, s):
@@ -3576,22 +3576,22 @@ async def heart_question(bot, s):
         )
         s["msg_id"] = msg.message_id
     except Exception as exc:
-        print(f"[heart] РІРѕРїСЂРѕСЃ РЅРµ РѕС‚РїСЂР°РІР»РµРЅ: {type(exc).__name__}", flush=True)
+        print(f"[heart] вопрос не отправлен: {type(exc).__name__}", flush=True)
 
 
 async def heart_finish(bot, s):
     lines = []
     for i, q in enumerate(s["questions"]):
         ans = s["answers"].get(i, {})
-        mine = q["a"][ans[s["owner"]]] if ans.get(s["owner"]) is not None and ans[s["owner"]] < len(q["a"]) else "вЂ”"
-        theirs = q["a"][ans[s["peer"]]] if ans.get(s["peer"]) is not None and ans[s["peer"]] < len(q["a"]) else "вЂ”"
-        lines.append(f"{i + 1}. {q['q']}\nСЏ: {mine}\nСЃРѕР±РµСЃРµРґРЅРёРє: {theirs}")
+        mine = q["a"][ans[s["owner"]]] if ans.get(s["owner"]) is not None and ans[s["owner"]] < len(q["a"]) else "—"
+        theirs = q["a"][ans[s["peer"]]] if ans.get(s["peer"]) is not None and ans[s["peer"]] < len(q["a"]) else "—"
+        lines.append(f"{i + 1}. {q['q']}\nя: {mine}\nсобеседник: {theirs}")
     try:
         verdict = await asyncio.to_thread(db_ask, HEART_FINAL_RULES, "\n".join(lines))
     except Exception:
-        verdict = "РќРµ РїРѕР»СѓС‡РёР»РѕСЃСЊ РїРѕРґРІРµСЃС‚Рё РёС‚РѕРі."
+        verdict = "Не получилось подвести итог."
     try:
-        await bot.send_message(s["chat"], "рџ’ РС‚РѕРі\n\n" + verdict, business_connection_id=s["cid"])
+        await bot.send_message(s["chat"], "💘 Итог\n\n" + verdict, business_connection_id=s["cid"])
     except Exception:
         pass
     HEART_SESSIONS.pop(s["key"], None)
@@ -3611,19 +3611,19 @@ async def biz_heart100(message: Message) -> None:
     peer = int(message.chat.id)
     await _drop_cmd(message, cid)
     if "heart100" not in installed_modules(uid):
-        await biz_say(message, cid, "РњРѕРґСѓР»СЊ РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅ: РІРєР»СЋС‡РёС‚Рµ Heart 100 РІРѕ РІРєР»Р°РґРєРµ В«РњРѕРґСѓР»РёВ».")
+        await biz_say(message, cid, "Модуль не установлен: включите Heart 100 во вкладке «Модули».")
         return
     if peer == int(owner):
-        await biz_say(message, cid, "РРіСЂР° РґР»СЏ РґРІРѕРёС…: РЅР°С‡РЅРёС‚Рµ РµС‘ РІ РїРµСЂРµРїРёСЃРєРµ СЃ РґСЂСѓРіРёРј С‡РµР»РѕРІРµРєРѕРј.")
+        await biz_say(message, cid, "Игра для двоих: начните её в переписке с другим человеком.")
         return
     now = time.monotonic()
     for k in [k for k, v in list(HEART_SESSIONS.items()) if now - v.get("started", now) > HEART_TTL]:
         HEART_SESSIONS.pop(k, None)
     try:
-        raw = await asyncio.to_thread(db_ask, HEART_RULES, "Р”РІР° С‡РµР»РѕРІРµРєР° РІ Р»РёС‡РЅРѕР№ РїРµСЂРµРїРёСЃРєРµ.")
+        raw = await asyncio.to_thread(db_ask, HEART_RULES, "Два человека в личной переписке.")
         questions = heart_parse(raw)
     except Exception as exc:
-        print(f"[heart] РІРѕРїСЂРѕСЃС‹ РЅРµ РїРѕР»СѓС‡РµРЅС‹: {type(exc).__name__}", flush=True)
+        print(f"[heart] вопросы не получены: {type(exc).__name__}", flush=True)
         questions = []
     if len(questions) < 5:
         questions = list(HEART_FALLBACK)
@@ -3633,7 +3633,7 @@ async def biz_heart100(message: Message) -> None:
         "questions": questions[:15], "idx": 0, "answers": {}, "msg_id": None, "started": now,
     }
     HEART_SESSIONS[key] = s
-    await biz_say(message, cid, "рџ’ РРіСЂР° В«РЎРѕРІРјРµСЃС‚РёРјРѕСЃС‚СЊВ». РћС‚РІРµС‡Р°РµРј РѕР±Р°, РЅРµ РїРѕРґРіР»СЏРґС‹РІР°СЏ. 15 РІРѕРїСЂРѕСЃРѕРІ.")
+    await biz_say(message, cid, "💘 Игра «Совместимость». Отвечаем оба, не подглядывая. 15 вопросов.")
     await heart_question(message.bot, s)
 
 
@@ -3646,11 +3646,11 @@ async def cb_heart(cq: CallbackQuery) -> None:
     key, qi, oi = parts[1], parts[2], parts[3]
     s = HEART_SESSIONS.get(key)
     if not s:
-        await cq.answer("РРіСЂР° СѓСЃС‚Р°СЂРµР»Р°, РЅР°С‡РЅРёС‚Рµ Р·Р°РЅРѕРІРѕ: /heart100", show_alert=True)
+        await cq.answer("Игра устарела, начните заново: /heart100", show_alert=True)
         return
     uid = cq.from_user.id if cq.from_user else 0
     if int(uid) not in (int(s["owner"]), int(s["peer"])):
-        await cq.answer("Р­С‚Р° РёРіСЂР° РґР»СЏ РґРІРѕРёС… СѓС‡Р°СЃС‚РЅРёРєРѕРІ.", show_alert=True)
+        await cq.answer("Эта игра для двоих участников.", show_alert=True)
         return
     try:
         qi = int(qi)
@@ -3659,14 +3659,14 @@ async def cb_heart(cq: CallbackQuery) -> None:
         await cq.answer()
         return
     if qi != s["idx"]:
-        await cq.answer("Р­С‚РѕС‚ РІРѕРїСЂРѕСЃ СѓР¶Рµ Р·Р°РєСЂС‹С‚.")
+        await cq.answer("Этот вопрос уже закрыт.")
         return
     answers = s["answers"].setdefault(qi, {})
     if uid in answers:
-        await cq.answer("Р’С‹ СѓР¶Рµ РѕС‚РІРµС‚РёР»Рё РЅР° СЌС‚РѕС‚ РІРѕРїСЂРѕСЃ.")
+        await cq.answer("Вы уже ответили на этот вопрос.")
         return
     answers[uid] = oi
-    await cq.answer("РћС‚РІРµС‚ РїСЂРёРЅСЏС‚ вњ…")
+    await cq.answer("Ответ принят ✅")
     if len(answers) < 2:
         try:
             await cq.bot.edit_message_text(
@@ -3708,7 +3708,7 @@ async def on_business_message(message: Message) -> None:
         await _handle_business_message(message)
     except Exception as exc:
         import traceback
-        print(f"[business] РљР РђРЁ: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
+        print(f"[business] КРАШ: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
         traceback.print_exc()
         try:
             store.log_event("biz_error_" + type(exc).__name__, str(message.business_connection_id or "")[:60])
@@ -3735,9 +3735,9 @@ async def _handle_business_message(message: Message) -> None:
     if known_conn(cid) is None:
         try:
             fresh = await refresh_one(message.bot, cid)
-            print(f"[business] РЅРѕРІРѕРµ РїРѕРґРєР»СЋС‡РµРЅРёРµ РЅР°Р№РґРµРЅРѕ: {cid} -> {bool(fresh)}", flush=True)
+            print(f"[business] новое подключение найдено: {cid} -> {bool(fresh)}", flush=True)
         except Exception as exc:
-            print(f"[business] РїРѕРґРєР»СЋС‡РµРЅРёРµ РЅРµ РѕРїСЂРµРґРµР»РёР»РѕСЃСЊ: {type(exc).__name__}", flush=True)
+            print(f"[business] подключение не определилось: {type(exc).__name__}", flush=True)
     text = (message.text or message.caption or "").strip() or placeholder(message)
     sender = message.from_user
     owner = ""
@@ -3751,15 +3751,15 @@ async def _handle_business_message(message: Message) -> None:
         if fresh:
             info = fresh
         elif not info:
-            # Р’Р»Р°РґРµР»СЊС†Р° РїРѕРґРєР»СЋС‡РµРЅРёСЏ Р·РЅР°РµС‚ С‚РѕР»СЊРєРѕ Telegram. Р•СЃР»Рё РѕРЅ РЅРµ РѕС‚РІРµС‚РёР»,
-            # СЃРѕРѕР±С‰РµРЅРёРµ СЃРѕС…СЂР°РЅСЏРµРј Р±РµР· РІР»Р°РґРµР»СЊС†Р°, РЅРѕ РЅРµ РїСЂРёРїРёСЃС‹РІР°РµРј РѕС‚РїСЂР°РІРёС‚РµР»СЋ:
-            # РёРЅР°С‡Рµ РѕС‚РїСЂР°РІРёС‚РµР»СЊ РїРѕР»СѓС‡Р°Р» Р±С‹ РґРѕСЃС‚СѓРї Рє С‡СѓР¶РѕРјСѓ Р°СЂС…РёРІСѓ.
+            # Владельца подключения знает только Telegram. Если он не ответил,
+            # сообщение сохраняем без владельца, но не приписываем отправителю:
+            # иначе отправитель получал бы доступ к чужому архиву.
             info = {}
             try:
                 store.log_event("conn_owner_unknown", cid)
             except Exception:
                 pass
-            print(f"[business] РІР»Р°РґРµР»РµС† {cid} РЅРµРёР·РІРµСЃС‚РµРЅ, СЃРѕРѕР±С‰РµРЅРёРµ Р±РµР· РїСЂРёРІСЏР·РєРё", flush=True)
+            print(f"[business] владелец {cid} неизвестен, сообщение без привязки", flush=True)
     owner = info.get("username") or ""
     owner_id = info.get("user_id")
     from_me = sender is not None and owner_id is not None and int(sender.id) == int(owner_id)
@@ -3777,21 +3777,21 @@ async def _handle_business_message(message: Message) -> None:
     peer_msg = bool(sender) and int(sender.id) == int(message.chat.id)
     if muted and peer_msg:
         gone = await biz_delete(message, cid, [message.message_id])
-        print(f"[mute] СЃРѕРѕР±С‰РµРЅРёРµ РѕС‚ {message.chat.id} СѓРґР°Р»РµРЅРѕ={gone}", flush=True)
+        print(f"[mute] сообщение от {message.chat.id} удалено={gone}", flush=True)
         try:
             store.log_event("mute_del_ok" if gone else "mute_del_fail", cid)
         except Exception:
             pass
         return
     if owner_id is not None and int(message.chat.id) == int(owner_id):
-        print(f"[business] С‡Р°С‚ СЃ СЃР°РјРёРј СЃРѕР±РѕР№ РїСЂРѕРїСѓС‰РµРЅ: {message.chat.id}", flush=True)
+        print(f"[business] чат с самим собой пропущен: {message.chat.id}", flush=True)
         try:
             store.log_event("skip_self_chat", cid)
         except Exception:
             pass
         return
     if info and info.get("enabled") is False:
-        print(f"[business] Р°СЂС…РёРІ Р·Р°РјРѕСЂРѕР¶РµРЅ РґР»СЏ {cid}, СЃРѕРѕР±С‰РµРЅРёРµ РЅРµ СЃРѕС…СЂР°РЅРµРЅРѕ", flush=True)
+        print(f"[business] архив заморожен для {cid}, сообщение не сохранено", flush=True)
         return
     try:
         dialog_id = await asyncio.to_thread(
@@ -3813,16 +3813,16 @@ async def _handle_business_message(message: Message) -> None:
         try:
             dropped = await asyncio.to_thread(store.enforce_chat_limit, dialog_id or 0, 4000)
             if dropped:
-                print(f"[limit] С‡Р°С‚ {message.chat.id}: СѓРґР°Р»РµРЅРѕ СЃС‚Р°СЂС‹С… {dropped}", flush=True)
+                print(f"[limit] чат {message.chat.id}: удалено старых {dropped}", flush=True)
         except Exception as exc:
-            print(f"[limit] РЅРµ СЃСЂР°Р±РѕС‚Р°Р»: {type(exc).__name__}", flush=True)
+            print(f"[limit] не сработал: {type(exc).__name__}", flush=True)
         try:
             kind_saved = media_kind(message)
             store.log_event("biz_saved" + ("_" + kind_saved if kind_saved else ""), cid)
         except Exception:
             pass
     except Exception as exc:
-        print(f"[business] РЅРµ СЃРѕС…СЂР°РЅРµРЅРѕ: {type(exc).__name__}: {str(exc)[:160]}", flush=True)
+        print(f"[business] не сохранено: {type(exc).__name__}: {str(exc)[:160]}", flush=True)
         try:
             store.log_event("biz_save_error_" + type(exc).__name__, cid)
         except Exception:
@@ -3832,9 +3832,9 @@ async def _handle_business_message(message: Message) -> None:
         if is_one_time(message):
             await asyncio.to_thread(store.mark_burn, cid, message.chat.id, message.message_id)
             store.log_event("biz_burn_" + (media_kind(message) or "text"), cid)
-            print(f"[burn] РѕРґРЅРѕСЂР°Р·РѕРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ РѕС‚РјРµС‡РµРЅРѕ: {message.message_id}", flush=True)
+            print(f"[burn] одноразовое сообщение отмечено: {message.message_id}", flush=True)
     except Exception as exc:
-        print(f"[burn] РѕС‚РјРµС‚РёС‚СЊ РЅРµ СѓРґР°Р»РѕСЃСЊ: {type(exc).__name__}", flush=True)
+        print(f"[burn] отметить не удалось: {type(exc).__name__}", flush=True)
     if media_kind(message):
         try:
             store.log_event("media_attrs_" + media_kind(message), media_attr_keys(message))
@@ -3878,9 +3878,9 @@ async def on_deleted_business_messages(event) -> None:
         pass
 
 
-# ---------------- РѕР±С‹С‡РЅС‹Рµ СЃРѕРѕР±С‰РµРЅРёСЏ ----------------
+# ---------------- обычные сообщения ----------------
 
-# ---------------- РєРѕРјР°РЅРґС‹ РІ Р»РёС‡РЅРѕРј С‡Р°С‚Рµ СЃ Р±РѕС‚РѕРј ----------------
+# ---------------- команды в личном чате с ботом ----------------
 
 def _cmd_arg(message: Message) -> str:
     parts = (message.text or "").split(maxsplit=1)
@@ -3892,8 +3892,8 @@ async def cmd_id(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
     name = (message.from_user.username if message.from_user else "") or ""
     await message.answer(
-        f"рџ†” С‚РІРѕР№ id: <code>{uid}</code>\n"
-        f"С‡Р°С‚: <code>{message.chat.id}</code>" + (f"\nСЋР·РµСЂРЅРµР№Рј: @{name}" if name else ""),
+        f"🆔 твой id: <code>{uid}</code>\n"
+        f"чат: <code>{message.chat.id}</code>" + (f"\nюзернейм: @{name}" if name else ""),
         parse_mode="HTML",
     )
 
@@ -3904,31 +3904,31 @@ async def cmd_alias(message: Message) -> None:
     arg = _cmd_arg(message).lstrip("@")
     mine = store.own_aliases(uid)
     if not arg:
-        listing = ", ".join(str(i) for i in mine) if mine else "РЅРµС‚"
+        listing = ", ".join(str(i) for i in mine) if mine else "нет"
         await message.answer(
-            "рџ”— <b>Р’С‚РѕСЂС‹Рµ Р°РєРєР°СѓРЅС‚С‹</b>\n"
-            f"РїСЂРёРІСЏР·Р°РЅС‹: <code>{listing}</code>\n\n"
-            "Р”РѕР±Р°РІРёС‚СЊ: <code>/alias 123456789</code>\n"
-            "РЈР±СЂР°С‚СЊ: <code>/alias -123456789</code>\n\n"
-            "Р”РёР°Р»РѕРіРё СЃ СЌС‚РёРјРё Р°РєРєР°СѓРЅС‚Р°РјРё РЅРµ РїРѕРєР°Р·С‹РІР°СЋС‚СЃСЏ РІ Р°СЂС…РёРІРµ вЂ” "
-            "СЌС‚Рѕ РІР°С€Р° Р¶Рµ РїРµСЂРµРїРёСЃРєР° СЃ СЃР°РјРёРј СЃРѕР±РѕР№.",
+            "🔗 <b>Вторые аккаунты</b>\n"
+            f"привязаны: <code>{listing}</code>\n\n"
+            "Добавить: <code>/alias 123456789</code>\n"
+            "Убрать: <code>/alias -123456789</code>\n\n"
+            "Диалоги с этими аккаунтами не показываются в архиве — "
+            "это ваша же переписка с самим собой.",
             parse_mode="HTML",
         )
         return
     remove = arg.startswith("-")
     value = arg.lstrip("-").strip()
     if not value.isdigit():
-        await message.answer("вљ пёЏ РќСѓР¶РµРЅ С‡РёСЃР»РѕРІРѕР№ ID: /alias 123456789")
+        await message.answer("⚠️ Нужен числовой ID: /alias 123456789")
         return
     target = int(value)
     if target == int(uid):
-        await message.answer("вљ пёЏ Р­С‚Рѕ РІР°С€ СЃРѕР±СЃС‚РІРµРЅРЅС‹Р№ ID, РѕРЅ Рё С‚Р°Рє СѓС‡РёС‚С‹РІР°РµС‚СЃСЏ.")
+        await message.answer("⚠️ Это ваш собственный ID, он и так учитывается.")
         return
     if remove:
         gone = store.drop_alias(uid, target)
         await message.answer(
-            ("рџ”— РђРєРєР°СѓРЅС‚ %s Р±РѕР»СЊС€Рµ РЅРµ СЃС‡РёС‚Р°РµС‚СЃСЏ СЃРІРѕРёРј." % target) if gone
-            else ("вљ пёЏ РђРєРєР°СѓРЅС‚Р° %s РІ СЃРїРёСЃРєРµ РЅРµ Р±С‹Р»Рѕ." % target)
+            ("🔗 Аккаунт %s больше не считается своим." % target) if gone
+            else ("⚠️ Аккаунта %s в списке не было." % target)
         )
         return
     store.add_alias(uid, target)
@@ -3937,8 +3937,8 @@ async def cmd_alias(message: Message) -> None:
     except Exception:
         pass
     await message.answer(
-        f"вњ… РђРєРєР°СѓРЅС‚ <code>{target}</code> РїСЂРёРІСЏР·Р°РЅ РєР°Рє РІР°С€.\n"
-        "Р”РёР°Р»РѕРі СЃ РЅРёРј СЃРєСЂРѕРµС‚СЃСЏ РёР· Р°СЂС…РёРІР°.",
+        f"✅ Аккаунт <code>{target}</code> привязан как ваш.\n"
+        "Диалог с ним скроется из архива.",
         parse_mode="HTML",
     )
 
@@ -3950,21 +3950,21 @@ async def cmd_stat(message: Message) -> None:
         cids = store.panel_cids(uid)
         cnt = store.panel_counters(cids) if cids else {}
     except Exception as exc:
-        await message.answer(f"вљ пёЏ РќРµ СЃРјРѕРі РїСЂРѕС‡РёС‚Р°С‚СЊ Р±Р°Р·Сѓ: {type(exc).__name__}")
+        await message.answer(f"⚠️ Не смог прочитать базу: {type(exc).__name__}")
         return
     if not cids:
         await message.answer(
-            "рџ“Љ Р‘РёР·РЅРµСЃ-РїРѕРґРєР»СЋС‡РµРЅРёР№ РЅРµС‚.\n"
-            "РџРѕРґРєР»СЋС‡Рё: Telegram в†’ РќР°СЃС‚СЂРѕР№РєРё в†’ РђРєРєР°СѓРЅС‚ в†’ РђРІС‚РѕРјР°С‚РёР·Р°С†РёСЏ С‡Р°С‚РѕРІ."
+            "📊 Бизнес-подключений нет.\n"
+            "Подключи: Telegram → Настройки → Аккаунт → Автоматизация чатов."
         )
         return
     await message.answer(
-        "рџ“Љ <b>РўРІРѕСЏ СЃС‚Р°С‚РёСЃС‚РёРєР°</b>\n"
-        f"С‡Р°С‚РѕРІ: {cnt.get('ch', 0)}\n"
-        f"СЃРѕРѕР±С‰РµРЅРёР№: {cnt.get('ms', 0)}\n"
-        f"РјРµРґРёР°: {cnt.get('md', 0)}\n"
-        f"СѓРґР°Р»С‘РЅРЅС‹С…: {cnt.get('dl', 0)}\n"
-        f"РёР·РјРµРЅС‘РЅРЅС‹С…: {cnt.get('ed', 0)}",
+        "📊 <b>Твоя статистика</b>\n"
+        f"чатов: {cnt.get('ch', 0)}\n"
+        f"сообщений: {cnt.get('ms', 0)}\n"
+        f"медиа: {cnt.get('md', 0)}\n"
+        f"удалённых: {cnt.get('dl', 0)}\n"
+        f"изменённых: {cnt.get('ed', 0)}",
         parse_mode="HTML",
     )
 
@@ -3976,19 +3976,19 @@ async def cmd_sovet(message: Message) -> None:
         q = (message.reply_to_message.text or message.reply_to_message.caption or "").strip()
     if not q:
         await message.answer(
-            "рџ’Ў РќР°РїРёС€Рё РІРѕРїСЂРѕСЃ: <code>/sovet РєР°Рє РѕС‚РІРµС‚РёС‚СЊ РЅР° В«СЃРєРѕР»СЊРєРѕ С‚С‹ Р·Р°СЂР°Р±Р°С‚С‹РІР°РµС€СЊВ»</code>",
+            "💡 Напиши вопрос: <code>/sovet как ответить на «сколько ты зарабатываешь»</code>",
             parse_mode="HTML",
         )
         return
     try:
         out = await asyncio.to_thread(
             db_ask,
-            "Р”Р°Р№ РєРѕСЂРѕС‚РєРёР№ РїСЂР°РєС‚РёС‡РЅС‹Р№ СЃРѕРІРµС‚ РїРѕ СЃРёС‚СѓР°С†РёРё РёР»Рё РїРµСЂРµРїРёСЃРєРµ. "
-            "РќРµ РёСЃРїРѕР»СЊР·СѓР№ Р·РІС‘Р·РґРѕС‡РєРё, РґРѕРіР°РґРєРё РїРѕРјРµС‡Р°Р№ СЃР»РѕРІРѕРј В«РїРѕС…РѕР¶РµВ».",
+            "Дай короткий практичный совет по ситуации или переписке. "
+            "Не используй звёздочки, догадки помечай словом «похоже».",
             q,
         )
     except Exception as exc:
-        await message.answer(f"вљ пёЏ РњРѕРґРµР»СЊ РЅРµ РѕС‚РІРµС‚РёР»Р°: {type(exc).__name__}")
+        await message.answer(f"⚠️ Модель не ответила: {type(exc).__name__}")
         return
     text = pretty(out)
     for chunk in [text[i:i + TG_LIMIT] for i in range(0, len(text), TG_LIMIT)]:
@@ -4002,53 +4002,53 @@ async def cmd_lan(message: Message) -> None:
         src = (message.reply_to_message.text or message.reply_to_message.caption or "").strip()
     if not src:
         await message.answer(
-            "в†©пёЏ РџСЂРёС€Р»Рё С‚РµРєСЃС‚: <code>/lan hello, how are you</code> вЂ” РёР»Рё РѕС‚РІРµС‚СЊ РєРѕРјР°РЅРґРѕР№ РЅР° СЃРѕРѕР±С‰РµРЅРёРµ.",
+            "↩️ Пришли текст: <code>/lan hello, how are you</code> — или ответь командой на сообщение.",
             parse_mode="HTML",
         )
         return
     try:
         out = await asyncio.to_thread(
-            db_ask, "РџРµСЂРµРІРµРґРё С‚РµРєСЃС‚ РЅР° СЂСѓСЃСЃРєРёР№, СЃРѕС…СЂР°РЅСЏСЏ СЃРјС‹СЃР» Рё С‚РѕРЅ. РћС‚РІРµС‚СЊ С‚РѕР»СЊРєРѕ РїРµСЂРµРІРѕРґРѕРј.", src
+            db_ask, "Переведи текст на русский, сохраняя смысл и тон. Ответь только переводом.", src
         )
     except Exception as exc:
-        await message.answer(f"вљ пёЏ РџРµСЂРµРІРѕРґС‡РёРє РЅРµ РѕС‚РІРµС‚РёР»: {type(exc).__name__}")
+        await message.answer(f"⚠️ Переводчик не ответил: {type(exc).__name__}")
         return
-    await message.answer("рџЊђ " + pretty(out))
+    await message.answer("🌐 " + pretty(out))
 
 
 @dp.message(Command("mute"))
 async def cmd_mute(message: Message) -> None:
     await message.answer(
-        "\U0001F507 РљРѕРјР°РЅРґР° СЂР°Р±РѕС‚Р°РµС‚ РІ РїРµСЂРµРїРёСЃРєРµ СЃ С‡РµР»РѕРІРµРєРѕРј: РѕС‚РїСЂР°РІСЊ /mute С‡РµСЂРµР· Р±РёР·РЅРµСЃ-Р°РєРєР°СѓРЅС‚ вЂ” "
-        "Р±РѕС‚ Р±СѓРґРµС‚ СѓРґР°Р»СЏС‚СЊ РµРіРѕ СЃРѕРѕР±С‰РµРЅРёСЏ РІ СЌС‚РѕРј С‡Р°С‚Рµ. РЎРЅСЏС‚СЊ РјСѓС‚ РјРѕР¶РЅРѕ РєРЅРѕРїРєРѕР№ "
-        "В«\U0001F7E2 Р Р°Р·РјСѓС‚РёС‚СЊВ» РїРѕРґ СЃРѕРѕР±С‰РµРЅРёРµРј Р±РѕС‚Р°."
+        "\U0001F507 Команда работает в переписке с человеком: отправь /mute через бизнес-аккаунт — "
+        "бот будет удалять его сообщения в этом чате. Снять мут можно кнопкой "
+        "«\U0001F7E2 Размутить» под сообщением бота."
     )
 
 
 @dp.message(Command("online"))
 async def cmd_online(message: Message) -> None:
     await message.answer(
-        "рџџў Р’ РїРµСЂРµРїРёСЃРєРµ СЃ РєР»РёРµРЅС‚РѕРј /online РґРµСЂР¶РёС‚ С‚РµР±СЏ В«РІ СЃРµС‚РёВ» 5 РјРёРЅСѓС‚: Р±РѕС‚ РїРµС‡Р°С‚Р°РµС‚ С‚РѕС‡РєСѓ РєР°Р¶РґС‹Рµ 10 СЃРµРєСѓРЅРґ."
+        "🟢 В переписке с клиентом /online держит тебя «в сети» 5 минут: бот печатает точку каждые 10 секунд."
     )
 
 
 @dp.message(F.photo)
 async def on_photo(message: Message) -> None:
-    caption = (message.caption or "Р РµС€Рё Р·Р°РґР°РЅРёРµ СЃ С„РѕС‚РѕРіСЂР°С„РёРё.").strip()
+    caption = (message.caption or "Реши задание с фотографии.").strip()
     try:
         photo = message.photo[-1]
         buffer = io.BytesIO()
         await message.bot.download(photo, destination=buffer)
         part = types.Part.from_bytes(data=buffer.getvalue(), mime_type="image/jpeg")
         uid = message.from_user.id
-        mode, history = await asyncio.to_thread(store.prepare_answer, uid, f"[С„РѕС‚Рѕ] {caption}", HISTORY_TURNS)
+        mode, history = await asyncio.to_thread(store.prepare_answer, uid, f"[фото] {caption}", HISTORY_TURNS)
         past = [
             types.Content(role=("model" if role == "model" else "user"), parts=[types.Part.from_text(text=value)])
             for role, value in history
             if value
         ]
         instruction = AGGRO_PROMPT if mode == "aggro" else system_prompt_for(uid)
-        instruction += "\nРЎРµР№С‡Р°СЃ " + yek_now_label() + " РїРѕ Р•РєР°С‚РµСЂРёРЅР±СѓСЂРіСѓ (UTC+5). Р•СЃР»Рё СЃРїСЂР°С€РёРІР°СЋС‚ РІСЂРµРјСЏ РёР»Рё РґР°С‚Сѓ, РѕС‚РІРµС‡Р°Р№ СЌС‚РёРј."
+        instruction += "\nСейчас " + yek_now_label() + " по Екатеринбургу (UTC+5). Если спрашивают время или дату, отвечай этим."
         await message.bot.send_chat_action(message.chat.id, "typing")
         reply = await asyncio.to_thread(
             ask_model, [part, types.Part.from_text(text=caption)], past, instruction
@@ -4057,7 +4057,7 @@ async def on_photo(message: Message) -> None:
         for chunk in [reply[i:i + TG_LIMIT] for i in range(0, len(reply), TG_LIMIT)]:
             await message.answer(chunk)
     except Exception as exc:
-        await message.answer(f"рџ” РќРµ РїРѕР»СѓС‡РёР»РѕСЃСЊ СЂР°Р·РѕР±СЂР°С‚СЊ С„РѕС‚Рѕ. Р”РµС‚Р°Р»СЊ: {type(exc).__name__}")
+        await message.answer(f"😔 Не получилось разобрать фото. Деталь: {type(exc).__name__}")
 
 
 @dp.message(F.text)
@@ -4073,7 +4073,7 @@ async def on_text(message: Message) -> None:
     except Exception:
         pass
     if len(text) > 6000:
-        await message.answer("РЎР»РёС€РєРѕРј РґР»РёРЅРЅРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ, СЃРѕРєСЂР°С‚Рё РґРѕ 6000 СЃРёРјРІРѕР»РѕРІ.")
+        await message.answer("Слишком длинное сообщение, сократи до 6000 символов.")
         return
     spy = SPY_WAIT.pop(uid, None)
     if spy:
@@ -4081,20 +4081,20 @@ async def on_text(message: Message) -> None:
         if spy == "pair":
             if len(names) < 2:
                 SPY_WAIT[uid] = "pair"
-                await message.answer("РќСѓР¶РЅРѕ РґРІР° СЋР·РµСЂРЅРµР№РјР°: @РЅРёРє1 @РЅРёРє2")
+                await message.answer("Нужно два юзернейма: @ник1 @ник2")
                 return
             await spy_pair(message, "@" + names[0], "@" + names[1])
         else:
             if not names:
                 SPY_WAIT[uid] = "one"
-                await message.answer("РќСѓР¶РµРЅ СЋР·РµСЂРЅРµР№Рј: @РЅРёРє")
+                await message.answer("Нужен юзернейм: @ник")
                 return
             await spy_person(message, "@" + names[0])
         return
     if MIRROR_WAIT.pop(uid, False):
         token = text.strip()
         if ":" not in token or len(token) < 20:
-            await message.answer("В«вљ пёЏ Р­С‚Рѕ РЅРµ РїРѕС…РѕР¶Рµ РЅР° С‚РѕРєРµРЅ. РџСЂРёС€Р»Рё СЃС‚СЂРѕРєСѓ РІРёРґР° 123456789:AAвЂ¦В»")
+            await message.answer("«⚠️ Это не похоже на токен. Пришли строку вида 123456789:AA…»")
             return
         try:
             from aiogram import Bot as _B
@@ -4102,20 +4102,20 @@ async def on_text(message: Message) -> None:
             me2 = await probe.get_me()
             await probe.session.close()
             store.save_mirror(uid, token)
-            await message.answer(f"В«вњ… Р‘РѕС‚ СЃРѕР·РґР°РЅ: @{me2.username}В»\nРћС‚РІРµС‡Р°РµС‚ С‚Р°Рє Р¶Рµ, РєР°Рє РѕСЃРЅРѕРІРЅРѕР№.")
+            await message.answer(f"«✅ Бот создан: @{me2.username}»\nОтвечает так же, как основной.")
         except Exception as exc:
-            await message.answer(f"В«вќЊ Р‘РѕС‚ РЅРµ СЃРѕР·РґР°РЅ: {type(exc).__name__}В»\nРџСЂРѕРІРµСЂСЊ С‚РѕРєРµРЅ РІ @BotFather.")
+            await message.answer(f"«❌ Бот не создан: {type(exc).__name__}»\nПроверь токен в @BotFather.")
         return
     try:
         await answer_with_model(message, text)
     except Exception as exc:
-        print(f"[text] РѕС€РёР±РєР° РѕС‚РІРµС‚Р°: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
+        print(f"[text] ошибка ответа: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
         try:
             store.log_event("text_error_" + type(exc).__name__, str(uid))
         except Exception:
             pass
         try:
-            await message.answer("вљ пёЏ Р’РЅСѓС‚СЂРµРЅРЅСЏСЏ РѕС€РёР±РєР° РѕС‚РІРµС‚Р°, РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·.")
+            await message.answer("⚠️ Внутренняя ошибка ответа, попробуй ещё раз.")
         except Exception:
             pass
 
@@ -4131,7 +4131,7 @@ async def run_clone(token: str) -> None:
 
     @cdp.message(CommandStart())
     async def clone_start(msg: Message) -> None:
-        await msg.answer("РџСЂРёРІРµС‚! РЇ РєРѕРїРёСЏ A-Gamma. РќР°РїРёС€Рё РІРѕРїСЂРѕСЃ вЂ” РѕС‚РІРµС‡Сѓ.")
+        await msg.answer("Привет! Я копия A-Gamma. Напиши вопрос — отвечу.")
 
     @cdp.message(F.text)
     async def clone_text(msg: Message) -> None:
@@ -4148,11 +4148,11 @@ async def run_clone(token: str) -> None:
             )
             await msg.answer(reply)
         except Exception as exc:
-            print(f"[mirror] РјРѕРґРµР»СЊ: {type(exc).__name__}", flush=True)
-            await msg.answer("РќРµ РїРѕР»СѓС‡РёР»РѕСЃСЊ РѕС‚РІРµС‚РёС‚СЊ, РїРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·.")
+            print(f"[mirror] модель: {type(exc).__name__}", flush=True)
+            await msg.answer("Не получилось ответить, попробуй ещё раз.")
 
     me = await clone.get_me()
-    print(f"[mirror] Р·Р°РїСѓС‰РµРЅ @{me.username}", flush=True)
+    print(f"[mirror] запущен @{me.username}", flush=True)
     await cdp.start_polling(clone, allowed_updates=["message", "callback_query"])
 
 
@@ -4166,12 +4166,12 @@ async def mirrors_loop() -> None:
                 task = asyncio.create_task(run_clone(token))
                 MIRROR_TASKS[token] = (task, uid)
         except Exception as exc:
-            print(f"[mirror] С†РёРєР»: {type(exc).__name__}", flush=True)
+            print(f"[mirror] цикл: {type(exc).__name__}", flush=True)
         await asyncio.sleep(45)
 
 
 async def watch_connections(bot) -> None:
-    """Р Р°Р· РІ РјРёРЅСѓС‚Сѓ СЃРІРµСЂСЏРµС‚ СЃС‚Р°С‚СѓСЃ РїРѕРґРєР»СЋС‡РµРЅРёР№ СЃ Telegram Рё РїРёС€РµС‚ РѕР± РёР·РјРµРЅРµРЅРёРё."""
+    """Раз в минуту сверяет статус подключений с Telegram и пишет об изменении."""
     while True:
         await asyncio.sleep(60)
         try:
@@ -4186,9 +4186,9 @@ async def watch_connections(bot) -> None:
 
 
 async def main() -> None:
-    print("[boot] СЃС‚Р°СЂС‚ РїСЂРѕС†РµСЃСЃР°, РІРµСЂСЃРёСЏ " + BOT_VERSION, flush=True)
+    print("[boot] старт процесса, версия " + BOT_VERSION, flush=True)
     store.init()
-    print("[boot] Р±Р°Р·Р° РіРѕС‚РѕРІР°", flush=True)
+    print("[boot] база готова", flush=True)
     global BOT, BOT_USERNAME
     session = None
     proxy = (os.getenv("TG_PROXY") or "").strip()
@@ -4196,9 +4196,9 @@ async def main() -> None:
         try:
             from aiogram.client.session.aiohttp import AiohttpSession
             session = AiohttpSession(proxy=proxy)
-            print(f"[boot] РїСЂРѕРєСЃРё РІРєР»СЋС‡С‘РЅ: {proxy}", flush=True)
+            print(f"[boot] прокси включён: {proxy}", flush=True)
         except Exception as exc:
-            print(f"[boot] РїСЂРѕРєСЃРё РЅРµРґРѕСЃС‚СѓРїРµРЅ: {type(exc).__name__}", flush=True)
+            print(f"[boot] прокси недоступен: {type(exc).__name__}", flush=True)
             session = None
     BOT = Bot(token=TELEGRAM_BOT_TOKEN, session=session,
               default=DefaultBotProperties(parse_mode=None))
@@ -4212,48 +4212,48 @@ async def main() -> None:
             name = type(exc).__name__
             if "Unauthorized" in name or "InvalidToken" in name or "Forbidden" in name:
                 raise
-            print(f"[boot] Telegram РЅРµ РѕС‚РІРµС‚РёР» ({attempt + 1}/6): {name}", flush=True)
+            print(f"[boot] Telegram не ответил ({attempt + 1}/6): {name}", flush=True)
             await asyncio.sleep(min(10 * (attempt + 1), 60))
     if me is None:
-        raise SystemExit("[boot] Telegram РЅРµРґРѕСЃС‚СѓРїРµРЅ, РІС‹С…РѕР¶Сѓ")
+        raise SystemExit("[boot] Telegram недоступен, выхожу")
     try:
         from aiogram.types import BotCommand
         await bot.set_my_commands([
-            BotCommand(command="start", description="Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ"),
-            BotCommand(command="repley", description="Р Р°Р·Р±РѕСЂ РґРёР°Р»РѕРіР° РґРІСѓС… Р»СЋРґРµР№"),
-            BotCommand(command="tgyou", description="РљСЂСѓРі РѕР±С‰РµРЅРёСЏ РїРѕ СЋР·РµСЂРЅРµР№РјСѓ"),
-            BotCommand(command="abaytme", description="Р§С‚Рѕ РёР·РІРµСЃС‚РЅРѕ РѕР±Рѕ РјРЅРµ"),
-            BotCommand(command="users", description="РџРѕР»СЊР·РѕРІР°С‚РµР»Рё вЂ” Р°РґРјРёРЅ"),
-            BotCommand(command="broadcast", description="Р Р°СЃСЃС‹Р»РєР° вЂ” Р°РґРјРёРЅ"),
-            BotCommand(command="tech", description="РўРµС…РЅРёС‡РµСЃРєРѕРµ СЃРѕСЃС‚РѕСЏРЅРёРµ вЂ” Р°РґРјРёРЅ"),
-            BotCommand(command="biz", description="Р”РёР°РіРЅРѕСЃС‚РёРєР° РїРѕРґРєР»СЋС‡РµРЅРёР№ вЂ” Р°РґРјРёРЅ"),
-            BotCommand(command="id", description="РњРѕР№ Telegram ID"),
-            BotCommand(command="stat", description="РЎС‚Р°С‚РёСЃС‚РёРєР° Р±РёР·РЅРµСЃ-Р°СЂС…РёРІР°"),
-            BotCommand(command="sovet", description="РЎРѕРІРµС‚ РїРѕ СЃРёС‚СѓР°С†РёРё"),
-            BotCommand(command="lan", description="РџРµСЂРµРІРѕРґ С‚РµРєСЃС‚Р° РЅР° СЂСѓСЃСЃРєРёР№"),
+            BotCommand(command="start", description="Главное меню"),
+            BotCommand(command="repley", description="Разбор диалога двух людей"),
+            BotCommand(command="tgyou", description="Круг общения по юзернейму"),
+            BotCommand(command="abaytme", description="Что известно обо мне"),
+            BotCommand(command="users", description="Пользователи — админ"),
+            BotCommand(command="broadcast", description="Рассылка — админ"),
+            BotCommand(command="tech", description="Техническое состояние — админ"),
+            BotCommand(command="biz", description="Диагностика подключений — админ"),
+            BotCommand(command="id", description="Мой Telegram ID"),
+            BotCommand(command="stat", description="Статистика бизнес-архива"),
+            BotCommand(command="sovet", description="Совет по ситуации"),
+            BotCommand(command="lan", description="Перевод текста на русский"),
         ])
-        print("[boot] СЃРїРёСЃРѕРє РєРѕРјР°РЅРґ РѕР±РЅРѕРІР»С‘РЅ", flush=True)
+        print("[boot] список команд обновлён", flush=True)
     except Exception as exc:
-        print(f"[boot] РєРѕРјР°РЅРґС‹ РЅРµ РѕР±РЅРѕРІРёР»РёСЃСЊ: {type(exc).__name__}", flush=True)
+        print(f"[boot] команды не обновились: {type(exc).__name__}", flush=True)
     try:
         from aiogram.types import MenuButtonWebApp
         await bot.set_chat_menu_button(
-            menu_button=MenuButtonWebApp(text="рџђё РџР°РЅРµР»СЊРєР°", web_app=WebAppInfo(url=MINIAPP_URL))
+            menu_button=MenuButtonWebApp(text="🐸 Панелька", web_app=WebAppInfo(url=MINIAPP_URL))
         )
-        print("[boot] РєРЅРѕРїРєР° РјРµРЅСЋ РѕС‚РєСЂС‹РІР°РµС‚ РџР°РЅРµР»СЊРєСѓ", flush=True)
+        print("[boot] кнопка меню открывает Панельку", flush=True)
     except Exception as exc:
-        print(f"[boot] РєРЅРѕРїРєР° РјРµРЅСЋ РЅРµ РѕР±РЅРѕРІРёР»Р°СЃСЊ: {type(exc).__name__}", flush=True)
+        print(f"[boot] кнопка меню не обновилась: {type(exc).__name__}", flush=True)
     BOT_USERNAME = me.username or BOT_USERNAME
-    print(f"Р‘РѕС‚ Р·Р°РїСѓС‰РµРЅ: @{me.username} ({me.id}), РІРµСЂСЃРёСЏ {BOT_VERSION}", flush=True)
+    print(f"Бот запущен: @{me.username} ({me.id}), версия {BOT_VERSION}", flush=True)
     known: dict = {}
     try:
         known = store.connections()
         for cid in list(known):
             await refresh_one(bot, cid)
         if known:
-            print(f"РџРѕРґРєР»СЋС‡РµРЅРёР№ РїСЂРѕРІРµСЂРµРЅРѕ РїСЂРё СЃС‚Р°СЂС‚Рµ: {len(known)}", flush=True)
+            print(f"Подключений проверено при старте: {len(known)}", flush=True)
     except Exception as exc:
-        print(f"[boot] РїРѕРґРєР»СЋС‡РµРЅРёСЏ РЅРµ РїСЂРѕРІРµСЂРµРЅС‹: {type(exc).__name__}", flush=True)
+        print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     try:
         owners = {int((store.connections().get(cid) or {}).get("user_id") or 0) for cid in known}
         owners.discard(0)
@@ -4261,9 +4261,9 @@ async def main() -> None:
             ids = store.panel_cids(uid)
             await sync_menu_button(bot, uid, store.panel_link(store.panel_connected(ids), ids, uid))
         if owners:
-            print(f"[menu] РєРЅРѕРїРєРё РџР°РЅРµР»СЊРєРё РѕР±РЅРѕРІР»РµРЅС‹ РїСЂРё СЃС‚Р°СЂС‚Рµ: {len(owners)}", flush=True)
+            print(f"[menu] кнопки Панельки обновлены при старте: {len(owners)}", flush=True)
     except Exception as exc:
-        print(f"[boot] РїРѕРґРєР»СЋС‡РµРЅРёСЏ РЅРµ РїСЂРѕРІРµСЂРµРЅС‹: {type(exc).__name__}", flush=True)
+        print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     asyncio.create_task(cleanup_loop())
     asyncio.create_task(panel_refresh_loop())
     asyncio.create_task(heartbeat_loop())
@@ -4272,13 +4272,13 @@ async def main() -> None:
     asyncio.create_task(resave_media(bot))
     if not MIRRORS_OFF:
         asyncio.create_task(mirrors_loop())
-    print("[boot] РїРµСЂРµС…РѕР¶Сѓ РІ polling, Р¶РґСѓ /start", flush=True)
+    print("[boot] перехожу в polling, жду /start", flush=True)
     while True:
         try:
             await dp.start_polling(bot, allowed_updates=ALLOWED_UPDATES)
             break
         except Exception as exc:
-            print(f"[boot] polling СѓРїР°Р»: {type(exc).__name__}: {exc}; РїРµСЂРµР·Р°РїСѓСЃРє С‡РµСЂРµР· 5 СЃ", flush=True)
+            print(f"[boot] polling упал: {type(exc).__name__}: {exc}; перезапуск через 5 с", flush=True)
             await asyncio.sleep(5)
 
 
