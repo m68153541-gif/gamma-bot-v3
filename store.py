@@ -1122,6 +1122,15 @@ def dialog_messages(dialog_id: int, limit: int = 120):
     return list(reversed(rows))
 
 
+def dialog_rows(dialog_id: int, limit: int = 400):
+    rows = _rows(
+        "SELECT ts, author_username, role, text FROM messages WHERE dialog_id = %s"
+        " ORDER BY id DESC LIMIT %s",
+        (int(dialog_id), int(limit)),
+    )
+    return list(reversed(rows))
+
+
 def save_mirror(user_id: int, token: str) -> None:
     _write(
         "INSERT INTO mirrors(user_id, token) VALUES (%s, %s)"

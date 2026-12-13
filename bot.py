@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.4.16"
+BOT_VERSION = "3.5.0"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -162,6 +162,8 @@ MODULES = {
     "chat500": ("Чат 500", "Выгружает последние 500 сообщений переписки по двум никам.", "/chat500 @ник1 @ник2"),
     "mistik": ("Мистик", "Гадает по переписке: что ждёт чат, любовь и деньги.", "/mistik"),
     "heart100": ("Heart 100", "15 вопросов на совместимость: оба отвечают кнопками, в конце проценты и совет.", "/heart100"),
+    "vizit": ("Визуал", "Рисует слово из символов и эмодзи по теме.", "/vizit люблю"),
+    "loving": ("Любовное письмо", "Красивое признание в любви до 150 символов.", "/loving"),
 }
 
 
@@ -2734,6 +2736,532 @@ async def biz_mistik(message: Message) -> None:
         await biz_say(message, cid, "Не получилось открыть гадание, попробуйте ещё раз.")
 
 
+VIZIT_FONT = {
+    "А": ("###", "#.#", "###", "#.#", "#.#"),
+    "Б": ("###", "#..", "###", "#.#", "###"),
+    "В": ("###", "#.#", "##.", "#.#", "###"),
+    "Г": ("###", "#..", "#..", "#..", "#.."),
+    "Д": (".#.", "###", "#.#", "#.#", "###"),
+    "Е": ("###", "#..", "##.", "#..", "###"),
+    "Ё": ("#.#", "###", "#..", "##.", "###"),
+    "Ж": ("#.#", "###", "###", "#.#", "#.#"),
+    "З": ("###", "..#", ".##", "..#", "###"),
+    "И": ("#.#", "#.#", "###", "#.#", "#.#"),
+    "Й": ("#.#", "###", "###", "#.#", "#.#"),
+    "К": ("#.#", "###", "##.", "#.#", "#.#"),
+    "Л": (".##", "#.#", "#.#", "#.#", "#.#"),
+    "М": ("#.#", "###", "###", "#.#", "#.#"),
+    "Н": ("#.#", "#.#", "###", "#.#", "#.#"),
+    "О": ("###", "#.#", "#.#", "#.#", "###"),
+    "П": ("###", "#.#", "#.#", "#.#", "#.#"),
+    "Р": ("###", "#.#", "###", "#..", "#.."),
+    "С": ("###", "#..", "#..", "#..", "###"),
+    "Т": ("###", ".#.", ".#.", ".#.", ".#."),
+    "У": ("#.#", "#.#", "###", "..#", "###"),
+    "Ф": (".#.", "###", "#.#", "###", ".#."),
+    "Х": ("#.#", "#.#", ".#.", "#.#", "#.#"),
+    "Ц": ("#.#", "#.#", "#.#", "#.#", "###"),
+    "Ч": ("#.#", "#.#", "###", "..#", "..#"),
+    "Ш": ("#.#", "#.#", "#.#", "#.#", "###"),
+    "Щ": ("#.#", "#.#", "#.#", "#.#", "####"),
+    "Ъ": ("#..", "#..", "###", "#.#", "###"),
+    "Ы": ("#.#", "#.#", "###", "#.#", "###"),
+    "Ь": ("#..", "#..", "###", "#.#", "###"),
+    "Э": ("###", "..#", ".##", "..#", "###"),
+    "Ю": ("#.#", "###", "###", "###", "#.#"),
+    "Я": ("###", "#.#", ".##", "#.#", "#.#"),
+}
+
+VIZIT_LATIN = {
+    "A": "А", "B": "В", "C": "С", "D": "Д", "E": "Е", "F": "Ф", "G": "Г", "H": "Н",
+    "I": "И", "J": "Й", "K": "К", "L": "Л", "M": "М", "N": "Н", "O": "О", "P": "Р",
+    "Q": "Ц", "R": "Я", "S": "С", "T": "Т", "U": "У", "V": "У", "W": "Ш", "X": "Х",
+    "Y": "У", "Z": "З",
+}
+
+VIZIT_THEMES = [
+    (("люб", "серд", "любов", "любим"), ("\u2764\ufe0f", "\U0001F339", "\U0001F49E")),
+    (("деньг", "богат", "касса", "зарплат"), ("\U0001F4B0", "\U0001F48E", "\U0001F911")),
+    (("смерт", "тоск", "боль", "груст"), ("\U0001F5A4", "\U0001F940", "\U0001F4A7")),
+    (("смех", "шутк", "лол", "хаха"), ("\U0001F602", "\U0001F923", "\u2728")),
+    (("игр", "гейм", "тащ"), ("\U0001F3AE", "\U0001F47E", "\u26A1")),
+]
+
+VIZIT_DEFAULT = ("\u2728", "\u2B50", "\U0001F4AB")
+VIZIT_SYMBOLS = "\u00b7\u02da\u2726\u2727+*"
+
+
+def vizit_theme(text: str):
+    low = (text or "").lower()
+    for keys, emoji in VIZIT_THEMES:
+        if any(k in low for k in keys):
+            return emoji
+    return VIZIT_DEFAULT
+
+
+def vizit_art(text: str) -> str:
+    clean = " ".join((text or "").replace("\n", " ").split())[:16]
+    if not clean:
+        return ""
+    words = []
+    for word in clean.split():
+        blank = ["", "", "", "", ""]
+        for ch in word.upper():
+            code = VIZIT_FONT.get(ch) or VIZIT_FONT.get(VIZIT_LATIN.get(ch, ""))
+            if not code:
+                continue
+            blank = [(row + " " + glyph).strip() for row, glyph in zip(blank, code)]
+        if blank[0]:
+            words.append((blank, len(blank[0])))
+    if not words:
+        return ""
+    chunks, block, width = [], [], 0
+    for rows, w in words:
+        if block and width + 2 + w > 60:
+            chunks.append(block)
+            block, width = list(rows), w
+            continue
+        if block:
+            block = [(row + "  " + extra).strip() for row, extra in zip(block, rows)]
+            width += 2 + w
+        else:
+            block, width = list(rows), w
+    chunks.append(block)
+    emoji = vizit_theme(text)
+    line = " ".join(random.choice(VIZIT_SYMBOLS) for _ in range(14))
+    top = line + "  " + " ".join(emoji)
+    bottom = " ".join(reversed(emoji)) + "  " + line
+    out = [top]
+    for block in chunks:
+        out.append("")
+        out.extend(row.replace("#", "\u2588") for row in block)
+    out.append("")
+    out.append(bottom)
+    return "\n".join(out)
+
+
+@dp.message(Command("vizit"))
+async def cmd_vizit(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if "vizit" not in installed_modules(uid):
+        await message.answer("\U0001F9E9 Модуль не установлен. Открой Панельку → Модули → Установить.")
+        return
+    raw = _cmd_arg(message)
+    if not raw:
+        await message.answer("Пришли слово или фразу: /vizit люблю")
+        return
+    try:
+        store.log_event("h_vizit", str(uid))
+    except Exception:
+        pass
+    art = vizit_art(raw)
+    if not art:
+        await message.answer("Пришли слово или фразу: /vizit люблю")
+        return
+    await message.answer(art)
+
+
+@dp.business_message(Command("vizit"))
+async def biz_vizit(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    owner = conn_owner(cid)
+    sender = message.from_user.id if message.from_user else 0
+    if not owner or int(sender) != int(owner):
+        return
+    await _drop_cmd(message, cid)
+    if "vizit" not in installed_modules(owner):
+        await biz_say(message, cid, "\U0001F9E9 Модуль не установлен. Открой Панельку → Модули → Установить.")
+        return
+    raw = _cmd_arg(message)
+    if not raw:
+        await biz_say(message, cid, "Пришли слово или фразу: /vizit люблю")
+        return
+    art = vizit_art(raw)
+    if not art:
+        await biz_say(message, cid, "Пришли слово или фразу: /vizit люблю")
+        return
+    try:
+        store.log_event("h_vizit_biz", cid)
+    except Exception:
+        pass
+    await biz_say(message, cid, art)
+
+
+LOVING_RULES = (
+    "Напиши одно красивое признание в любви на русском языке, до 150 символов. "
+    "Без кавычек, без Markdown, без звёздочек, 1-2 коротких предложения. "
+    "Ответь только самим текстом признания."
+)
+
+
+def loving_cut(text: str) -> str:
+    body = " ".join((text or "").strip().strip("\"\u00ab\u00bb").split())
+    if len(body) <= 150:
+        return body
+    cut = body[:150]
+    space = cut.rfind(" ")
+    if space > 90:
+        cut = cut[:space]
+    return cut.rstrip(" ,.-:;")
+
+
+async def loving_send(uid: int) -> str:
+    try:
+        raw = await asyncio.to_thread(
+            ask_model, [types.Part.from_text(text="Напиши признание в любви.")], [], LOVING_RULES
+        )
+        text = loving_cut(raw)
+        if not text:
+            raise RuntimeError("пусто")
+    except Exception:
+        try:
+            store.log_event("loving_fail", str(uid))
+        except Exception:
+            pass
+        return ""
+    return "\U0001F48C " + text
+
+
+@dp.message(Command("loving"))
+async def cmd_loving(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if "loving" not in installed_modules(uid):
+        await message.answer("\U0001F9E9 Модуль не установлен. Открой Панельку → Модули → Установить.")
+        return
+    store.log_event("h_loving", str(uid))
+    text = await loving_send(uid)
+    if not text:
+        await message.answer("Не получилось написать признание, попробуй ещё раз.")
+        return
+    await message.answer(text)
+
+
+@dp.business_message(Command("loving"))
+async def biz_loving(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    owner = conn_owner(cid)
+    sender = message.from_user.id if message.from_user else 0
+    if not owner or int(sender) != int(owner):
+        return
+    await _drop_cmd(message, cid)
+    if "loving" not in installed_modules(owner):
+        await biz_say(message, cid, "\U0001F9E9 Модуль не установлен. Открой Панельку → Модули → Установить.")
+        return
+    try:
+        store.log_event("h_loving_biz", cid)
+    except Exception:
+        pass
+    text = await loving_send(owner)
+    if not text:
+        await biz_say(message, cid, "Не получилось написать признание, попробуй ещё раз.")
+        return
+    await biz_say(message, cid, text)
+
+
+BOLL_RULES = (
+    "Ответь на вопрос пользователя кратко и понятно, на русском языке, максимум 900 символов. "
+    "Без Markdown, без звёздочек, без заголовков. Сразу по делу."
+)
+
+
+async def boll_answer(question: str) -> str:
+    raw = await asyncio.to_thread(
+        ask_model, [types.Part.from_text(text=question[:2000])], [], BOLL_RULES
+    )
+    text = (raw or "").strip()
+    if len(text) > 900:
+        cut = text[:900]
+        space = cut.rfind(" ")
+        text = cut[:space] if space > 700 else cut
+    return text
+
+
+@dp.message(Command("boll"))
+async def cmd_boll(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    q = _cmd_arg(message)
+    if not q:
+        await message.answer("Напиши вопрос: /boll почему небо синее")
+        return
+    try:
+        store.log_event("h_boll", str(uid))
+    except Exception:
+        pass
+    try:
+        text = await boll_answer(q)
+    except Exception:
+        text = ""
+    if not text:
+        await message.answer("Не получилось ответить, попробуй ещё раз.")
+        return
+    await message.answer(text)
+
+
+@dp.business_message(Command("boll"))
+async def biz_boll(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    owner = conn_owner(cid)
+    sender = message.from_user.id if message.from_user else 0
+    if not owner or int(sender) != int(owner):
+        return
+    await _drop_cmd(message, cid)
+    q = _cmd_arg(message)
+    if not q:
+        await biz_say(message, cid, "Напиши вопрос: /boll почему небо синее")
+        return
+    try:
+        store.log_event("h_boll_biz", cid)
+    except Exception:
+        pass
+    try:
+        text = await boll_answer(q)
+    except Exception:
+        text = ""
+    if not text:
+        await biz_say(message, cid, "Не получилось ответить, попробуй ещё раз.")
+        return
+    await biz_say(message, cid, text)
+
+
+TRANS_RULES = (
+    "Ты анализируешь сообщения одного человека из его переписок. "
+    "Определи: что он может скрывать; в кого он может быть тайно влюблён; кого он может ненавидеть. "
+    "Для каждого вывода называй человека по @юзернейму, если он есть в данных. "
+    "Каждое утверждение подтверждай короткой цитатой или фактом из фраз самого человека. "
+    "Если данных мало, так и скажи, ничего не выдумывай. "
+    "Пиши по-русски, без Markdown и без звёздочек. "
+    "Последней строкой обязательно: «Это лишь предположение, а не факт.»"
+)
+
+LAST_RULES = (
+    "Ты пишешь короткий отчёт о человеке по точным подсчётам из его переписок. "
+    "Строго опирайся только на приведённые цифры и фразы, ничего не выдумывай. "
+    "Отчёт 8-12 строк, по пунктам: сколько примерно часов в сутки человек в сети; "
+    "с кем больше разговаривает; с кем милее; с кем злее — всегда по @юзернеймам. "
+    "Числа приблизительные, так и напиши. Пиши по-русски, без Markdown и без звёздочек."
+)
+
+AFFECTION_WORDS = ("люблю", "любовь", "милая", "милый", "скучаю", "обнимаю",
+                   "\u2764\ufe0f", "\U0001F618", "\U0001F970")
+ANGER_WORDS = ("дурак", "идиот", "тупой", "бесит", "ненавижу", "заткнись")
+ANGER_STEMS = ("хер", "хуй", "пизд", "бля", "ебан", "муд", "сук")
+
+
+def spy_target_dialogs(target: str):
+    try:
+        dialogs = store.all_dialogs(2000)
+    except Exception:
+        dialogs = []
+    t = (target or "").strip().lstrip("@").lower()
+    return [d for d in dialogs if (d.get("u") or "").strip().lstrip("@").lower() == t]
+
+
+def spy_target_arg(arg: str) -> str:
+    word = (arg or "").strip().split()
+    return word[0].lstrip("@").lower() if word else ""
+
+
+def spy_name(d) -> str:
+    who = (d.get("u") or "").strip().lstrip("@")
+    return "@" + who if who else (d.get("n") or "без ника")
+
+
+def anger_hits(text: str) -> int:
+    low = (text or "").lower()
+    hits = sum(1 for w in ANGER_WORDS if w in low)
+    return hits + sum(1 for root in ANGER_STEMS if root in low)
+
+
+def affection_hits(text: str) -> int:
+    low = (text or "").lower()
+    return sum(1 for w in AFFECTION_WORDS if w in low)
+
+
+def ts_dayhour(ts: str):
+    raw = (ts or "").strip()
+    if len(raw) < 13:
+        return None
+    day = raw[:10]
+    if not (day[4] == "-" and day[7] == "-"):
+        return None
+    try:
+        hour = int(raw[11:13])
+    except Exception:
+        return None
+    return day, hour
+
+
+def last_facts(target: str, dialogs) -> dict:
+    t = (target or "").strip().lstrip("@").lower()
+    rows = []
+    for d in dialogs:
+        try:
+            got = store.dialog_rows(int(d["did"]), 400)
+        except Exception:
+            got = []
+        for row in got:
+            who = (row.get("author_username") or "").strip().lstrip("@").lower()
+            if who and who == t:
+                rows.append((d, row))
+    if not rows:
+        return {}
+    by_peer, mine, mood, days = {}, {}, {}, {}
+    for d, row in rows:
+        name = spy_name(d)
+        by_peer[name] = by_peer.get(name, 0) + 1
+        if (row.get("role") or "") != "me":
+            mine[name] = mine.get(name, 0) + 1
+        text = row.get("text") or ""
+        love = affection_hits(text)
+        anger = anger_hits(text)
+        if love or anger:
+            cur = mood.get(name) or {"love": 0, "anger": 0}
+            cur["love"] += love
+            cur["anger"] += anger
+            mood[name] = cur
+        got = ts_dayhour(row.get("ts") or "")
+        if got:
+            day, hour = got
+            days.setdefault(day, set()).add(hour)
+    per_day = "н/д"
+    if days:
+        total = sum(len(v) for v in days.values())
+        per_day = str(round(total / len(days), 1))
+    samples = []
+    for d, row in rows[-40:]:
+        text = (row.get("text") or "").strip()
+        if text:
+            samples.append(spy_name(d) + ": " + text[:200])
+    love_top = max(mood.items(), key=lambda kv: kv[1]["love"])
+    anger_top = max(mood.items(), key=lambda kv: kv[1]["anger"])
+    return {
+        "total": len(rows),
+        "by_peer": sorted(by_peer.items(), key=lambda kv: kv[1], reverse=True)[:3],
+        "mine": sorted(mine.items(), key=lambda kv: kv[1], reverse=True)[:3],
+        "per_day": per_day,
+        "love": (love_top[0], love_top[1]["love"]),
+        "anger": (anger_top[0], anger_top[1]["anger"]),
+        "samples": samples[-20:],
+    }
+
+
+def last_facts_text(target: str, facts: dict) -> str:
+    label = "@" + (target or "").strip().lstrip("@")
+    peers = "\n".join("  " + name + " — " + str(cnt) for name, cnt in facts["by_peer"]) or "  нет данных"
+    mine = "\n".join("  " + name + " — " + str(cnt) for name, cnt in facts["mine"]) or "  нет данных"
+    return ("\U0001F4C8 " + label + " по базе, цифры приблизительные\n"
+            "сообщений от него: " + str(facts["total"]) + "\n"
+            "часов в сутки в сети: " + str(facts["per_day"]) + "\n"
+            "больше всего пишет:\n" + peers + "\n"
+            "а ему пишут:\n" + mine + "\n"
+            "милее с: " + facts["love"][0] + " (" + str(facts["love"][1]) + ")\n"
+            "злее с: " + facts["anger"][0] + " (" + str(facts["anger"][1]) + ")")
+
+
+def last_facts_prompt(target: str, facts: dict) -> str:
+    lines = [
+        "Человек: @" + (target or "").strip().lstrip("@"),
+        "Всего его сообщений в базе: " + str(facts["total"]),
+        "Среднее число разных часов в сутки с его сообщениями: " + str(facts["per_day"]),
+    ]
+    for name, cnt in facts["by_peer"]:
+        lines.append("Пишет " + name + ": " + str(cnt) + " сообщ.")
+    for name, cnt in facts["mine"]:
+        lines.append("От " + name + " ему: " + str(cnt) + " сообщ.")
+    lines.append("Нежность: " + facts["love"][0] + " — " + str(facts["love"][1]) + " совпадений")
+    lines.append("Злость: " + facts["anger"][0] + " — " + str(facts["anger"][1]) + " совпадений")
+    lines.append("")
+    lines.append("Примеры его фраз:")
+    lines.extend(facts["samples"])
+    return "\n".join(lines)
+
+
+@dp.message(Command("trans"))
+async def cmd_trans(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    arg = " ".join((_cmd_arg(message) or "").split())
+    if not can_scan_base(uid):
+        await message.answer("«Слежка доступна админам и владельцам подключений.»")
+        return
+    if arg and admin_query_blocked(uid, arg):
+        await message.answer("«Это администраторы бота: их не трогаем, проверять эти плагины на себе могут только они.»")
+        return
+    target = spy_target_arg(arg)
+    if not target:
+        await message.answer("Пришли юзернейм: /trans @ник")
+        return
+    dialogs = spy_target_dialogs(target)
+    if not dialogs:
+        await message.answer(spy_miss(uid, "@" + target))
+        return
+    # диалоги, где цель сама владелец подключения, не берём: имени владельца в all_dialogs нет
+    try:
+        store.log_event("h_trans", str(uid) + ":" + target[:40])
+    except Exception:
+        pass
+    blocks = []
+    for d in dialogs[:6]:
+        body = await asyncio.to_thread(dialog_transcript, int(d["did"]), 120)
+        if body:
+            blocks.append("=== диалог " + spy_name(d) + " (" + str(d["did"]) + ") ===\n" + body)
+    if not blocks:
+        await message.answer("«В этих диалогах пока нет текстовых сообщений.»")
+        return
+    payload = "\n\n".join(blocks)[:20000]
+    try:
+        out = await asyncio.to_thread(db_ask, TRANS_RULES, payload)
+    except Exception:
+        await message.answer("Не получилось проанализировать, попробуй ещё раз.")
+        return
+    text = "🕵️ Анализ @" + target + "\n\n" + pretty(out)
+    for chunk in [text[i:i + TG_LIMIT] for i in range(0, len(text), TG_LIMIT)]:
+        await message.answer(chunk, parse_mode="HTML")
+
+
+@dp.message(Command("last"))
+async def cmd_last(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    arg = " ".join((_cmd_arg(message) or "").split())
+    if not can_scan_base(uid):
+        await message.answer("«Слежка доступна админам и владельцам подключений.»")
+        return
+    if arg and admin_query_blocked(uid, arg):
+        await message.answer("«Это администраторы бота: их не трогаем, проверять эти плагины на себе могут только они.»")
+        return
+    target = spy_target_arg(arg)
+    if not target:
+        await message.answer("Пришли юзернейм: /last @ник")
+        return
+    dialogs = spy_target_dialogs(target)
+    if not dialogs:
+        await message.answer(spy_miss(uid, "@" + target))
+        return
+    try:
+        store.log_event("h_last", str(uid) + ":" + target[:40])
+    except Exception:
+        pass
+    facts = await asyncio.to_thread(last_facts, target, dialogs)
+    if not facts:
+        await message.answer("«В этих диалогах не нашлось сообщений от @" + target + ".»")
+        return
+    try:
+        out = await asyncio.to_thread(db_ask, LAST_RULES, last_facts_prompt(target, facts))
+    except Exception:
+        out = ""
+    if not out:
+        await message.answer(last_facts_text(target, facts))
+        return
+    text = "\U0001F4CA Отчёт по @" + target + "\n\n" + pretty(out)
+    for chunk in [text[i:i + TG_LIMIT] for i in range(0, len(text), TG_LIMIT)]:
+        await message.answer(chunk, parse_mode="HTML")
+
+
 @dp.callback_query(F.data.startswith("mys:"))
 async def cb_mistik(cq: CallbackQuery) -> None:
     parts = (cq.data or "").split(":")
@@ -2997,6 +3525,9 @@ BIZ_COMMANDS = {
     "stat": biz_stat,
     "sovet": biz_sovet,
     "heart100": biz_heart100,
+    "vizit": biz_vizit,
+    "loving": biz_loving,
+    "boll": biz_boll,
 }
 
 
