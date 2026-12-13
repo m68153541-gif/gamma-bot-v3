@@ -63,7 +63,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.5.5"
+BOT_VERSION = "3.6.0"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -209,27 +209,54 @@ last_request = {}
 
 # ---------------- клавиатуры ----------------
 
+ICON_KEYS = {
+    "panel": "ico_panel",
+    "mirror": "ico_mirror",
+    "status": "ico_status",
+    "support": "ico_support",
+    "back": "ico_back",
+}
+
+
+def button_icon(key: str):
+    try:
+        return store.get_setting(0, ICON_KEYS.get(key, ""), "") or None
+    except Exception:
+        return None
+
+
+def make_button(text: str, emoji: str = "", icon_key: str = "", **kwargs):
+    """Кнопка с кастомной эмодзи-иконкой, если её id задан через /setico."""
+    icon = button_icon(icon_key) if icon_key else None
+    label = text if icon else (emoji + " " + text if emoji else text)
+    if icon:
+        try:
+            return InlineKeyboardButton(text=label, icon_custom_emoji_id=icon, **kwargs)
+        except TypeError:
+            pass
+    return InlineKeyboardButton(text=label, **kwargs)
+
+
 def menu_keyboard(link: str | None = None, business_off: bool = False) -> InlineKeyboardMarkup:
     url = link or MINIAPP_URL
-    panel = (
-        InlineKeyboardButton(text="🐸 Панелька", web_app=WebAppInfo(url=url))
-        if url.startswith("https://")
-        else InlineKeyboardButton(text="🐸 Панелька", callback_data="about_bot")
-    )
+    if url.startswith("https://"):
+        panel = make_button("Панелька", "🐸", "panel", web_app=WebAppInfo(url=url))
+    else:
+        panel = make_button("Панелька", "🐸", "panel", callback_data="about_bot")
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [panel, InlineKeyboardButton(text="🪞 Личный бот", callback_data="mirror")],
-            [InlineKeyboardButton(text="📡 Статус", callback_data="conn_status"),
-             InlineKeyboardButton(text="🆘 Поддержка", url=SUPPORT_URL)],
+            [panel, make_button("Личный бот", "🪞", "mirror", callback_data="mirror")],
+            [make_button("Статус", "📡", "status", callback_data="conn_status"),
+             make_button("Поддержка", "🆘", "support", url=SUPPORT_URL)],
         ]
-        + ([[InlineKeyboardButton(text="⚙️ Включить Business Mode", url="https://t.me/BotFather")]]
+        + ([[make_button("Включить Business Mode", "⚙️", "", url="https://t.me/BotFather")]]
            if business_off else [])
     )
 
 
 def back_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="← В главное меню", callback_data="menu_main")]]
+        inline_keyboard=[[make_button("В главное меню", "←", "back", callback_data="menu_main")]]
     )
 
 
@@ -1021,6 +1048,55 @@ async def cmd_adm(message: Message) -> None:
 @dp.message(Command("biz"))
 async def cmd_biz(message: Message) -> None:
     await cmd_adm(message)
+
+
+@dp.message(Command("emoji"))
+async def cmd_emoji(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if not is_admin_id(uid):
+        return
+    raw = (_cmd_arg(message) or "").strip()
+    name = raw.rstrip("/").split("/")[-1].lstrip("@")
+    if not name:
+        await message.answer("Пришли имя набора: /emoji my_set — или ссылку t.me/addemoji/my_set")
+        return
+    try:
+        st = await message.bot.get_sticker_set(name)
+    except Exception as exc:
+        await message.answer("Не нашёл набор: " + type(exc).__name__)
+        return
+    lines = ["«" + (st.title or name) + "»"]
+    for s in (st.stickers or [])[:80]:
+        cid = getattr(s, "custom_emoji_id", None)
+        if cid:
+            lines.append((s.emoji or "•") + " — " + cid)
+    if len(lines) == 1:
+        await message.answer("В наборе нет кастомных эмодзи: это стикеры. Нужен набор эмодзи (t.me/addemoji/...).")
+        return
+    for chunk in ["\n".join(lines)[i:i + 3900] for i in range(0, len("\n".join(lines)), 3900)]:
+        await message.answer(chunk)
+
+
+@dp.message(Command("setico"))
+async def cmd_setico(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if not is_admin_id(uid):
+        return
+    parts = (_cmd_arg(message) or "").split()
+    if len(parts) < 2:
+        await message.answer("Формат: /setico panel <id>. Ключи: " + ", ".join(ICON_KEYS))
+        return
+    key = parts[0].lower()
+    value = parts[1].strip()
+    if key not in ICON_KEYS:
+        await message.answer("Ключи: " + ", ".join(ICON_KEYS))
+        return
+    if value.lower() in {"off", "0", "-"}:
+        store.set_setting(0, ICON_KEYS[key], "")
+        await message.answer("Иконка " + key + " убрана. Пришли /start.")
+        return
+    store.set_setting(0, ICON_KEYS[key], value)
+    await message.answer("Иконка " + key + " = " + value + ". Пришли /start, чтобы увидеть.")
 
 
 def find_peer_exact(user_id: int, query: str):
