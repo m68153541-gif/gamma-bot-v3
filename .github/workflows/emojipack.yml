@@ -64,3 +64,32 @@ jobs:
 
           asyncio.run(main())
           PY
+      - name: Menu caption test
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python - <<'PY'
+          import asyncio, os
+          import bot as B
+          from aiogram import Bot
+
+          async def main():
+              b = Bot(token=os.environ["TELEGRAM_BOT_TOKEN"])
+              B.BOT = b
+              try:
+                  B.store.init()
+                  text = B.menu_text(False, 8513244807, False)
+                  await b.send_photo(8513244807, B.menu_cover(), caption=text,
+                                     parse_mode="HTML", reply_markup=B.menu_keyboard(None))
+                  print("MENU_OK", flush=True)
+              except Exception as exc:
+                  print("MENU_FAIL", type(exc).__name__, str(exc)[:200], flush=True)
+              try:
+                  await b.session.close()
+              except Exception:
+                  pass
+
+          asyncio.run(main())
+          PY
