@@ -87,6 +87,15 @@ client = genai.Client(
 
 dp = Dispatcher()
 
+from datetime import datetime, timedelta, timezone as _tz
+
+YEK_TZ = _tz(timedelta(hours=5))
+
+
+def yek_now_label() -> str:
+    return datetime.now(YEK_TZ).strftime("%d.%m.%Y %H:%M")
+
+
 ABOUT_TEXT = (
     "Проект называется Валт (Valt), раньше его звали Зюзя (Zyza). "
     "Создатель — Матвей: это тот самый Зюзя, он умер и стал Валтом, говори о нём уважительно и кратко. "
@@ -477,10 +486,33 @@ async def sync_menu_button(bot, uid: int, link: str) -> None:
         print(f"[menu] кнопка Панельки не обновилась для {uid}: {type(exc).__name__}", flush=True)
 
 
+async def save_user_photo(bot, uid: int) -> None:
+    """Кладёт фото профиля в настройки, чтобы Панелька показала аватар из Telegram."""
+    try:
+        uid = int(uid)
+        if store.get_setting(uid, "photo", ""):
+            return
+        photos = await bot.get_user_profile_photos(uid, limit=1)
+        sizes = (photos.photos[0] if photos and photos.photos else None) or []
+        if not sizes:
+            return
+        f = await bot.get_file(sizes[-1].file_id)
+        buf = io.BytesIO()
+        await bot.download_file(f.file_path, destination=buf)
+        data = buf.getvalue()
+        if not data or len(data) > 60000:
+            return
+        import base64
+        store.set_setting(uid, "photo", "data:image/jpeg;base64," + base64.b64encode(data).decode())
+    except Exception as exc:
+        print(f"[photo] не сохранилось для {uid}: {type(exc).__name__}", flush=True)
+
+
 async def send_menu(message: Message, note: str = "") -> None:
     uid = message.from_user.id
     print(f"[menu] меню для {uid}, заметка: {note or '-'}", flush=True)
     try:
+        await save_user_photo(message.bot, uid)
         asyncio.create_task(refresh_connections(message.bot, uid))
         asyncio.create_task(asyncio.to_thread(store.refresh_panel, uid))
     except Exception as exc:
@@ -712,6 +744,7 @@ async def answer_with_model(message: Message, text: str) -> None:
         if value
     ]
     instruction = AGGRO_PROMPT if mode == "aggro" else system_prompt_for(uid)
+    instruction += "\nСейчас " + yek_now_label() + " по Екатеринбургу (UTC+5). Если спрашивают время или дату, отвечай этим."
 
     try:
         await asyncio.wait_for(
@@ -3313,6 +3346,7 @@ async def on_photo(message: Message) -> None:
             if value
         ]
         instruction = AGGRO_PROMPT if mode == "aggro" else system_prompt_for(uid)
+        instruction += "\nСейчас " + yek_now_label() + " по Екатеринбургу (UTC+5). Если спрашивают время или дату, отвечай этим."
         await message.bot.send_chat_action(message.chat.id, "typing")
         reply = await asyncio.to_thread(
             ask_model, [part, types.Part.from_text(text=caption)], past, instruction

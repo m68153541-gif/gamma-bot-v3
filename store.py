@@ -6,7 +6,7 @@ import os
 import threading
 import time
 import zlib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import psycopg
 from psycopg.rows import dict_row
@@ -206,6 +206,20 @@ def init() -> None:
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+YEK_TZ = timezone(timedelta(hours=5))
+
+
+def local_hhmm(ts: str) -> str:
+    """Время по Екатеринбургу (UTC+5) для показа в Панельке."""
+    try:
+        d = datetime.fromisoformat((ts or "").replace("Z", "+00:00"))
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=timezone.utc)
+        return d.astimezone(YEK_TZ).strftime("%H:%M")
+    except Exception:
+        return (ts or "")[11:16]
 
 
 # ---------------- РїРѕР»СЊР·РѕРІР°С‚РµР»Рё ----------------
@@ -598,7 +612,7 @@ def panel_dialogs(user_id, limit: int = 200):
             "cid": last.get("connection_id") or "",
             "u": r["peer_username"] or "",
             "n": name,
-            "t": (r["last_seen"] or "")[11:16],
+            "t": local_hhmm(r["last_seen"]),
             "c": int(stats.get("cnt") or 0),
             "dl": int(stats.get("dl") or 0),
             "md": int(stats.get("md") or 0),
@@ -637,7 +651,7 @@ def panel_archive(user_id, dialogs: int = 200, per_dialog: int = 100):
             {
                 "r": role_of(r),
                 "t": (r["text"] or "")[:300],
-                "s": (r["ts"] or "")[11:16],
+                "s": local_hhmm(r["ts"]),
                 "x": int(r["deleted"] or 0),
                 "e": int(r["edited"] or 0),
                 "md": r["media"] or "",
@@ -734,6 +748,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
         "id": int(user_id),
         "u": (info.get("username") or ""),
         "n": (info.get("first_name") or ""),
+        "p": (st.get("photo", "") or "")[:60000],
         "s": panel_counters(user_id),
         "d": panel_archive(user_id, 40, 120),
         "st": {

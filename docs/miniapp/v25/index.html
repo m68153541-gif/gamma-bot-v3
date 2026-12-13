@@ -1142,7 +1142,7 @@ function renderProfile(){
   nm.textContent = name;
   if (id) id.textContent = view ? (view.id || '—') : (u ? u.id : (DATA.id || '—'));
   const uname = view ? (view.u || '') : (u && u.username ? u.username : '');
-  const photo = (!view && u && u.photo_url) ? u.photo_url : '';
+  const photo = (!view && u && u.photo_url) ? u.photo_url : (!view && DATA.p ? DATA.p : '');
   av.innerHTML = '';
   av.style.background = avatarStyle(name).replace('background:', '');
   if (photo) {
