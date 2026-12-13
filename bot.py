@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.4.10"
+BOT_VERSION = "3.4.11"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -1007,54 +1007,6 @@ def owner_username(user_id: int) -> str:
     return (info.get("username") or "").strip().lstrip("@").lower()
 
 
-def find_peer(user_id: int, query: str):
-    """Ищет собеседника сначала в dialogs, потом в peers.
-
-    В peers юзернейм мог не сохраниться, поэтому основной источник — dialogs.
-    """
-    q = (query or "").strip().lstrip("@").lower()
-    if not q:
-        return None
-    mine = (owner_username(user_id) or "").lower()
-    if mine and q == mine:
-        return None
-    try:
-        dialogs = store.panel_dialogs(int(user_id), 500) or []
-    except Exception:
-        dialogs = []
-    exact = None
-    loose = None
-    for d in dialogs:
-        u = (d.get("u") or "").strip().lstrip("@").lower()
-        n = (d.get("n") or "").lower()
-        if u and u == q:
-            exact = d
-            break
-        if loose is None and ((u and q in u) or (n and q in n)):
-            loose = d
-    pick = exact or loose
-    if pick:
-        return (
-            pick.get("cid") or "",
-            int(pick["i"]),
-            {"username": pick.get("u") or "", "name": pick.get("n") or ""},
-        )
-    for cid in store.panel_cids(user_id) or []:
-        try:
-            peers = store.peers(cid) or {}
-        except Exception:
-            continue
-        for chat_id, info in peers.items():
-            uname = (info.get("username") or "").lower()
-            name = (info.get("name") or "").lower()
-            if uname and (uname == q or q in uname):
-                return cid, chat_id, info
-            if name and q in name:
-                return cid, chat_id, info
-    return None
-
-
-
 def transcript(connection_id: str, chat_id: int, limit: int = 120) -> str:
     try:
         rows = store.peer_messages(connection_id, chat_id, limit)
@@ -1236,35 +1188,6 @@ async def do_mute(message: Message, username: str = "") -> None:
     await message.answer(
         f"🔇 «@{target} заглушён: его сообщения будут удаляться, пока не снимешь мут.»"
     )
-
-
-def find_pair(uid: int, first: str, second: str):
-    """Ищет чат двух людей. Один из них может быть владельцем подключения."""
-    a = first.strip().lstrip("@").lower()
-    b = second.strip().lstrip("@").lower()
-    if not a or not b or a == b:
-        return None
-    mine = (owner_username(uid) or "").lower()
-    if not mine:
-        try:
-            conns = store.connections()
-            for cid in store.panel_cids(uid) or []:
-                name = ((conns.get(cid) or {}).get("username") or "").lower()
-                if name:
-                    mine = name
-                    break
-        except Exception:
-            mine = ""
-    if mine and mine in (a, b):
-        other = b if a == mine else a
-        found = find_peer(uid, other)
-        return (found[0], found[1]) if found else None
-    p1 = find_peer(uid, a)
-    p2 = find_peer(uid, b)
-    if p1 and p2 and int(p1[1]) == int(p2[1]):
-        return p1[0], p1[1]
-    return None
-
 
 
 def chat_lines(cid: str, chat_id: int, limit: int = 100) -> list:
@@ -1476,14 +1399,174 @@ SPY_ME_RULES = (
 SPY_WAIT: dict = {}
 
 
-def owner_blocks(user_id: int, username: str, per_peer: int = 20, max_peers: int = 25):
-    """Строит блоки переписки из dialogs: чужой архив не читается.
+def spy_miss(uid: int, label: str, prefix: str = "В базе нет") -> str:
+    """Отказ с диагностикой: какая версия и сколько диалогов видит бот."""
+    try:
+        count = len(store.panel_dialogs(int(uid or 0), 500) or [])
+    except Exception:
+        count = -1
+    try:
+        store.log_event("spy_miss", f"{int(uid or 0)}:{label[:40]}")
+    except Exception:
+        pass
+    return f"«{prefix} {label}. v{BOT_VERSION}, диалогов у вас: {count}»"
 
-    Если просят себя — берём все диалоги владельца, если другого человека —
-    только переписку с ним.
-    """
+
+def global_users_map(limit: int = 2000):
+    """username -> id по всей базе: владельцы подключений и собеседники."""
+    out = {}
+    try:
+        for info in store.connections().values():
+            u = (info.get("username") or "").strip().lstrip("@").lower()
+            uid = int(info.get("user_id") or 0)
+            if u and uid:
+                out[u] = uid
+    except Exception:
+        pass
+    try:
+        for d in store.all_dialogs(limit):
+            u = (d.get("u") or "").strip().lstrip("@").lower()
+            if u and d.get("i"):
+                out.setdefault(u, int(d["i"]))
+    except Exception:
+        pass
+    return out
+
+
+def dialog_transcript(dialog_id: int, limit: int = 120) -> str:
+    try:
+        rows = store.dialog_messages(dialog_id, limit)
+    except Exception:
+        return ""
+    lines = []
+    for row in rows:
+        text = (row.get("text") or "").strip()
+        if not text:
+            continue
+        who = row.get("author_username") or (
+            "владелец" if (row.get("role") or "") == "me" else "собеседник"
+        )
+        lines.append(f"@{who}: {text[:300]}")
+    return "\n".join(lines)
+
+
+def find_peer(user_id: int, query: str):
+    """Ищет собеседника. Админу — по всей базе, остальным — только свой архив."""
+    q = (query or "").strip().lstrip("@").lower()
+    if not q:
+        return None
+    if is_admin_id(user_id):
+        try:
+            dialogs = store.all_dialogs(2000)
+        except Exception:
+            dialogs = []
+    else:
+        mine = (owner_username(user_id) or "").lower()
+        if mine and q == mine:
+            return None
+        try:
+            dialogs = store.panel_dialogs(int(user_id), 500) or []
+        except Exception:
+            dialogs = []
+    exact = None
+    loose = None
+    for d in dialogs:
+        u = (d.get("u") or "").strip().lstrip("@").lower()
+        n = (d.get("n") or "").lower()
+        if u and u == q:
+            exact = d
+            break
+        if loose is None and ((u and q in u) or (n and q in n)):
+            loose = d
+    pick = exact or loose
+    if pick:
+        return (
+            pick.get("cid") or "",
+            int(pick["i"]),
+            {"username": pick.get("u") or "", "name": pick.get("n") or ""},
+        )
+    for cid in store.panel_cids(user_id) or []:
+        try:
+            peers = store.peers(cid) or {}
+        except Exception:
+            continue
+        for chat_id, info in peers.items():
+            uname = (info.get("username") or "").lower()
+            name = (info.get("name") or "").lower()
+            if uname and (uname == q or q in uname):
+                return cid, chat_id, info
+            if name and q in name:
+                return cid, chat_id, info
+    return None
+
+
+def find_pair(uid: int, first: str, second: str):
+    """Ищет чат двух людей. Админу — по всей базе."""
+    a = first.strip().lstrip("@").lower()
+    b = second.strip().lstrip("@").lower()
+    if not a or not b or a == b:
+        return None
+    if is_admin_id(uid):
+        ids = global_users_map()
+        ia = ids.get(a)
+        ib = ids.get(b)
+        if ia and ib and int(ia) != int(ib):
+            want = {int(ia), int(ib)}
+            try:
+                dialogs = store.all_dialogs(2000)
+            except Exception:
+                dialogs = []
+            for d in dialogs:
+                if {int(d["owner"]), int(d["i"])} == want:
+                    return d.get("cid") or "", int(d["i"]), int(d["did"])
+        return None
+    mine = (owner_username(uid) or "").lower()
+    if not mine:
+        try:
+            conns = store.connections()
+            for cid in store.panel_cids(uid) or []:
+                name = ((conns.get(cid) or {}).get("username") or "").lower()
+                if name:
+                    mine = name
+                    break
+        except Exception:
+            mine = ""
+    if mine and mine in (a, b):
+        other = b if a == mine else a
+        found = find_peer(uid, other)
+        return (found[0], found[1], 0) if found else None
+    p1 = find_peer(uid, a)
+    p2 = find_peer(uid, b)
+    if p1 and p2 and int(p1[1]) == int(p2[1]):
+        return p1[0], p1[1], 0
+    return None
+
+
+def owner_blocks(user_id: int, username: str, per_peer: int = 20, max_peers: int = 25):
+    """Блоки переписки. Админу — по всей базе, остальным — только свой архив."""
     target = (username or "").lstrip("@").lower()
     blocks = []
+    if is_admin_id(user_id):
+        ids = global_users_map()
+        mine = (owner_username(user_id) or "").lower()
+        wanted = int(user_id) if (not target or target == mine) else ids.get(target)
+        if not wanted:
+            return blocks
+        try:
+            dialogs = store.all_dialogs(2000)
+        except Exception:
+            dialogs = []
+        for d in dialogs:
+            if int(d["owner"]) != int(wanted):
+                continue
+            data = dialog_transcript(int(d["did"]), per_peer)
+            if not data:
+                continue
+            who = d.get("u") or d.get("n") or str(d.get("i") or "")
+            blocks.append(f"=== @{who} ===\n{data}")
+            if len(blocks) >= max_peers:
+                break
+        return blocks
     try:
         dialogs = store.panel_dialogs(int(user_id or 0), 500) or []
     except Exception:
@@ -1503,34 +1586,16 @@ def owner_blocks(user_id: int, username: str, per_peer: int = 20, max_peers: int
     return blocks
 
 
-COMPARE_RULES = (
-    "Тебе даны две переписки с владельцем аккаунта. Для каждого человека укажи: кем он приходится владельцу, "
-    "о чём общаются, тон. Затем отдельной строкой — знают ли эти двое друг друга (по упоминаниям). "
-    "ВАЖНО: обсуждение чужой пары не делает их парой. Не используй звёздочки и Markdown."
-)
-
-
-def spy_miss(uid: int, label: str, prefix: str = "В базе нет") -> str:
-    """Отказ с диагностикой: какая версия и сколько диалогов видит бот."""
-    try:
-        count = len(store.panel_dialogs(int(uid or 0), 500) or [])
-    except Exception:
-        count = -1
-    try:
-        store.log_event("spy_miss", f"{int(uid or 0)}:{label[:40]}")
-    except Exception:
-        pass
-    return f"«{prefix} {label}. v{BOT_VERSION}, диалогов у вас: {count}»"
-
-
 async def spy_pair(message: Message, first: str, second: str) -> None:
     uid = message.from_user.id
     a = first.lstrip("@")
     b = second.lstrip("@")
     pair = find_pair(uid, first, second)
     if pair:
-        cid, chat_id = pair
-        data = transcript(cid, chat_id)
+        cid = pair[0]
+        chat_id = pair[1]
+        did = pair[2] if len(pair) > 2 else 0
+        data = dialog_transcript(did) if did else transcript(cid, chat_id)
         if not data:
             await message.answer(spy_miss(message.from_user.id, "сообщений этого диалога"))
             return
@@ -2246,8 +2311,6 @@ async def cb_biz_unmute(cq: CallbackQuery) -> None:
         pass
 
 
-
-
 @dp.business_message(Command("id"))
 async def biz_id(message: Message) -> None:
     store.log_event("h_id", "")
@@ -2630,8 +2693,6 @@ async def biz_sovet(message: Message) -> None:
         await biz_say(message, cid, f"⚠️ Совет не получился: {type(exc).__name__}")
         return
     await biz_say(message, cid, "💡 " + pretty(advice))
-
-
 
 
 HEART_SESSIONS: dict = {}

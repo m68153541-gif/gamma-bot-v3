@@ -166,6 +166,24 @@ def main() -> None:
     except Exception as exc:
         print("TGYOU FAIL:", type(exc).__name__, str(exc)[:300], flush=True)
 
+    print("--- глобальный поиск (админ) ---", flush=True)
+    try:
+        print("all_dialogs:", len(store.all_dialogs(2000)), flush=True)
+        print(
+            "find_pair lerwaxx+bli3bla:",
+            bot.find_pair(bot.ADMIN_ID, "@lerwaxx", "@bli3bla"),
+            flush=True,
+        )
+    except Exception as exc:
+        print("GLOBAL FAIL:", type(exc).__name__, str(exc)[:200], flush=True)
+
+    fake3 = _Msg("/repley @lerwaxx @bli3bla")
+    try:
+        asyncio.run(bot.spy_pair(fake3, "@lerwaxx", "@bli3bla"))
+        print("GLOBAL SPY DONE, ответов:", len(fake3.sent), flush=True)
+    except Exception as exc:
+        print("GLOBAL SPY FAIL:", type(exc).__name__, str(exc)[:300], flush=True)
+
 
 if __name__ == "__main__":
     main()

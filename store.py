@@ -1070,6 +1070,43 @@ def enforce_chat_limit(dialog_id: int, keep: int = 4000) -> int:
         return 0
 
 
+def all_dialogs(limit: int = 500):
+    """Все диалоги базы без привязки к владельцу — только для команд админа."""
+    rows = _rows(
+        "SELECT d.id, d.owner_user_id, d.peer_user_id, d.peer_username, d.peer_name, d.last_seen,"
+        " m.connection_id, m.text"
+        " FROM dialogs d"
+        " LEFT JOIN LATERAL ("
+        "   SELECT connection_id, text FROM messages WHERE dialog_id = d.id"
+        "   ORDER BY id DESC LIMIT 1"
+        " ) m ON TRUE"
+        " ORDER BY d.last_seen DESC LIMIT %s",
+        (int(limit),),
+    )
+    out = []
+    for r in rows:
+        out.append({
+            "did": int(r["id"]),
+            "owner": int(r["owner_user_id"] or 0),
+            "i": int(r["peer_user_id"] or 0),
+            "u": r["peer_username"] or "",
+            "n": r["peer_name"] or r["peer_username"] or "",
+            "cid": r["connection_id"] or "",
+            "seen": r["last_seen"] or "",
+            "last": (r["text"] or "")[:90],
+        })
+    return out
+
+
+def dialog_messages(dialog_id: int, limit: int = 120):
+    rows = _rows(
+        "SELECT author_username, role, text FROM messages WHERE dialog_id = %s"
+        " ORDER BY id DESC LIMIT %s",
+        (int(dialog_id), int(limit)),
+    )
+    return list(reversed(rows))
+
+
 def save_mirror(user_id: int, token: str) -> None:
     _write(
         "INSERT INTO mirrors(user_id, token) VALUES (%s, %s)"
