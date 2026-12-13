@@ -63,7 +63,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.6.0"
+BOT_VERSION = "3.6.1"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -209,6 +209,32 @@ last_request = {}
 
 # ---------------- клавиатуры ----------------
 
+EMOJI = {
+    "panel": "5413767003427088671",
+    "mirror": "5415879160969071975",
+    "status": "5375461066287390062",
+    "support": "5287451959417155230",
+    "back": "5249432273257765278",
+    "menu": "5375461066287390062",
+    "first": "5418318006608501363",
+    "on": "5287451959417155230",
+    "off": "5235740815166322650",
+    "cmds": "5352693122528724986",
+    "about": "5460753627817723162",
+}
+
+
+def ce(fallback: str, key: str) -> str:
+    """Кастомный эмодзи из паков MemeEmoji/NikNgl, иначе обычный символ."""
+    cid = EMOJI.get(key, "")
+    return ('<tg-emoji emoji-id="' + cid + '">' + fallback + "</tg-emoji>") if cid else fallback
+
+
+def strip_tg(text: str) -> str:
+    """Убирает теги кастомных эмодзи — запасной вариант, если клиент их не принял."""
+    return re.sub(r"<tg-emoji[^>]*>(.*?)</tg-emoji>", r"\1", text or "", flags=re.S)
+
+
 ICON_KEYS = {
     "panel": "ico_panel",
     "mirror": "ico_mirror",
@@ -220,9 +246,12 @@ ICON_KEYS = {
 
 def button_icon(key: str):
     try:
-        return store.get_setting(0, ICON_KEYS.get(key, ""), "") or None
+        custom = store.get_setting(0, ICON_KEYS.get(key, ""), "")
+        if custom:
+            return custom
     except Exception:
-        return None
+        pass
+    return EMOJI.get(key) or None
 
 
 def make_button(text: str, emoji: str = "", icon_key: str = "", **kwargs):
@@ -262,12 +291,12 @@ def back_keyboard() -> InlineKeyboardMarkup:
 
 def menu_text(connected: bool, user_id: int = 0, business_off: bool = False) -> str:
     status = "«Активен»" if connected else "«Не подключён»"
-    mark = "✅" if connected else "⚪"
+    mark = ce("🤝", "on") if connected else ce("💤", "off")
     return (
-        "«💠 Главное меню»\n\n"
+        "«" + ce("💠", "menu") + " Главное меню»\n\n"
         f"«A-Gamma 2» · «t.me/{BOT_USERNAME}»\n\n"
         "<blockquote>"
-        f"«🎉 Первое появление · {store.first_seen(user_id)}»\n"
+        "«" + ce("🎉", "first") + f" Первое появление · {store.first_seen(user_id)}»\n"
         f"«{mark} Бизнес-бот · {status.strip('«»')}»"
         "</blockquote>"
         + ("\n\n«⚙️ Включи Business Mode в @BotFather»" if business_off else "")
@@ -275,9 +304,9 @@ def menu_text(connected: bool, user_id: int = 0, business_off: bool = False) -> 
 
 
 def commands_text(connected: bool) -> str:
-    status = "«✅ Подключено»" if connected else "«⚪ Не подключён»"
+    status = ("«" + ce("🤝", "on") + " Подключено»") if connected else ("«" + ce("💤", "off") + " Не подключён»")
     return (
-        "«⚡ Команды»\n\n"
+        "«" + ce("✨", "cmds") + " Команды»\n\n"
         f"<blockquote>«Бизнес-бот: {status.strip('«»')}»</blockquote>\n"
         "<b>«Все команды»</b>\n"
         "«/start» — главное меню\n\n"
@@ -2092,7 +2121,7 @@ async def cb_conn_status(callback: CallbackQuery) -> None:
              InlineKeyboardButton(text="🍏 Настройки iPhone", url="tg://settings")],
         ]
     )
-    await push_card(callback, "«📡 Статус»\n\n" + line, keyboard)
+    await push_card(callback, "«" + ce("⭐️", "status") + " Статус»\n\n" + line, keyboard)
 
 
 async def cb_conn_help(callback: CallbackQuery) -> None:
@@ -2104,7 +2133,7 @@ async def cb_conn_help(callback: CallbackQuery) -> None:
 async def cb_about_bot(callback: CallbackQuery) -> None:
     await callback.answer()
     text = (
-        "«📖 Что умею»\n\n"
+        "«" + ce("💡", "about") + " Что умею»\n\n"
         "<blockquote>"
         "«💬 Отвечаю на любой вопрос и держу контекст»\n"
         "«📸 Разбираю задачи с фото»\n"
