@@ -214,6 +214,18 @@ def main() -> None:
     except Exception as exc:
         print("SECOND SPY FAIL:", type(exc).__name__, str(exc)[:300], flush=True)
 
+    print("--- chat500 блок ---", flush=True)
+    got = []
+
+    async def _ans(text):
+        got.append(str(text))
+
+    try:
+        asyncio.run(bot.chat500_send(_ans, 6169326311, "@lerwaxx @bli3bla"))
+        print("CHAT500:", (got[0] if got else "нет ответа")[:200], flush=True)
+    except Exception as exc:
+        print("CHAT500 FAIL:", type(exc).__name__, str(exc)[:200], flush=True)
+
     print("--- последние события ---", flush=True)
     try:
         rows = store._rows("SELECT kind, cid, ts FROM events ORDER BY id DESC LIMIT 60")

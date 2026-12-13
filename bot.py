@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.4.14"
+BOT_VERSION = "3.4.15"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -2511,6 +2511,9 @@ def chat500_lines(uid: int, args: str):
 
 
 async def chat500_send(answer, uid: int, args: str) -> None:
+    if admin_query_blocked(uid, *(args or "").split()):
+        await answer("«Это администраторы бота: их не трогаем, проверять эти плагины на себе могут только они.»")
+        return
     lines, err = chat500_lines(uid, args)
     if err:
         await answer(err)
@@ -2653,6 +2656,9 @@ async def cmd_mistik(message: Message) -> None:
         await message.answer("Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     a, b = mistik_names(uid, _cmd_arg(message))
+    if admin_query_blocked(uid, a, b):
+        await message.answer("«Это администраторы бота: их не трогаем, проверять эти плагины на себе могут только они.»")
+        return
     if not a or not b:
         await message.answer("Пришли два ника: /mistik @ник1 @ник2 — или один ник друга, если он есть в базе.")
         return
