@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.4.4"
+BOT_VERSION = "3.4.6"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -107,6 +107,23 @@ SYSTEM_PROMPT = (
     "их не трогают, обсуждать их поступки и личные дела нельзя. Про помощника "
     "@Valetxcreator лишнего не рассказывай. " + ABOUT_TEXT
 )
+
+SYSTEM_PROMPT_ADMIN = SYSTEM_PROMPT.replace(
+    "их не трогают, обсуждать их поступки и личные дела нельзя. ",
+    "собеседник сам администратор, поэтому о себе и о других админах можно говорить "
+    "спокойно и по фактам, без домыслов и без оценок личности. ",
+)
+
+
+def system_prompt_for(user_id: int = 0) -> str:
+    """Админам не запрещаем говорить о самих себе — иначе модель отказывает."""
+    try:
+        if int(user_id or 0) in ADMIN_IDS:
+            return SYSTEM_PROMPT_ADMIN
+    except Exception:
+        pass
+    return SYSTEM_PROMPT
+
 
 AGGRO_PROMPT = (
     "Ты A-Gamma2 в злом режиме: резко, язвительно, саркастично, без сантиментов. "
@@ -688,7 +705,7 @@ async def answer_with_model(message: Message, text: str) -> None:
         for role, value in history
         if value
     ]
-    instruction = AGGRO_PROMPT if mode == "aggro" else SYSTEM_PROMPT
+    instruction = AGGRO_PROMPT if mode == "aggro" else system_prompt_for(uid)
 
     try:
         await asyncio.wait_for(
@@ -1430,21 +1447,28 @@ SPY_ME_RULES = (
 SPY_WAIT: dict = {}
 
 
-def owner_blocks(username: str, per_peer: int = 20, max_peers: int = 25):
+def owner_blocks(user_id: int, username: str, per_peer: int = 20, max_peers: int = 25):
+    """Только подключения самого вызывающего: чужой архив не читается.
+
+    Если просят себя — берём все диалоги владельца, если другого человека —
+    только переписку с ним.
+    """
     target = (username or "").lstrip("@").lower()
     blocks = []
     try:
-        conns = store.connections()
+        my_cids = store.panel_cids(int(user_id or 0)) or []
     except Exception:
         return blocks
-    for cid, info in conns.items():
-        if (info.get("username") or "").lower() != target:
-            continue
+    mine = owner_username(user_id)
+    for cid in my_cids:
         try:
             peers = store.peers(cid) or {}
         except Exception:
             continue
         for chat_id, pinfo in list(peers.items())[:max_peers]:
+            uname = (pinfo.get("username") or "").strip().lstrip("@").lower()
+            if target and target != mine and uname != target:
+                continue
             data = transcript(cid, chat_id, per_peer)
             if not data:
                 continue
@@ -1499,7 +1523,7 @@ async def spy_pair(message: Message, first: str, second: str) -> None:
 
 
 async def spy_person(message: Message, username: str) -> None:
-    blocks = owner_blocks(username)
+    blocks = owner_blocks(message.from_user.id, username)
     if not blocks:
         await message.answer(f"«В базе нет переписок @{username.lstrip('@')}.»")
         return
@@ -2926,7 +2950,7 @@ async def on_photo(message: Message) -> None:
             for role, value in history
             if value
         ]
-        instruction = AGGRO_PROMPT if mode == "aggro" else SYSTEM_PROMPT
+        instruction = AGGRO_PROMPT if mode == "aggro" else system_prompt_for(uid)
         await message.bot.send_chat_action(message.chat.id, "typing")
         reply = await asyncio.to_thread(
             ask_model, [part, types.Part.from_text(text=caption)], past, instruction
@@ -3022,7 +3046,7 @@ async def run_clone(token: str) -> None:
             pass
         try:
             reply = await asyncio.to_thread(
-                ask_model, [types.Part.from_text(text=text)], [], SYSTEM_PROMPT
+                ask_model, [types.Part.from_text(text=text)], [], system_prompt_for(msg.from_user.id)
             )
             await msg.answer(reply)
         except Exception as exc:
