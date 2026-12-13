@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.4.3"
+BOT_VERSION = "3.4.4"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -769,6 +769,45 @@ class OnlyOwnChat(BaseMiddleware):
         return await handler(event, data)
 
 
+class BizOwnerOnly(BaseMiddleware):
+    """Команды в бизнес-чате выполняет только владелец подключения.
+
+    Если бот подключён у обеих сторон переписки, одно и то же сообщение
+    приходит дважды: через подключение автора и через подключение собеседника.
+    Во второй доставке владельцем подключения оказывается собеседник, и
+    команда срабатывала второй раз от его имени. Проверка стоит на уровне
+    апдейта, потому что точечные обработчики команд перехватывают сообщение
+    раньше общего.
+    """
+
+    async def __call__(self, handler, event, data):
+        try:
+            msg = getattr(event, "business_message", None)
+            if msg is not None:
+                cid = getattr(msg, "business_connection_id", "") or ""
+                text = (
+                    getattr(msg, "text", None)
+                    or getattr(msg, "caption", None)
+                    or ""
+                ).strip()
+                if cid and text.startswith("/"):
+                    owner = 0
+                    try:
+                        owner = int((store.connections().get(cid) or {}).get("user_id") or 0)
+                    except Exception:
+                        owner = 0
+                    sender = int(msg.from_user.id) if getattr(msg, "from_user", None) else 0
+                    if owner and sender and sender != owner:
+                        try:
+                            store.log_event("cmd_from_peer", cid)
+                        except Exception:
+                            pass
+                        return None
+        except Exception:
+            pass
+        return await handler(event, data)
+
+
 class EventLog(BaseMiddleware):
     async def __call__(self, handler, event, data):
         try:
@@ -811,6 +850,7 @@ class GateMiddleware(BaseMiddleware):
         return await handler(event, data)
 
 
+dp.update.outer_middleware(BizOwnerOnly())
 dp.update.outer_middleware(EventLog())
 dp.message.middleware(OnlyOwnChat())
 dp.message.middleware(GateMiddleware())
@@ -2562,22 +2602,6 @@ async def _handle_business_message(message: Message) -> None:
     raw = (message.text or "").strip()
     if raw.startswith("/"):
         name = raw.split()[0][1:].split("@")[0].lower()
-        # Команда выполняется только для владельца подключения. Если бот
-        # подключён у обеих сторон, одно сообщение приходит дважды: через
-        # подключение автора и через подключение собеседника. Второй раз
-        # команда срабатывала от имени собеседника — такую доставку убираем.
-        try:
-            conn_owner = int((store.connections().get(cid) or {}).get("user_id") or 0)
-        except Exception:
-            conn_owner = 0
-        sender_id = int(message.from_user.id) if message.from_user else 0
-        if conn_owner and sender_id and sender_id != conn_owner:
-            await _drop_cmd(message, cid)
-            try:
-                store.log_event("cmd_from_peer", cid)
-            except Exception:
-                pass
-            return
         handler = BIZ_COMMANDS.get(name)
         if handler is not None:
             try:
