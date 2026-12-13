@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.4.7"
+BOT_VERSION = "3.4.8"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -1008,9 +1008,37 @@ def owner_username(user_id: int) -> str:
 
 
 def find_peer(user_id: int, query: str):
+    """Ищет собеседника сначала в dialogs, потом в peers.
+
+    В peers юзернейм мог не сохраниться, поэтому основной источник — dialogs.
+    """
     q = (query or "").strip().lstrip("@").lower()
     if not q:
         return None
+    mine = (owner_username(user_id) or "").lower()
+    if mine and q == mine:
+        return None
+    try:
+        dialogs = store.panel_dialogs(int(user_id), 500) or []
+    except Exception:
+        dialogs = []
+    exact = None
+    loose = None
+    for d in dialogs:
+        u = (d.get("u") or "").strip().lstrip("@").lower()
+        n = (d.get("n") or "").lower()
+        if u and u == q:
+            exact = d
+            break
+        if loose is None and ((u and q in u) or (n and q in n)):
+            loose = d
+    pick = exact or loose
+    if pick:
+        return (
+            pick.get("cid") or "",
+            int(pick["i"]),
+            {"username": pick.get("u") or "", "name": pick.get("n") or ""},
+        )
     for cid in store.panel_cids(user_id) or []:
         try:
             peers = store.peers(cid) or {}
@@ -1024,6 +1052,7 @@ def find_peer(user_id: int, query: str):
             if name and q in name:
                 return cid, chat_id, info
     return None
+
 
 
 def transcript(connection_id: str, chat_id: int, limit: int = 120) -> str:
@@ -1213,30 +1242,29 @@ def find_pair(uid: int, first: str, second: str):
     """Ищет чат двух людей. Один из них может быть владельцем подключения."""
     a = first.strip().lstrip("@").lower()
     b = second.strip().lstrip("@").lower()
-    want = {a, b}
-    try:
-        conns = store.connections()
-    except Exception:
-        conns = {}
-    for cid in store.panel_cids(uid) or []:
-        info = conns.get(cid) or {}
-        owner = (info.get("username") or "").lower()
+    if not a or not b or a == b:
+        return None
+    mine = (owner_username(uid) or "").lower()
+    if not mine:
         try:
-            peers = store.peers(cid) or {}
+            conns = store.connections()
+            for cid in store.panel_cids(uid) or []:
+                name = ((conns.get(cid) or {}).get("username") or "").lower()
+                if name:
+                    mine = name
+                    break
         except Exception:
-            continue
-        by_name = {}
-        for chat_id, pinfo in peers.items():
-            uname = (pinfo.get("username") or "").lower()
-            if uname:
-                by_name[uname] = chat_id
-        if owner and owner in want:
-            other = (want - {owner}).pop() if len(want - {owner}) else ""
-            if other and other in by_name:
-                return cid, by_name[other]
-        if a in by_name and b in by_name and a != b:
-            return cid, by_name[a]
+            mine = ""
+    if mine and mine in (a, b):
+        other = b if a == mine else a
+        found = find_peer(uid, other)
+        return (found[0], found[1]) if found else None
+    p1 = find_peer(uid, a)
+    p2 = find_peer(uid, b)
+    if p1 and p2 and int(p1[1]) == int(p2[1]):
+        return p1[0], p1[1]
     return None
+
 
 
 def chat_lines(cid: str, chat_id: int, limit: int = 100) -> list:

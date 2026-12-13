@@ -97,5 +97,20 @@ def main() -> None:
         print("ОШИБКА:", type(exc).__name__, str(exc)[:200], flush=True)
 
 
+    print("--- поиск собеседника и пары ---", flush=True)
+    try:
+        print("find_peer lerwaxx:", bot.find_peer(bot.ADMIN_ID, "@lerwaxx"), flush=True)
+        print("find_peer bli3bla:", bot.find_peer(bot.ADMIN_ID, "@bli3bla"), flush=True)
+        print(
+            "find_pair liarokii+lerwaxx:",
+            bot.find_pair(bot.ADMIN_ID, "@liarokii", "@lerwaxx"),
+            flush=True,
+        )
+        dialogs = store.panel_dialogs(bot.ADMIN_ID, 50)
+        print("dialogs:", [(d.get("u"), d.get("n"), d.get("i")) for d in dialogs], flush=True)
+    except Exception as exc:
+        print("ОШИБКА поиска:", type(exc).__name__, str(exc)[:200], flush=True)
+
+
 if __name__ == "__main__":
     main()
