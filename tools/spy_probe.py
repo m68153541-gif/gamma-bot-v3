@@ -4,6 +4,7 @@
 обычного чата на вопрос про администраторов.
 """
 
+import asyncio
 import os
 import sys
 
@@ -110,6 +111,52 @@ def main() -> None:
         print("dialogs:", [(d.get("u"), d.get("n"), d.get("i")) for d in dialogs], flush=True)
     except Exception as exc:
         print("ОШИБКА поиска:", type(exc).__name__, str(exc)[:200], flush=True)
+
+
+    print("--- полный путь /repley ---", flush=True)
+
+    class _Chat:
+        id = bot.ADMIN_ID
+
+    class _User:
+        id = bot.ADMIN_ID
+        username = "liarokii"
+        full_name = "Godd"
+        first_name = "Godd"
+        last_name = ""
+
+    class _Bot:
+        async def send_chat_action(self, *a, **k):
+            return True
+
+    class _Msg:
+        def __init__(self, text):
+            self.text = text
+            self.chat = _Chat()
+            self.from_user = _User()
+            self.bot = _Bot()
+            self.sent = []
+
+        async def answer(self, text, **kw):
+            self.sent.append(str(text))
+            print("SPY SENT:", str(text)[:400].replace("\n", " | "), flush=True)
+
+    try:
+        pair = bot.find_pair(bot.ADMIN_ID, "@liarokii", "@lerwaxx")
+        print("pair:", pair, flush=True)
+        if pair:
+            tx = bot.transcript(pair[0], pair[1], 20)
+            print("transcript len:", len(tx), flush=True)
+            print("transcript preview:", tx[:160].replace("\n", " | "), flush=True)
+    except Exception as exc:
+        print("TX FAIL:", type(exc).__name__, str(exc)[:200], flush=True)
+
+    fake = _Msg("/repley @liarokii @lerwaxx")
+    try:
+        asyncio.run(bot.spy_pair(fake, "@liarokii", "@lerwaxx"))
+        print("SPY DONE, ответов:", len(fake.sent), flush=True)
+    except Exception as exc:
+        print("SPY FAIL:", type(exc).__name__, str(exc)[:300], flush=True)
 
 
 if __name__ == "__main__":
