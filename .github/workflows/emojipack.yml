@@ -1,0 +1,43 @@
+name: Emoji pack
+
+on:
+  workflow_dispatch:
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Dump sets
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python - <<'PY'
+          import asyncio, os
+          from aiogram import Bot
+
+          async def main():
+              bot = Bot(token=os.environ["TELEGRAM_BOT_TOKEN"])
+              for name in ("MemeEmoji", "NikNgl"):
+                  try:
+                      st = await bot.get_sticker_set(name)
+                  except Exception as exc:
+                      print("FAIL", name, type(exc).__name__, str(exc)[:120], flush=True)
+                      continue
+                  print("SET", name, st.title, "count=", len(st.stickers or []), flush=True)
+                  for s in (st.stickers or []):
+                      cid = getattr(s, "custom_emoji_id", None)
+                      if cid:
+                          print("ITEM", s.emoji, cid, flush=True)
+              try:
+                  await bot.session.close()
+              except Exception:
+                  pass
+
+          asyncio.run(main())
+          PY
