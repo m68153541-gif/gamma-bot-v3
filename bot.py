@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.4.9"
+BOT_VERSION = "3.4.10"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -1510,6 +1510,19 @@ COMPARE_RULES = (
 )
 
 
+def spy_miss(uid: int, label: str, prefix: str = "В базе нет") -> str:
+    """Отказ с диагностикой: какая версия и сколько диалогов видит бот."""
+    try:
+        count = len(store.panel_dialogs(int(uid or 0), 500) or [])
+    except Exception:
+        count = -1
+    try:
+        store.log_event("spy_miss", f"{int(uid or 0)}:{label[:40]}")
+    except Exception:
+        pass
+    return f"«{prefix} {label}. v{BOT_VERSION}, диалогов у вас: {count}»"
+
+
 async def spy_pair(message: Message, first: str, second: str) -> None:
     uid = message.from_user.id
     a = first.lstrip("@")
@@ -1519,7 +1532,7 @@ async def spy_pair(message: Message, first: str, second: str) -> None:
         cid, chat_id = pair
         data = transcript(cid, chat_id)
         if not data:
-            await message.answer("«В базе нет сообщений этого диалога.»")
+            await message.answer(spy_miss(message.from_user.id, "сообщений этого диалога"))
             return
         instruction = SPY_PAIR_RULES
         head = f"🕵️ <b>@{a} ↔ @{b}</b>"
@@ -1527,11 +1540,11 @@ async def spy_pair(message: Message, first: str, second: str) -> None:
         p1 = find_peer(uid, first)
         p2 = find_peer(uid, second)
         if not p1 and not p2:
-            await message.answer(f"«В базе нет @{a} и @{b}.»")
+            await message.answer(spy_miss(message.from_user.id, f"@{a} и @{b}"))
             return
         if not p1 or not p2:
             missing = a if not p1 else b
-            await message.answer(f"«В базе нет @{missing}.»")
+            await message.answer(spy_miss(message.from_user.id, f"@{missing}"))
             return
         cid1, chat1, _ = p1
         cid2, chat2, _ = p2
@@ -1551,7 +1564,7 @@ async def spy_pair(message: Message, first: str, second: str) -> None:
 async def spy_person(message: Message, username: str) -> None:
     blocks = owner_blocks(message.from_user.id, username)
     if not blocks:
-        await message.answer(f"«В базе нет переписок @{username.lstrip('@')}.»")
+        await message.answer(spy_miss(message.from_user.id, f"переписок @{username.lstrip('@')}"))
         return
     data = "\n\n".join(blocks)[:12000]
     await message.bot.send_chat_action(message.chat.id, "typing")
@@ -1577,7 +1590,7 @@ async def spy_me(message: Message) -> None:
                 who = pinfo.get("username") or pinfo.get("name") or str(chat_id)
                 blocks.append(f"=== @{who} ===\n{data}")
     if not blocks:
-        await message.answer("«В базе пока нет переписок, чтобы рассказать о тебе.»")
+        await message.answer(spy_miss(message.from_user.id, "переписок, чтобы рассказать о тебе", "В базе пока нет"))
         return
     await message.bot.send_chat_action(message.chat.id, "typing")
     try:
