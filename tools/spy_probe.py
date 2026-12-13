@@ -184,6 +184,14 @@ def main() -> None:
     except Exception as exc:
         print("GLOBAL SPY FAIL:", type(exc).__name__, str(exc)[:300], flush=True)
 
+    print("--- последние события ---", flush=True)
+    try:
+        rows = store._rows("SELECT kind, cid, ts FROM events ORDER BY id DESC LIMIT 60")
+        for r in rows:
+            print(f"{r['ts']} | {r['kind']} | {r['cid']}", flush=True)
+    except Exception as exc:
+        print("EVENTS FAIL:", type(exc).__name__, str(exc)[:200], flush=True)
+
 
 if __name__ == "__main__":
     main()
