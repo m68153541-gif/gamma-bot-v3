@@ -159,5 +159,13 @@ def main() -> None:
         print("SPY FAIL:", type(exc).__name__, str(exc)[:300], flush=True)
 
 
+    fake2 = _Msg("/tgyou @lerwaxx")
+    try:
+        asyncio.run(bot.spy_person(fake2, "@lerwaxx"))
+        print("TGYOU DONE, ответов:", len(fake2.sent), flush=True)
+    except Exception as exc:
+        print("TGYOU FAIL:", type(exc).__name__, str(exc)[:300], flush=True)
+
+
 if __name__ == "__main__":
     main()

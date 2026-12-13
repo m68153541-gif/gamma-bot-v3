@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.4.8"
+BOT_VERSION = "3.4.9"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -1477,7 +1477,7 @@ SPY_WAIT: dict = {}
 
 
 def owner_blocks(user_id: int, username: str, per_peer: int = 20, max_peers: int = 25):
-    """Только подключения самого вызывающего: чужой архив не читается.
+    """Строит блоки переписки из dialogs: чужой архив не читается.
 
     Если просят себя — берём все диалоги владельца, если другого человека —
     только переписку с ним.
@@ -1485,24 +1485,21 @@ def owner_blocks(user_id: int, username: str, per_peer: int = 20, max_peers: int
     target = (username or "").lstrip("@").lower()
     blocks = []
     try:
-        my_cids = store.panel_cids(int(user_id or 0)) or []
+        dialogs = store.panel_dialogs(int(user_id or 0), 500) or []
     except Exception:
         return blocks
-    mine = owner_username(user_id)
-    for cid in my_cids:
-        try:
-            peers = store.peers(cid) or {}
-        except Exception:
+    mine = (owner_username(user_id) or "").lower()
+    for d in dialogs:
+        uname = (d.get("u") or "").strip().lstrip("@").lower()
+        if target and target != mine and uname != target:
             continue
-        for chat_id, pinfo in list(peers.items())[:max_peers]:
-            uname = (pinfo.get("username") or "").strip().lstrip("@").lower()
-            if target and target != mine and uname != target:
-                continue
-            data = transcript(cid, chat_id, per_peer)
-            if not data:
-                continue
-            who = pinfo.get("username") or pinfo.get("name") or str(chat_id)
-            blocks.append(f"=== @{who} ===\n{data}")
+        data = transcript(d.get("cid") or "", int(d.get("i") or 0), per_peer)
+        if not data:
+            continue
+        who = d.get("u") or d.get("n") or str(d.get("i") or "")
+        blocks.append(f"=== @{who} ===\n{data}")
+        if len(blocks) >= max_peers:
+            break
     return blocks
 
 
