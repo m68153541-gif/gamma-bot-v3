@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.4.11"
+BOT_VERSION = "3.4.12"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -1557,7 +1557,7 @@ def owner_blocks(user_id: int, username: str, per_peer: int = 20, max_peers: int
         except Exception:
             dialogs = []
         for d in dialogs:
-            if int(d["owner"]) != int(wanted):
+            if int(d["owner"]) != int(wanted) and int(d["i"]) != int(wanted):
                 continue
             data = dialog_transcript(int(d["did"]), per_peer)
             if not data:
