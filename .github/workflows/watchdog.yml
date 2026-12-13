@@ -1,8 +1,11 @@
 name: Bot watchdog
 
 on:
+  workflow_run:
+    workflows: ["bot"]
+    types: [completed]
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -20,7 +23,6 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Is bot alive
-        id: alive
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
@@ -43,14 +45,24 @@ jobs:
           with open("alive.txt", "w") as f:
               f.write("1" if alive else "0")
           PY
-      - name: Restart bot
-        if: hashFiles('alive.txt') != ''
+      - name: Restart bot if needed
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRIGGER: ${{ github.event_name }}
         run: |
           alive=$(cat alive.txt)
-          echo "alive=$alive"
-          if [ "$alive" != "1" ]; then
-            gh workflow run bot.yml -R "${{ github.repository }}" ||             gh workflow run bot.yml -R "${{ github.repository }}"
-            echo "bot restart requested"
+          echo "alive=$alive trigger=$TRIGGER"
+          state=$(gh api "repos/${{ github.repository }}/actions/workflows/bot.yml/runs?per_page=1" --jq '.workflow_runs[0].status' || echo none)
+          echo "bot status=$state"
+          case "$state" in
+            in_progress|queued|waiting|requested)
+              echo "бот уже запущен, перезапуск не нужен"
+              exit 0
+              ;;
+          esac
+          if [ "$alive" = "1" ] && [ "$TRIGGER" != "workflow_run" ]; then
+            echo "бот жив, ничего не делаю"
+            exit 0
           fi
+          gh workflow run bot.yml -R "${{ github.repository }}"
+          echo "перезапуск бота запрошен"
