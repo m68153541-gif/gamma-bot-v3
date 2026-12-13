@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.5.0"
+BOT_VERSION = "3.5.1"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -2229,6 +2229,41 @@ async def _save_connection_event(connection) -> None:
         pass
 
 
+async def media_download_save(bot, mid: int, file_id: str, mime: str) -> bool:
+    """Скачивает файл по file_id и кладёт в media_blobs: годится и для новых, и для старых."""
+    try:
+        f = await bot.get_file(file_id)
+    except Exception as exc:
+        try:
+            store.log_event("media_get_" + type(exc).__name__, str(mid))
+        except Exception:
+            pass
+        return False
+    buf = io.BytesIO()
+    try:
+        await bot.download_file(f.file_path, destination=buf)
+    except Exception as exc:
+        try:
+            store.log_event("media_dl_" + type(exc).__name__, str(mid))
+        except Exception:
+            pass
+        return False
+    data = buf.getvalue()
+    if not data or len(data) > 10 * 1024 * 1024:
+        return False
+    try:
+        await asyncio.to_thread(
+            store.save_media_blob, int(mid), mime, base64.b64encode(data).decode()
+        )
+    except Exception as exc:
+        try:
+            store.log_event("media_save_" + type(exc).__name__, str(mid))
+        except Exception:
+            pass
+        return False
+    return True
+
+
 async def save_media_copy(message: Message, cid: str) -> None:
     """Скачивает медиа из чата и кладёт в базу, чтобы Панелька его проигрывала."""
     kind = media_kind(message)
@@ -2243,21 +2278,50 @@ async def save_media_copy(message: Message, cid: str) -> None:
         )
         if mid is None:
             return
-        buf = io.BytesIO()
-        await message.bot.download(file_id, destination=buf)
-        data = buf.getvalue()
-        if not data or len(data) > 5 * 1024 * 1024:
-            return
         if kind == "voice":
             mime = "audio/ogg"
         elif kind in {"round", "video_note", "video"}:
             mime = "video/mp4"
         else:
             mime = "image/jpeg"
-        await asyncio.to_thread(store.save_media_blob, mid, mime, base64.b64encode(data).decode())
-        print(f"[media] сохранено в базу: id={mid} {len(data)} байт", flush=True)
+        ok = await media_download_save(message.bot, mid, file_id, mime)
+        print(f"[media] {'сохранено' if ok else 'не сохранено'} в базу: id={mid} kind={kind}", flush=True)
     except Exception as exc:
         print(f"[media] не сохранено: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
+
+
+MEDIA_BACKFILL_RUNNING = False
+
+
+async def backfill_media(bot) -> None:
+    """Проходит по всей базе и докачивает медиа, у которого есть file_id, но нет данных."""
+    global MEDIA_BACKFILL_RUNNING
+    if MEDIA_BACKFILL_RUNNING:
+        return
+    MEDIA_BACKFILL_RUNNING = True
+    ok = fail = 0
+    try:
+        for _ in range(40):
+            rows = await asyncio.to_thread(store.media_missing, 100)
+            if not rows:
+                break
+            for row in rows:
+                mime = "audio/ogg" if row["media"] == "voice" else (
+                    "video/mp4" if row["media"] in {"round", "video", "video_note"} else "image/jpeg"
+                )
+                if await media_download_save(bot, row["id"], row["file_id"], mime):
+                    ok += 1
+                else:
+                    fail += 1
+                await asyncio.sleep(0.2)
+            print(f"[backfill] сохранено {ok}, ошибок {fail}", flush=True)
+        print(f"[backfill] готово: ok={ok}, fail={fail}", flush=True)
+        try:
+            store.log_event("media_backfill", f"ok={ok} fail={fail}")
+        except Exception:
+            pass
+    finally:
+        MEDIA_BACKFILL_RUNNING = False
 
 
 def conn_owner(cid: str) -> int:
@@ -4097,6 +4161,7 @@ async def main() -> None:
     asyncio.create_task(panel_refresh_loop())
     asyncio.create_task(heartbeat_loop())
     asyncio.create_task(watch_connections(bot))
+    asyncio.create_task(backfill_media(bot))
     if not MIRRORS_OFF:
         asyncio.create_task(mirrors_loop())
     print("[boot] перехожу в polling, жду /start", flush=True)

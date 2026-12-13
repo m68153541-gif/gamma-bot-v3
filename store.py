@@ -1034,6 +1034,21 @@ def save_media_blob(message_id: int, mime: str, data_b64: str) -> None:
     )
 
 
+def media_missing(limit: int = 100):
+    """Сообщения с медиа и file_id, для которых в media_blobs нет данных."""
+    rows = _rows(
+        "SELECT m.id, m.file_id, m.media FROM messages m"
+        " LEFT JOIN media_blobs b ON b.message_id = m.id"
+        " WHERE m.media <> '' AND m.file_id <> '' AND b.message_id IS NULL"
+        " ORDER BY m.id DESC LIMIT %s",
+        (int(limit),),
+    )
+    return [
+        {"id": int(r["id"]), "file_id": r["file_id"] or "", "media": r["media"] or ""}
+        for r in rows
+    ]
+
+
 def cids_for_user(user_id: int) -> list:
     rows = connections()
     return [cid for cid, info in rows.items() if int(info.get("user_id") or 0) == int(user_id)]
