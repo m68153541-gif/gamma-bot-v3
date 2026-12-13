@@ -62,7 +62,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
     except Exception:
         return False
-BOT_VERSION = "3.5.2"
+BOT_VERSION = "3.5.3"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
@@ -3190,88 +3190,119 @@ def ts_dayhour(ts: str):
     return day, hour
 
 
-def last_facts(target: str, dialogs) -> dict:
+def ts_label(ts: str) -> str:
+    try:
+        d = datetime.fromisoformat((ts or "").replace("Z", "+00:00"))
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=timezone.utc)
+        return d.astimezone(YEK_TZ).strftime("%d.%m %H:%M")
+    except Exception:
+        return ""
+
+
+def last_report(target: str) -> dict:
     t = (target or "").strip().lstrip("@").lower()
-    rows = []
+    try:
+        dialogs = store.all_dialogs(2000)
+    except Exception:
+        dialogs = []
+    try:
+        ids = global_users_map()
+    except Exception:
+        ids = {}
+    tid = ids.get(t)
+    picked = []
     for d in dialogs:
-        try:
-            got = store.dialog_rows(int(d["did"]), 400)
-        except Exception:
-            got = []
-        for row in got:
-            who = (row.get("author_username") or "").strip().lstrip("@").lower()
-            if who and who == t:
-                rows.append((d, row))
-    if not rows:
+        u = (d.get("u") or "").strip().lstrip("@").lower()
+        if u == t:
+            other = ""
+            try:
+                info = store.user_info(int(d.get("owner") or 0)) or {}
+                other = (info.get("username") or "").strip().lstrip("@")
+            except Exception:
+                other = ""
+            picked.append((d, other or ("владелец " + str(d.get("owner") or ""))))
+        elif tid and int(d.get("owner") or 0) == int(tid):
+            picked.append((d, (d.get("u") or "").strip().lstrip("@") or d.get("n") or "без ника"))
+    if not picked:
         return {}
-    by_peer, mine, mood, days = {}, {}, {}, {}
-    for d, row in rows:
-        name = spy_name(d)
-        by_peer[name] = by_peer.get(name, 0) + 1
-        if (row.get("role") or "") != "me":
-            mine[name] = mine.get(name, 0) + 1
-        text = row.get("text") or ""
-        love = affection_hits(text)
-        anger = anger_hits(text)
-        if love or anger:
-            cur = mood.get(name) or {"love": 0, "anger": 0}
-            cur["love"] += love
-            cur["anger"] += anger
-            mood[name] = cur
-        got = ts_dayhour(row.get("ts") or "")
-        if got:
-            day, hour = got
-            days.setdefault(day, set()).add(hour)
+    peers = {}
+    days = {}
+    total = 0
+    for d, other in picked:
+        try:
+            rows = store.dialog_rows(int(d["did"]), 600)
+        except Exception:
+            rows = []
+        mine = theirs = love = anger = 0
+        last = ""
+        for row in rows:
+            who = (row.get("author_username") or "").strip().lstrip("@").lower()
+            text = row.get("text") or ""
+            if who == t:
+                mine += 1
+                love += affection_hits(text)
+                anger += anger_hits(text)
+                got = ts_dayhour(row.get("ts") or "")
+                if got:
+                    days.setdefault(got[0], set()).add(got[1])
+                last = row.get("ts") or last
+            else:
+                theirs += 1
+        total += mine
+        cur = peers.get(other) or {"mine": 0, "theirs": 0, "last": "", "love": 0, "anger": 0}
+        cur["mine"] += mine
+        cur["theirs"] += theirs
+        cur["love"] += love
+        cur["anger"] += anger
+        if last and last > (cur["last"] or ""):
+            cur["last"] = last
+        peers[other] = cur
     per_day = "н/д"
     if days:
-        total = sum(len(v) for v in days.values())
-        per_day = str(round(total / len(days), 1))
-    samples = []
-    for d, row in rows[-40:]:
-        text = (row.get("text") or "").strip()
-        if text:
-            samples.append(spy_name(d) + ": " + text[:200])
-    love_top = max(mood.items(), key=lambda kv: kv[1]["love"])
-    anger_top = max(mood.items(), key=lambda kv: kv[1]["anger"])
-    return {
-        "total": len(rows),
-        "by_peer": sorted(by_peer.items(), key=lambda kv: kv[1], reverse=True)[:3],
-        "mine": sorted(mine.items(), key=lambda kv: kv[1], reverse=True)[:3],
-        "per_day": per_day,
-        "love": (love_top[0], love_top[1]["love"]),
-        "anger": (anger_top[0], anger_top[1]["anger"]),
-        "samples": samples[-20:],
-    }
+        per_day = str(round(sum(len(v) for v in days.values()) / len(days), 1))
+    return {"target": t, "total": total, "per_day": per_day,
+            "peers": sorted(peers.items(), key=lambda kv: kv[1]["mine"], reverse=True)}
 
 
-def last_facts_text(target: str, facts: dict) -> str:
-    label = "@" + (target or "").strip().lstrip("@")
-    peers = "\n".join("  " + name + " — " + str(cnt) for name, cnt in facts["by_peer"]) or "  нет данных"
-    mine = "\n".join("  " + name + " — " + str(cnt) for name, cnt in facts["mine"]) or "  нет данных"
-    return ("\U0001F4C8 " + label + " по базе, цифры приблизительные\n"
-            "сообщений от него: " + str(facts["total"]) + "\n"
-            "часов в сутки в сети: " + str(facts["per_day"]) + "\n"
-            "больше всего пишет:\n" + peers + "\n"
-            "а ему пишут:\n" + mine + "\n"
-            "милее с: " + facts["love"][0] + " (" + str(facts["love"][1]) + ")\n"
-            "злее с: " + facts["anger"][0] + " (" + str(facts["anger"][1]) + ")")
+def last_peer_label(name: str) -> str:
+    name = (name or "").strip()
+    if not name:
+        return "без ника"
+    if " " in name or name.startswith("владелец"):
+        return name
+    return name if name.startswith("@") else "@" + name
 
 
-def last_facts_prompt(target: str, facts: dict) -> str:
+def last_report_text(rep: dict) -> str:
+    peers = rep["peers"]
     lines = [
-        "Человек: @" + (target or "").strip().lstrip("@"),
-        "Всего его сообщений в базе: " + str(facts["total"]),
-        "Среднее число разных часов в сутки с его сообщениями: " + str(facts["per_day"]),
+        "\U0001F4CA @" + rep["target"] + " по базе: цифры из сообщений, не догадки",
+        "Сообщений от него: " + str(rep["total"]) + "; примерно часов в сутки в сети: " + str(rep["per_day"]),
+        "",
+        "С кем общается:",
     ]
-    for name, cnt in facts["by_peer"]:
-        lines.append("Пишет " + name + ": " + str(cnt) + " сообщ.")
-    for name, cnt in facts["mine"]:
-        lines.append("От " + name + " ему: " + str(cnt) + " сообщ.")
-    lines.append("Нежность: " + facts["love"][0] + " — " + str(facts["love"][1]) + " совпадений")
-    lines.append("Злость: " + facts["anger"][0] + " — " + str(facts["anger"][1]) + " совпадений")
-    lines.append("")
-    lines.append("Примеры его фраз:")
-    lines.extend(facts["samples"])
+    shown = peers[:15]
+    for name, st in shown:
+        extra = ""
+        if st["love"]:
+            extra += "; нежность: " + str(st["love"])
+        if st["anger"]:
+            extra += "; злость: " + str(st["anger"])
+        lines.append("• " + last_peer_label(name) + " — от него " + str(st["mine"]) +
+                     ", ему " + str(st["theirs"]) + "; последняя активность: " +
+                     (ts_label(st["last"]) or "нет даты") + extra)
+    if len(peers) > len(shown):
+        lines.append("…и ещё " + str(len(peers) - len(shown)) + " собеседников")
+    if peers:
+        love_top = max(peers, key=lambda kv: kv[1]["love"])
+        anger_top = max(peers, key=lambda kv: kv[1]["anger"])
+        if love_top[1]["love"]:
+            lines.append("Милее всего пишет: " + last_peer_label(love_top[0]) +
+                         " (" + str(love_top[1]["love"]) + " нежных фраз)")
+        if anger_top[1]["anger"]:
+            lines.append("Злее всего пишет: " + last_peer_label(anger_top[0]) +
+                         " (" + str(anger_top[1]["anger"]) + " резких фраз)")
     return "\n".join(lines)
 
 
@@ -3331,28 +3362,17 @@ async def cmd_last(message: Message) -> None:
     if not target:
         await message.answer("Пришли юзернейм: /last @ник")
         return
-    dialogs = spy_target_dialogs(target)
-    if not dialogs:
-        await message.answer(spy_miss(uid, "@" + target))
-        return
     try:
         store.log_event("h_last", str(uid) + ":" + target[:40])
     except Exception:
         pass
-    facts = await asyncio.to_thread(last_facts, target, dialogs)
-    if not facts:
-        await message.answer("«В этих диалогах не нашлось сообщений от @" + target + ".»")
+    rep = await asyncio.to_thread(last_report, target)
+    if not rep:
+        await message.answer("«В базе нет сообщений от @" + target + ".»")
         return
-    try:
-        out = await asyncio.to_thread(db_ask, LAST_RULES, last_facts_prompt(target, facts))
-    except Exception:
-        out = ""
-    if not out:
-        await message.answer(last_facts_text(target, facts))
-        return
-    text = "\U0001F4CA Отчёт по @" + target + "\n\n" + pretty(out)
+    text = last_report_text(rep)
     for chunk in [text[i:i + TG_LIMIT] for i in range(0, len(text), TG_LIMIT)]:
-        await message.answer(chunk, parse_mode="HTML")
+        await message.answer(chunk)
 
 
 @dp.callback_query(F.data.startswith("mys:"))

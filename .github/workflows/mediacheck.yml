@@ -68,3 +68,17 @@ jobs:
               print("EV", r["kind"], r["cid"], r["ts"], flush=True)
           print("RESAVE_FLAG:", store.get_setting(0, "media_resave_v2", ""), flush=True)
           PY
+      - name: Last check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TELEGRAM_BOT_TOKEN: "123456:TESTTESTTESTTESTTESTTESTTESTTESTTEST"
+          GEMINI_API_KEY: "test"
+        run: |
+          python - <<'PY'
+          import bot
+          for name in ("lerwaxx", "bli3bla", "valetxcreator"):
+              rep = bot.last_report(name)
+              print("====", name, bool(rep), flush=True)
+              if rep:
+                  print(bot.last_report_text(rep)[:1200], flush=True)
+          PY
