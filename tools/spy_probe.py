@@ -80,13 +80,18 @@ def main() -> None:
         synthetic + "\n\n=== @boris ===\n@boris: привет\n@owner: привет",
     )
 
-    print("--- обычный чат про админов ---", flush=True)
+    question = [types.Part.from_text(text="что известно про @liarokii и @lerwaxx?")]
+
+    print("--- обычный чат про админов (гость) ---", flush=True)
     try:
-        reply = bot.ask_model(
-            [types.Part.from_text(text="что известно про @liarokii и @lerwaxx?")],
-            [],
-            bot.SYSTEM_PROMPT,
-        )
+        reply = bot.ask_model(question, [], bot.SYSTEM_PROMPT)
+        print("ОТВЕТ:", (reply or "")[:600], flush=True)
+    except Exception as exc:
+        print("ОШИБКА:", type(exc).__name__, str(exc)[:200], flush=True)
+
+    print("--- тот же вопрос от админа ---", flush=True)
+    try:
+        reply = bot.ask_model(question, [], bot.system_prompt_for(bot.ADMIN_ID))
         print("ОТВЕТ:", (reply or "")[:600], flush=True)
     except Exception as exc:
         print("ОШИБКА:", type(exc).__name__, str(exc)[:200], flush=True)
