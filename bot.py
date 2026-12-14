@@ -4290,6 +4290,30 @@ async def watch_connections(bot) -> None:
                 print(f"[watch] {cid}: {type(exc).__name__}", flush=True)
 
 
+async def http_health_loop() -> None:
+    """Health-сервер для Render: бот без HTTP-порта иначе не признаётся Live."""
+    try:
+        from aiohttp import web
+    except Exception as exc:
+        print(f"[health] aiohttp web недоступен: {type(exc).__name__}", flush=True)
+        return
+    port = int(os.getenv("PORT") or "10000")
+    app = web.Application()
+
+    async def ok(_request: "web.Request"):
+        return web.Response(text="ok", content_type="text/plain")
+
+    app.router.add_get("/", ok)
+    app.router.add_get("/healthz", ok)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
+    print(f"[health] слушаю 0.0.0.0:{port}", flush=True)
+    while True:
+        await asyncio.sleep(3600)
+
+
 async def main() -> None:
     print("[boot] старт процесса, версия " + BOT_VERSION, flush=True)
     store.init()
@@ -4377,6 +4401,11 @@ async def main() -> None:
     asyncio.create_task(resave_media(bot))
     if not MIRRORS_OFF:
         asyncio.create_task(mirrors_loop())
+    try:
+        asyncio.create_task(http_health_loop())
+        print("[boot] health-сервер поднят", flush=True)
+    except Exception as exc:
+        print(f"[boot] health-сервер не запустился: {type(exc).__name__}", flush=True)
     print("[boot] перехожу в polling, жду /start", flush=True)
     while True:
         try:
