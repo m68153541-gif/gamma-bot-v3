@@ -68,6 +68,7 @@ BOT_VERSION = "3.6.1"
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
 HEARTBEAT_KEY = (os.getenv("HEARTBEAT_KEY") or "heartbeat").strip()
+SELF_URL = (os.getenv("SELF_URL") or "").strip()
 MIRRORS_OFF = (os.getenv("MIRRORS_OFF") or "").strip().lower() in ("1", "true", "yes", "on")
 MIRROR_URL = "https://t.me/newbot/gamma_zyzabot/agamma_mirror_bot"
 SUPPORT_URL = "https://t.me/liarokii"
@@ -744,6 +745,21 @@ async def heartbeat_loop() -> None:
         except Exception:
             pass
         await asyncio.sleep(60)
+
+
+async def self_ping_loop() -> None:
+    """Держит сервис на Render бодрствующим: раз в 10 минут бьёт по своему URL."""
+    import urllib.request
+    if not SELF_URL:
+        return
+    while True:
+        await asyncio.sleep(600)
+        try:
+            with urllib.request.urlopen(SELF_URL, timeout=20) as resp:
+                resp.read()
+            print("[wake] self-ping ok", flush=True)
+        except Exception as exc:
+            print(f"[wake] self-ping недоступен: {type(exc).__name__}", flush=True)
 
 
 async def panel_refresh_loop() -> None:
@@ -4408,6 +4424,7 @@ async def main() -> None:
     asyncio.create_task(cleanup_loop())
     asyncio.create_task(panel_refresh_loop())
     asyncio.create_task(heartbeat_loop())
+    asyncio.create_task(self_ping_loop())
     asyncio.create_task(watch_connections(bot))
     asyncio.create_task(backfill_media(bot))
     asyncio.create_task(resave_media(bot))
