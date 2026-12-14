@@ -89,6 +89,15 @@ client = genai.Client(
 
 dp = Dispatcher()
 
+DIAG = {
+    "version": "?",
+    "stage": "init",
+    "started_at": None,
+    "poll_attempts": 0,
+    "poll_errors": [],
+}
+_LIVE_STATE = {"polling": False, "stage": "init"}
+
 from datetime import datetime, timedelta, timezone as _tz
 
 YEK_TZ = _tz(timedelta(hours=5))
@@ -4306,6 +4315,27 @@ async def watch_connections(bot) -> None:
                 print(f"[watch] {cid}: {type(exc).__name__}", flush=True)
 
 
+PROCESS_STATE = {
+    "started": None,
+    "store_ready": False,
+    "health_up": False,
+    "startup_panel_scheduled": False,
+    "before_conn_check": False,
+    "after_conn_check": False,
+    "before_polling": False,
+    "polling_running": False,
+    "polling_errors": [],
+    "last_error": None,
+    "tags": [],
+}
+
+
+def diag_tag(tag: str) -> None:
+    PROCESS_STATE["tags"].append(tag)
+    if len(PROCESS_STATE["tags"]) > 80:
+        del PROCESS_STATE["tags"][:20]
+
+
 async def http_health_loop() -> None:
     """Health-сервер для Render: бот без HTTP-порта иначе не признаётся Live."""
     try:
@@ -4319,12 +4349,20 @@ async def http_health_loop() -> None:
     async def ok(_request: "web.Request"):
         return web.Response(text="ok", content_type="text/plain")
 
+    async def diag(_request: "web.Request"):
+        DIAG["stage"] = _LIVE_STATE.get("stage")
+        DIAG["polling"] = bool(_LIVE_STATE.get("polling"))
+        return web.json_response(DIAG)
+
     app.router.add_get("/", ok)
     app.router.add_get("/healthz", ok)
+    app.router.add_get("/diag", diag)
+    app.router.add_get("/diag", diag)
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, "0.0.0.0", port)
     await site.start()
+    PROCESS_STATE["health_up"] = True
     print(f"[health] слушаю 0.0.0.0:{port}", flush=True)
     while True:
         await asyncio.sleep(3600)
@@ -4353,8 +4391,13 @@ async def startup_panel_links(bot=None) -> None:
 
 
 async def main() -> None:
+    import traceback as _tb
+    DIAG["version"] = BOT_VERSION
+    DIAG["started_at"] = store.now_iso() if hasattr(store, "now_iso") else None
+    _LIVE_STATE["stage"] = "boot_start"
     print("[boot] старт процесса, версия " + BOT_VERSION, flush=True)
     store.init()
+    _LIVE_STATE["stage"] = "db_ready"
     print("[boot] база готова", flush=True)
     global BOT, BOT_USERNAME
     session = None
@@ -4383,6 +4426,7 @@ async def main() -> None:
             await asyncio.sleep(min(10 * (attempt + 1), 60))
     if me is None:
         raise SystemExit("[boot] Telegram недоступен, выхожу")
+    _LIVE_STATE["stage"] = "me_ok"
     try:
         from aiogram.types import BotCommand
         await bot.set_my_commands([
@@ -4411,6 +4455,7 @@ async def main() -> None:
     except Exception as exc:
         print(f"[boot] кнопка меню не обновилась: {type(exc).__name__}", flush=True)
     BOT_USERNAME = me.username or BOT_USERNAME
+    _LIVE_STATE["stage"] = "commands_ok"
     print(f"Бот запущен: @{me.username} ({me.id}), версия {BOT_VERSION}", flush=True)
     known: dict = {}
     try:
@@ -4421,6 +4466,7 @@ async def main() -> None:
             print(f"Подключений проверено при старте: {len(known)}", flush=True)
     except Exception as exc:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
+    _LIVE_STATE["stage"] = "connections_ok"
     asyncio.create_task(cleanup_loop())
     asyncio.create_task(panel_refresh_loop())
     asyncio.create_task(heartbeat_loop())
@@ -4436,12 +4482,31 @@ async def main() -> None:
     except Exception as exc:
         print(f"[boot] health-сервер не запустился: {type(exc).__name__}", flush=True)
     asyncio.create_task(startup_panel_links(bot))
+    _LIVE_STATE["stage"] = "before_polling"
     print("[boot] перехожу в polling, жду /start", flush=True)
+    try:
+        store.set_setting(0, "boot_poll", store.now_iso())
+    except Exception:
+        pass
     while True:
+        _LIVE_STATE["stage"] = "polling_start"
+        DIAG["poll_attempts"] = int(DIAG.get("poll_attempts") or 0) + 1
         try:
             await dp.start_polling(bot, allowed_updates=ALLOWED_UPDATES)
+            _LIVE_STATE["polling"] = False
+            _LIVE_STATE["stage"] = "polling_returned"
             break
         except Exception as exc:
+            _LIVE_STATE["polling"] = False
+            _LIVE_STATE["stage"] = "polling_error"
+            errs = DIAG.setdefault("poll_errors", [])
+            errs.append({
+                "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
+                "type": type(exc).__name__,
+                "msg": str(exc)[:400],
+                "tb": _tb.format_exc()[-1200:],
+            })
+            del errs[:-5]
             print(f"[boot] polling упал: {type(exc).__name__}: {exc}; перезапуск через 5 с", flush=True)
             await asyncio.sleep(5)
 
