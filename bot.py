@@ -1009,8 +1009,18 @@ class DiagMW(BaseMiddleware):
         try:
             DIAG["updates"] = int(DIAG.get("updates") or 0) + 1
             kind = getattr(event, "event_type", type(event).__name__)
+            detail = ""
+            msg = getattr(event, "message", None)
+            if msg is not None:
+                detail = (getattr(msg, "text", None) or getattr(msg, "caption", None) or "")[:50]
+            elif getattr(event, "callback_query", None) is not None:
+                detail = "cb:" + str(getattr(event.callback_query, "data", ""))[:50]
+            elif getattr(event, "business_message", None) is not None:
+                bm = event.business_message
+                detail = "biz:" + (getattr(bm, "text", None) or "")[:50]
             DIAG["last_update"] = {
                 "kind": str(kind),
+                "detail": detail,
                 "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
             }
         except Exception:
