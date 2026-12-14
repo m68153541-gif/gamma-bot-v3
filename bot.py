@@ -1009,20 +1009,33 @@ class DiagMW(BaseMiddleware):
         try:
             DIAG["updates"] = int(DIAG.get("updates") or 0) + 1
             kind = getattr(event, "event_type", type(event).__name__)
+            kind = str(kind)
+            ks = DIAG.setdefault("kinds", {})
+            ks[kind] = int(ks.get(kind) or 0) + 1
             detail = ""
+            uid = 0
             msg = getattr(event, "message", None)
             if msg is not None:
                 detail = (getattr(msg, "text", None) or getattr(msg, "caption", None) or "")[:50]
+                uid = int(getattr(msg.from_user, "id", 0) or 0) if getattr(msg, "from_user", None) else 0
             elif getattr(event, "callback_query", None) is not None:
-                detail = "cb:" + str(getattr(event.callback_query, "data", ""))[:50]
+                cq = event.callback_query
+                detail = "cb:" + str(getattr(cq, "data", ""))[:50]
+                uid = int(getattr(cq.from_user, "id", 0) or 0) if getattr(cq, "from_user", None) else 0
             elif getattr(event, "business_message", None) is not None:
                 bm = event.business_message
                 detail = "biz:" + (getattr(bm, "text", None) or "")[:50]
-            DIAG["last_update"] = {
-                "kind": str(kind),
+                uid = int(getattr(bm.from_user, "id", 0) or 0) if getattr(bm, "from_user", None) else 0
+            entry = {
+                "kind": kind,
                 "detail": detail,
+                "uid": uid,
                 "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
             }
+            DIAG["last_update"] = entry
+            tail = DIAG.setdefault("tail", [])
+            tail.append(entry)
+            del tail[:-12]
         except Exception:
             pass
         return await handler(event, data)
