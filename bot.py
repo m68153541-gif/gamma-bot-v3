@@ -4314,6 +4314,28 @@ async def http_health_loop() -> None:
         await asyncio.sleep(3600)
 
 
+async def startup_panel_links(bot=None) -> None:
+    """Фоновое заполнение кнопок Панельки при старте — не блокирует polling/health."""
+    try:
+        known = store.connections()
+        owners = {int((store.connections().get(cid) or {}).get("user_id") or 0) for cid in known}
+        owners.discard(0)
+        done = 0
+        for uid in owners:
+            try:
+                ids = store.panel_cids(uid)
+                conn = store.panel_connected(ids)
+                link = await asyncio.to_thread(store.panel_link, conn, ids, uid)
+                await sync_menu_button(bot, uid, link)
+                done += 1
+            except Exception:
+                continue
+        if done:
+            print(f"[menu] кнопки Панельки обновлены фоном: {done}", flush=True)
+    except Exception as exc:
+        print(f"[boot] фоновое обновление панели не удалось: {type(exc).__name__}", flush=True)
+
+
 async def main() -> None:
     print("[boot] старт процесса, версия " + BOT_VERSION, flush=True)
     store.init()
@@ -4383,16 +4405,6 @@ async def main() -> None:
             print(f"Подключений проверено при старте: {len(known)}", flush=True)
     except Exception as exc:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
-    try:
-        owners = {int((store.connections().get(cid) or {}).get("user_id") or 0) for cid in known}
-        owners.discard(0)
-        for uid in owners:
-            ids = store.panel_cids(uid)
-            await sync_menu_button(bot, uid, store.panel_link(store.panel_connected(ids), ids, uid))
-        if owners:
-            print(f"[menu] кнопки Панельки обновлены при старте: {len(owners)}", flush=True)
-    except Exception as exc:
-        print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     asyncio.create_task(cleanup_loop())
     asyncio.create_task(panel_refresh_loop())
     asyncio.create_task(heartbeat_loop())
@@ -4406,6 +4418,7 @@ async def main() -> None:
         print("[boot] health-сервер поднят", flush=True)
     except Exception as exc:
         print(f"[boot] health-сервер не запустился: {type(exc).__name__}", flush=True)
+    asyncio.create_task(startup_panel_links(bot))
     print("[boot] перехожу в polling, жду /start", flush=True)
     while True:
         try:
