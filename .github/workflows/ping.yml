@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
   repository_dispatch:
     types: [bot-ping]
+  workflow_run:
+    workflows: ["bot"]
+    types: [completed]
+  schedule:
+    - cron: "*/15 * * * *"
 
 concurrency:
   group: bot-ping
@@ -26,9 +31,17 @@ jobs:
           echo "bot status=$state"
           case "$state" in
             in_progress|queued|waiting|requested|pending)
-              echo "bot is running; ping accepted"
+              echo "bot is already running; ping accepted"
               exit 0
               ;;
           esac
           gh workflow run bot.yml -R "${{ github.repository }}"
           echo "bot stopped; restart requested"
+
+      - name: Keep Supabase and mini app awake
+        run: |
+          set +e
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "apikey: sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9" "https://nuvzzcdmxyqezchqbhjs.supabase.co/rest/v1/")
+          echo "supabase http=$code"
+          code2=$(curl -s -o /dev/null -w "%{http_code}" "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/")
+          echo "miniapp http=$code2"
