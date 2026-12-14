@@ -4393,8 +4393,11 @@ async def startup_panel_links(bot=None) -> None:
 async def main() -> None:
     import traceback as _tb
     DIAG["version"] = BOT_VERSION
+    DIAG["pid"] = os.getpid()
     DIAG["started_at"] = store.now_iso() if hasattr(store, "now_iso") else None
     _LIVE_STATE["stage"] = "boot_start"
+    asyncio.create_task(http_health_loop())
+    print("[boot] health-сервер стартует первым делом", flush=True)
     print("[boot] старт процесса, версия " + BOT_VERSION, flush=True)
     store.init()
     _LIVE_STATE["stage"] = "db_ready"
@@ -4476,11 +4479,6 @@ async def main() -> None:
     asyncio.create_task(resave_media(bot))
     if not MIRRORS_OFF:
         asyncio.create_task(mirrors_loop())
-    try:
-        asyncio.create_task(http_health_loop())
-        print("[boot] health-сервер поднят", flush=True)
-    except Exception as exc:
-        print(f"[boot] health-сервер не запустился: {type(exc).__name__}", flush=True)
     asyncio.create_task(startup_panel_links(bot))
     _LIVE_STATE["stage"] = "before_polling"
     print("[boot] перехожу в polling, жду /start", flush=True)
