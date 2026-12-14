@@ -3916,6 +3916,40 @@ BIZ_COMMANDS = {
 }
 
 
+@dp.business_message(CommandStart())
+async def biz_start(message: Message) -> None:
+    """Владелец написал /start в бизнес-переписке — меню шлём ему в личку с ботом."""
+    cid = message.business_connection_id or ""
+    owner = 0
+    try:
+        owner = int((store.connections().get(cid) or {}).get("user_id") or 0)
+    except Exception:
+        owner = 0
+    if not owner:
+        return
+    try:
+        ids = store.panel_cids(owner)
+        on = store.panel_connected(ids)
+        link = safe_link(on, ids, owner)
+        caption = menu_text(on, owner, False)
+        keyboard = menu_keyboard(link, False)
+        try:
+            await message.bot.send_message(
+                chat_id=owner, text=caption, parse_mode="HTML", reply_markup=keyboard
+            )
+        except Exception:
+            await message.bot.send_message(
+                chat_id=owner, text=caption, parse_mode="HTML"
+            )
+        DIAG["biz_start_sent"] = {
+            "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
+            "uid": owner,
+        }
+        print(f"[business] /start от владельца {owner} — меню в личку", flush=True)
+    except Exception as exc:
+        print(f"[business] /start не отправлен: {type(exc).__name__}: {exc}", flush=True)
+
+
 @dp.business_message()
 async def on_business_message(message: Message) -> None:
     try:
