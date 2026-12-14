@@ -972,7 +972,12 @@ class EventLog(BaseMiddleware):
                 inner = getattr(event, "business_connection", None)
                 cid = (getattr(inner, "id", "") if inner is not None
                        else getattr(event, "id", "")) or cid
-            await asyncio.to_thread(store.log_event, str(kind), str(cid))
+            try:
+                await asyncio.wait_for(
+                    asyncio.to_thread(store.log_event, str(kind), str(cid)), timeout=3
+                )
+            except Exception:
+                pass
         except Exception:
             pass
         return await handler(event, data)
@@ -995,6 +1000,43 @@ dp.update.outer_middleware(EventLog())
 dp.message.middleware(OnlyOwnChat())
 dp.message.middleware(GateMiddleware())
 dp.message.middleware(UserTracker())
+
+
+class DiagMW(BaseMiddleware):
+    """Считает апдейты и запоминает последний — видно в /diag."""
+
+    async def __call__(self, handler, event, data):
+        try:
+            DIAG["updates"] = int(DIAG.get("updates") or 0) + 1
+            kind = getattr(event, "event_type", type(event).__name__)
+            DIAG["last_update"] = {
+                "kind": str(kind),
+                "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
+            }
+        except Exception:
+            pass
+        return await handler(event, data)
+
+
+dp.update.outer_middleware(DiagMW())
+
+
+@dp.errors()
+async def diag_errors(event) -> bool:
+    try:
+        exc = getattr(event, "exception", None)
+        entry = {
+            "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
+            "type": type(exc).__name__,
+            "msg": str(exc)[:300],
+        }
+        errs = DIAG.setdefault("handler_errors", [])
+        errs.append(entry)
+        del errs[:-8]
+        print(f"[err] {entry['type']}: {entry['msg']}", flush=True)
+    except Exception:
+        pass
+    return True
 
 
 # ---------------- команды ----------------
@@ -1084,8 +1126,27 @@ async def cmd_start_action(message: Message) -> None:
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
+    DIAG["starts"] = int(DIAG.get("starts") or 0) + 1
+    DIAG["last_start"] = {
+        "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
+        "uid": message.from_user.id if message.from_user else 0,
+    }
     print("[cmd] /start пришёл", flush=True)
-    await send_menu(message)
+    try:
+        await asyncio.wait_for(send_menu(message), timeout=25)
+    except Exception as exc:
+        errs = DIAG.setdefault("handler_errors", [])
+        errs.append({
+            "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
+            "type": type(exc).__name__,
+            "msg": ("start_menu: " + str(exc))[:300],
+        })
+        del errs[:-8]
+        print(f"[cmd] send_menu упал: {type(exc).__name__}: {exc}", flush=True)
+        try:
+            await message.answer("Я на связи. Меню не собралось — попробуйте /help.")
+        except Exception:
+            pass
 
 
 @dp.message(Command("adm"))
