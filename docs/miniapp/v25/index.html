@@ -297,26 +297,27 @@ select,textarea{width:100%;background:var(--panel2);color:var(--text);border:1px
   background:var(--panel);border:1px solid var(--warn);border-radius:12px;padding:8px 12px;
   font-size:12.5px;color:var(--text)}
 #viewBanner span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#cloudScreen{position:fixed;inset:0;z-index:80;background:var(--bg);display:none;flex-direction:column;padding:16px 14px calc(24px + env(safe-area-inset-bottom));overflow:hidden}
+#cloudScreen{position:fixed;inset:0;z-index:80;background:var(--bg);display:none;flex-direction:column;padding:16px 14px calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
 #cloudScreen.on{display:flex}
-#cloudScreen .cbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex:0 0 auto}
+#cloudScreen .cbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex:0 0 auto}
 #cloudScreen .cbar h2{margin:0;font-size:20px;font-weight:800;flex:1;letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#cloudScreen .cback{width:38px;height:38px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font-size:17px;cursor:pointer;display:none;flex:0 0 38px}
-#cloudScreen .cback.on{display:block}
-#cloudScreen .cexit{width:auto;padding:8px 12px;font-size:13px;flex:0 0 auto}
-#cloudGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:auto;padding-bottom:8px;flex:1;min-height:0}
+#cloudScreen .cback{width:auto;height:38px;padding:0 13px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;display:none;flex:0 0 auto;font-family:inherit;white-space:nowrap}
+#cloudScreen .cback.on{display:inline-flex;align-items:center}
+#cloudScreen .cexit{width:auto;padding:8px 13px;font-size:13px;font-weight:700;flex:0 0 auto}
+#cloudScreen .ctitle{margin:0 0 10px;font-size:18px;font-weight:800;line-height:1.25}
+#cloudGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:8px;flex:0 0 auto}
 .cfolder{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:14px 12px;cursor:pointer;text-align:left;color:var(--text);font-family:inherit;position:relative;overflow:hidden}
 .cfolder:active{transform:scale(.98)}
 .cfolder .cico{font-size:27px;display:block;margin-bottom:8px}
 .cfolder .cname{font-size:14px;font-weight:700;line-height:1.25;display:block}
 .cfolder .ccnt{font-size:11.5px;color:var(--dim);margin-top:5px;display:block}
-#cloudContent{display:none;overflow:auto;padding-bottom:8px;flex:1}
+#cloudContent{display:none;overflow:auto;padding-bottom:8px;flex:1;min-height:0}
 #cloudContent.on{display:block}
 .cnote{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:10px}
 .cnote h4{margin:0 0 6px;font-size:13.5px;color:var(--accent)}
 .cnote p{margin:0;font-size:13.5px;line-height:1.52;color:var(--text)}
-.cfoot{display:flex;gap:9px;position:sticky;bottom:0;background:var(--bg);padding:9px 0 2px;margin-top:2px}
-.cfoot .btn{flex:1;padding:11px 10px;font-size:13px}
+.cfoot{display:flex;gap:9px;flex:0 0 auto;padding:10px 0 4px}
+.cfoot .btn{flex:1;padding:12px 10px;font-size:13px;font-weight:700}
 .creg{max-width:420px;width:100%;margin:7vh auto 0;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
 .creg h2{margin:0 0 6px;font-size:19px}
 .creg p{margin:0 0 14px;font-size:13px;color:var(--dim)}
@@ -605,8 +606,6 @@ body.winter .tab.on{background:#fff;color:#15111a}
       <p id="loadTxt">Загружаю меню…</p></div>
   </div>
 
-  <div id="cloudScreen"></div>
-
   <section data-page="commands" class="hide">
     <div class="sec"><span class="stitle" data-snow>Команды</span> <span class="cnt" id="cmdCount">0</span></div>
     <div class="subchips" id="cmdChips">
@@ -655,6 +654,7 @@ body.winter .tab.on{background:#fff;color:#15111a}
 <div class="toast" id="toast"></div>
 <div class="snow" id="snow"></div>
 <div id="modalRoot"></div>
+<div id="cloudScreen"></div>
 
 
 <script>
@@ -2352,17 +2352,16 @@ boot();
     renderCloud();
   }
 
-  function exitToBot(){
+  function exitToMiniApp(){
     var el = cloudEl(); if (!el) return;
-    if (exitToBot.busy) return;
-    exitToBot.busy = true;
-    loadScreen(true, 'Возвращаюсь к боту…');
+    if (exitToMiniApp.busy) return;
+    exitToMiniApp.busy = true;
+    loadScreen(true, 'Возвращаюсь в мини-апп…');
     loadProgress(4000).then(function(){
       loadScreen(false);
       st.folder = -1;
       el.classList.remove('on');
-      exitToBot.busy = false;
-      if (tg && typeof tg.close === 'function') { try { tg.close(); } catch(e){} }
+      exitToMiniApp.busy = false;
     });
   }
 
@@ -2375,29 +2374,26 @@ boot();
             '</span><span class="cname">' + esc(x.name) + '</span><span class="ccnt">' +
             x.notes.length + ' записей · ' + esc(x.sub) + '</span></button>';
         }).join('') + '</div>' +
-        '<div class="cfoot"><button class="btn ghost" id="cloudMenuBack">← Назад</button></div>';
+        '<div class="cfoot"><button class="btn primary" id="cloudMenuBack">Выйти в мини-апп</button></div>';
       el.classList.add('on');
       Array.prototype.forEach.call(el.querySelectorAll('[data-cf]'), function(btn){
         btn.addEventListener('click', function(){ st.folder = Number(btn.dataset.cf); renderCloud(); });
       });
       var mb = document.getElementById('cloudMenuBack');
-      if (mb) mb.addEventListener('click', exitToBot);
+      if (mb) mb.addEventListener('click', exitToMiniApp);
       return;
     }
     var fold = CLOUD[st.folder]; if (!fold) return;
-    el.innerHTML = '<div class="cbar"><button class="cback on" id="cloudBack" aria-label="Назад">←</button>' +
-      '<h2 style="font-size:18px">' + fold.icon + ' ' + esc(fold.name) + '</h2></div>' +
+    el.innerHTML = '<div class="cbar"><button class="cback on" id="cloudBack">← Меню</button>' +
+      '<button class="btn ghost cexit" id="cloudExit">Выйти</button></div>' +
+      '<h2 class="ctitle">' + fold.icon + ' ' + esc(fold.name) + '</h2>' +
       '<div id="cloudContent" class="on">' + fold.notes.map(function(n){
         return '<div class="cnote"><h4>' + esc(n.h) + '</h4><p>' + esc(n.t) + '</p></div>';
-      }).join('') + '</div>' +
-      '<div class="cfoot"><button class="btn ghost" id="cloudBack2">← Назад</button>' +
-      '<button class="btn primary" id="cloudExit2">Выйти из облака</button></div>';
+      }).join('') + '</div>';
     var back = document.getElementById('cloudBack');
     if (back) back.addEventListener('click', function(){ st.folder = -1; renderCloud(); });
-    var back2 = document.getElementById('cloudBack2');
-    if (back2) back2.addEventListener('click', function(){ st.folder = -1; renderCloud(); });
-    var ex2 = document.getElementById('cloudExit2');
-    if (ex2) ex2.addEventListener('click', exitToBot);
+    var ex = document.getElementById('cloudExit');
+    if (ex) ex.addEventListener('click', exitToMiniApp);
   }
 
   var btn = document.getElementById('cloudBtn');
