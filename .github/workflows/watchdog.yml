@@ -1,12 +1,12 @@
 name: Bot watchdog
 
 on:
+  workflow_run:
+    workflows: ["bot"]
+    types: [completed]
+  schedule:
+    - cron: "*/10 * * * *"
   workflow_dispatch:
-    inputs:
-      force:
-        description: "Принудительно перезапустить бота"
-        required: false
-        default: "false"
 
 permissions:
   actions: write

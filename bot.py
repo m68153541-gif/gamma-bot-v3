@@ -68,7 +68,6 @@ BOT_VERSION = "3.6.1"
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
 HEARTBEAT_KEY = (os.getenv("HEARTBEAT_KEY") or "heartbeat").strip()
-SELF_URL = (os.getenv("SELF_URL") or "").strip()
 MIRRORS_OFF = (os.getenv("MIRRORS_OFF") or "").strip().lower() in ("1", "true", "yes", "on")
 MIRROR_URL = "https://t.me/newbot/gamma_zyzabot/agamma_mirror_bot"
 SUPPORT_URL = "https://t.me/liarokii"
@@ -88,15 +87,6 @@ client = genai.Client(
 )
 
 dp = Dispatcher()
-
-DIAG = {
-    "version": "?",
-    "stage": "init",
-    "started_at": None,
-    "poll_attempts": 0,
-    "poll_errors": [],
-}
-_LIVE_STATE = {"polling": False, "stage": "init"}
 
 from datetime import datetime, timedelta, timezone as _tz
 
@@ -756,21 +746,6 @@ async def heartbeat_loop() -> None:
         await asyncio.sleep(60)
 
 
-async def self_ping_loop() -> None:
-    """Держит сервис на Render бодрствующим: раз в 10 минут бьёт по своему URL."""
-    import urllib.request
-    if not SELF_URL:
-        return
-    while True:
-        await asyncio.sleep(600)
-        try:
-            with urllib.request.urlopen(SELF_URL, timeout=20) as resp:
-                resp.read()
-            print("[wake] self-ping ok", flush=True)
-        except Exception as exc:
-            print(f"[wake] self-ping недоступен: {type(exc).__name__}", flush=True)
-
-
 async def panel_refresh_loop() -> None:
     """Держит снимок панели свежим, даже если пользователь её не открывал."""
     while True:
@@ -972,12 +947,7 @@ class EventLog(BaseMiddleware):
                 inner = getattr(event, "business_connection", None)
                 cid = (getattr(inner, "id", "") if inner is not None
                        else getattr(event, "id", "")) or cid
-            try:
-                await asyncio.wait_for(
-                    asyncio.to_thread(store.log_event, str(kind), str(cid)), timeout=3
-                )
-            except Exception:
-                pass
+            await asyncio.to_thread(store.log_event, str(kind), str(cid))
         except Exception:
             pass
         return await handler(event, data)
@@ -1000,66 +970,6 @@ dp.update.outer_middleware(EventLog())
 dp.message.middleware(OnlyOwnChat())
 dp.message.middleware(GateMiddleware())
 dp.message.middleware(UserTracker())
-
-
-class DiagMW(BaseMiddleware):
-    """Считает апдейты и запоминает последний — видно в /diag."""
-
-    async def __call__(self, handler, event, data):
-        try:
-            DIAG["updates"] = int(DIAG.get("updates") or 0) + 1
-            kind = getattr(event, "event_type", type(event).__name__)
-            kind = str(kind)
-            ks = DIAG.setdefault("kinds", {})
-            ks[kind] = int(ks.get(kind) or 0) + 1
-            detail = ""
-            uid = 0
-            msg = getattr(event, "message", None)
-            if msg is not None:
-                detail = (getattr(msg, "text", None) or getattr(msg, "caption", None) or "")[:50]
-                uid = int(getattr(msg.from_user, "id", 0) or 0) if getattr(msg, "from_user", None) else 0
-            elif getattr(event, "callback_query", None) is not None:
-                cq = event.callback_query
-                detail = "cb:" + str(getattr(cq, "data", ""))[:50]
-                uid = int(getattr(cq.from_user, "id", 0) or 0) if getattr(cq, "from_user", None) else 0
-            elif getattr(event, "business_message", None) is not None:
-                bm = event.business_message
-                detail = "biz:" + (getattr(bm, "text", None) or "")[:50]
-                uid = int(getattr(bm.from_user, "id", 0) or 0) if getattr(bm, "from_user", None) else 0
-            entry = {
-                "kind": kind,
-                "detail": detail,
-                "uid": uid,
-                "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
-            }
-            DIAG["last_update"] = entry
-            tail = DIAG.setdefault("tail", [])
-            tail.append(entry)
-            del tail[:-12]
-        except Exception:
-            pass
-        return await handler(event, data)
-
-
-dp.update.outer_middleware(DiagMW())
-
-
-@dp.errors()
-async def diag_errors(event) -> bool:
-    try:
-        exc = getattr(event, "exception", None)
-        entry = {
-            "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
-            "type": type(exc).__name__,
-            "msg": str(exc)[:300],
-        }
-        errs = DIAG.setdefault("handler_errors", [])
-        errs.append(entry)
-        del errs[:-8]
-        print(f"[err] {entry['type']}: {entry['msg']}", flush=True)
-    except Exception:
-        pass
-    return True
 
 
 # ---------------- команды ----------------
@@ -1149,27 +1059,8 @@ async def cmd_start_action(message: Message) -> None:
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
-    DIAG["starts"] = int(DIAG.get("starts") or 0) + 1
-    DIAG["last_start"] = {
-        "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
-        "uid": message.from_user.id if message.from_user else 0,
-    }
     print("[cmd] /start пришёл", flush=True)
-    try:
-        await asyncio.wait_for(send_menu(message), timeout=25)
-    except Exception as exc:
-        errs = DIAG.setdefault("handler_errors", [])
-        errs.append({
-            "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
-            "type": type(exc).__name__,
-            "msg": ("start_menu: " + str(exc))[:300],
-        })
-        del errs[:-8]
-        print(f"[cmd] send_menu упал: {type(exc).__name__}: {exc}", flush=True)
-        try:
-            await message.answer("Я на связи. Меню не собралось — попробуйте /help.")
-        except Exception:
-            pass
+    await send_menu(message)
 
 
 @dp.message(Command("adm"))
@@ -3916,40 +3807,6 @@ BIZ_COMMANDS = {
 }
 
 
-@dp.business_message(CommandStart())
-async def biz_start(message: Message) -> None:
-    """Владелец написал /start в бизнес-переписке — меню шлём ему в личку с ботом."""
-    cid = message.business_connection_id or ""
-    owner = 0
-    try:
-        owner = int((store.connections().get(cid) or {}).get("user_id") or 0)
-    except Exception:
-        owner = 0
-    if not owner:
-        return
-    try:
-        ids = store.panel_cids(owner)
-        on = store.panel_connected(ids)
-        link = safe_link(on, ids, owner)
-        caption = menu_text(on, owner, False)
-        keyboard = menu_keyboard(link, False)
-        try:
-            await message.bot.send_message(
-                chat_id=owner, text=caption, parse_mode="HTML", reply_markup=keyboard
-            )
-        except Exception:
-            await message.bot.send_message(
-                chat_id=owner, text=caption, parse_mode="HTML"
-            )
-        DIAG["biz_start_sent"] = {
-            "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
-            "uid": owner,
-        }
-        print(f"[business] /start от владельца {owner} — меню в личку", flush=True)
-    except Exception as exc:
-        print(f"[business] /start не отправлен: {type(exc).__name__}: {exc}", flush=True)
-
-
 @dp.business_message()
 async def on_business_message(message: Message) -> None:
     try:
@@ -4433,74 +4290,9 @@ async def watch_connections(bot) -> None:
                 print(f"[watch] {cid}: {type(exc).__name__}", flush=True)
 
 
-async def http_health_loop() -> None:
-    """Health-сервер для Render: бот без HTTP-порта иначе не признаётся Live."""
-    try:
-        from aiohttp import web
-    except Exception as exc:
-        print(f"[health] aiohttp web недоступен: {type(exc).__name__}", flush=True)
-        return
-    port = int(os.getenv("PORT") or "10000")
-    app = web.Application()
-
-    async def ok(_request: "web.Request"):
-        return web.Response(text="ok", content_type="text/plain")
-
-    async def diag(_request: "web.Request"):
-        DIAG["stage"] = _LIVE_STATE.get("stage")
-        DIAG["polling"] = bool(_LIVE_STATE.get("polling"))
-        return web.json_response(DIAG)
-
-    app.router.add_get("/", ok)
-    app.router.add_get("/healthz", ok)
-    app.router.add_get("/diag", diag)
-    runner = web.AppRunner(app)
-    try:
-        await runner.setup()
-        site = web.TCPSite(runner, "0.0.0.0", port)
-        await site.start()
-    except Exception as exc:
-        print(f"[health] не удалось открыть порт {port}: {type(exc).__name__}: {exc}", flush=True)
-        return
-    DIAG["health_up"] = True
-    print(f"[health] слушаю 0.0.0.0:{port}", flush=True)
-    while True:
-        await asyncio.sleep(3600)
-
-
-async def startup_panel_links(bot=None) -> None:
-    """Фоновое заполнение кнопок Панельки при старте — не блокирует polling/health."""
-    try:
-        known = store.connections()
-        owners = {int((store.connections().get(cid) or {}).get("user_id") or 0) for cid in known}
-        owners.discard(0)
-        done = 0
-        for uid in owners:
-            try:
-                ids = store.panel_cids(uid)
-                conn = store.panel_connected(ids)
-                link = await asyncio.to_thread(store.panel_link, conn, ids, uid)
-                await sync_menu_button(bot, uid, link)
-                done += 1
-            except Exception:
-                continue
-        if done:
-            print(f"[menu] кнопки Панельки обновлены фоном: {done}", flush=True)
-    except Exception as exc:
-        print(f"[boot] фоновое обновление панели не удалось: {type(exc).__name__}", flush=True)
-
-
 async def main() -> None:
-    import traceback as _tb
-    DIAG["version"] = BOT_VERSION
-    DIAG["pid"] = os.getpid()
-    DIAG["started_at"] = store.now_iso() if hasattr(store, "now_iso") else None
-    _LIVE_STATE["stage"] = "boot_start"
-    asyncio.create_task(http_health_loop())
-    print("[boot] health-сервер стартует первым делом", flush=True)
     print("[boot] старт процесса, версия " + BOT_VERSION, flush=True)
     store.init()
-    _LIVE_STATE["stage"] = "db_ready"
     print("[boot] база готова", flush=True)
     global BOT, BOT_USERNAME
     session = None
@@ -4529,7 +4321,6 @@ async def main() -> None:
             await asyncio.sleep(min(10 * (attempt + 1), 60))
     if me is None:
         raise SystemExit("[boot] Telegram недоступен, выхожу")
-    _LIVE_STATE["stage"] = "me_ok"
     try:
         from aiogram.types import BotCommand
         await bot.set_my_commands([
@@ -4558,7 +4349,6 @@ async def main() -> None:
     except Exception as exc:
         print(f"[boot] кнопка меню не обновилась: {type(exc).__name__}", flush=True)
     BOT_USERNAME = me.username or BOT_USERNAME
-    _LIVE_STATE["stage"] = "commands_ok"
     print(f"Бот запущен: @{me.username} ({me.id}), версия {BOT_VERSION}", flush=True)
     known: dict = {}
     try:
@@ -4569,42 +4359,30 @@ async def main() -> None:
             print(f"Подключений проверено при старте: {len(known)}", flush=True)
     except Exception as exc:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
-    _LIVE_STATE["stage"] = "connections_ok"
+    try:
+        owners = {int((store.connections().get(cid) or {}).get("user_id") or 0) for cid in known}
+        owners.discard(0)
+        for uid in owners:
+            ids = store.panel_cids(uid)
+            await sync_menu_button(bot, uid, store.panel_link(store.panel_connected(ids), ids, uid))
+        if owners:
+            print(f"[menu] кнопки Панельки обновлены при старте: {len(owners)}", flush=True)
+    except Exception as exc:
+        print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     asyncio.create_task(cleanup_loop())
     asyncio.create_task(panel_refresh_loop())
     asyncio.create_task(heartbeat_loop())
-    asyncio.create_task(self_ping_loop())
     asyncio.create_task(watch_connections(bot))
     asyncio.create_task(backfill_media(bot))
     asyncio.create_task(resave_media(bot))
     if not MIRRORS_OFF:
         asyncio.create_task(mirrors_loop())
-    asyncio.create_task(startup_panel_links(bot))
-    _LIVE_STATE["stage"] = "before_polling"
     print("[boot] перехожу в polling, жду /start", flush=True)
-    try:
-        store.set_setting(0, "boot_poll", store.now_iso())
-    except Exception:
-        pass
     while True:
-        _LIVE_STATE["stage"] = "polling_start"
-        DIAG["poll_attempts"] = int(DIAG.get("poll_attempts") or 0) + 1
         try:
             await dp.start_polling(bot, allowed_updates=ALLOWED_UPDATES)
-            _LIVE_STATE["polling"] = False
-            _LIVE_STATE["stage"] = "polling_returned"
             break
         except Exception as exc:
-            _LIVE_STATE["polling"] = False
-            _LIVE_STATE["stage"] = "polling_error"
-            errs = DIAG.setdefault("poll_errors", [])
-            errs.append({
-                "at": datetime.now(YEK_TZ).strftime("%H:%M:%S"),
-                "type": type(exc).__name__,
-                "msg": str(exc)[:400],
-                "tb": _tb.format_exc()[-1200:],
-            })
-            del errs[:-5]
             print(f"[boot] polling упал: {type(exc).__name__}: {exc}; перезапуск через 5 с", flush=True)
             await asyncio.sleep(5)
 

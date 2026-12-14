@@ -704,38 +704,6 @@ def panel_token(user_id: int) -> str:
     return token
 
 
-def _supa_write_panel_cache(token: str, user_id: int, payload: dict, days: int = 30) -> None:
-    """Дублирует снимок панельки в Supabase (REST), которую читает мини-апп."""
-    import urllib.request
-    supa_url = (os.getenv("SUPA_URL") or "").strip().rstrip("/")
-    key = (os.getenv("SUPA_SERVICE_KEY") or "").strip()
-    if not supa_url or not key:
-        return
-    expires = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
-    body = json.dumps({
-        "token": token,
-        "user_id": int(user_id),
-        "payload": payload,
-        "expires_at": expires,
-    }, ensure_ascii=False)
-    req = urllib.request.Request(
-        f"{supa_url}/rest/v1/panel_cache",
-        data=body.encode("utf-8"),
-        headers={
-            "apikey": key,
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-            "Prefer": "resolution=merge-duplicates",
-        },
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            resp.read()
-    except Exception:
-        pass
-
-
 def save_panel_cache(user_id: int, payload: dict, days: int = 30) -> str:
     token = panel_token(user_id)
     try:
@@ -746,10 +714,6 @@ def save_panel_cache(user_id: int, payload: dict, days: int = 30) -> str:
             " updated_at = now(), expires_at = EXCLUDED.expires_at",
             (token, int(user_id), json.dumps(payload, ensure_ascii=False), int(days)),
         )
-    except Exception:
-        pass
-    try:
-        _supa_write_panel_cache(token, user_id, payload, days)
     except Exception:
         pass
     return token
@@ -770,6 +734,13 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
     now = time.time()
     if hit and not force and now - hit[0] < LINK_TTL:
         return hit[1]
+    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/?v=6"
+    
+    if not force:
+        token = panel_token(user_id)
+        link = base_url + "#t=" + token
+        _LINK_CACHE[key] = (now, link)
+        return link
     st = settings_map(user_id)
     info = user_info(user_id) or {}
     payload = {
@@ -794,14 +765,19 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
             for k, row in prompt_orders(user_id).items()
         },
     }
-    base = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/"
+    payload["t"] = save_panel_cache(user_id, {k: v for k, v in payload.items() if k != "t"})
 
     def build(data):
+        token = data.get("t") or ""
+        if token:
+            return base + "#t=" + token
         blob = base64.urlsafe_b64encode(
             zlib.compress(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode(), 9)
         ).decode().rstrip("=")
         return base + "#z=" + blob
 
+    base = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/"
+    
     link = build(payload)
     while len(link) > 3500 and any(d.get("m") for d in payload["d"]):
         for d in payload["d"]:
