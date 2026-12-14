@@ -304,7 +304,7 @@ select,textarea{width:100%;background:var(--panel2);color:var(--text);border:1px
 #cloudScreen .cback{width:38px;height:38px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font-size:17px;cursor:pointer;display:none;flex:0 0 38px}
 #cloudScreen .cback.on{display:block}
 #cloudScreen .cexit{width:auto;padding:8px 12px;font-size:13px;flex:0 0 auto}
-#cloudGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:auto;padding-bottom:8px}
+#cloudGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:auto;padding-bottom:8px;flex:1;min-height:0}
 .cfolder{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:14px 12px;cursor:pointer;text-align:left;color:var(--text);font-family:inherit;position:relative;overflow:hidden}
 .cfolder:active{transform:scale(.98)}
 .cfolder .cico{font-size:27px;display:block;margin-bottom:8px}
@@ -2161,6 +2161,7 @@ boot();
       {h:'Будущее', t:'Я хочу, чтобы через год Gamma была не экспериментом, а нормальным проектом, который живёт своей жизнью.'},
       {h:'Страх провала', t:'Страх провала есть почти всегда. Но он не должен решать за меня, пробовать или нет.'},
       {h:'Вера', t:'Я верю, что из трёх процентов можно сделать сто, если не останавливаться и делать каждый день.'},
+      {h:'Между строк', t:'Есть человек, с которым мы, кажется, самые лучшие в этом мире. Не буду называть имя — пусть это останется тонким намёком.'},
       {h:'Люди', t:'Люди разные: кто-то помогает, кто-то проверяет на прочность. Это нормально, главное — не ожесточиться.'},
       {h:'Итог', t:'В итоге всё сводится к простому: делать своё дело, не врать, не предавать и ждать своего момента.'}
     ]},
@@ -2258,6 +2259,7 @@ boot();
       {h:'Лера', t:'Лера — админ и очень комфортный человек. С ней единственной у меня нет никаких проблем.'},
       {h:'Лера не предаст', t:'Лера не предаст. В этом я уверен, и это дорого стоит, особенно после всего, что было.'},
       {h:'Лера хорошая', t:'Лера хорошая и надёжная. Она одна из немногих, кому я верю без проверок.'},
+      {h:'Мы с Лерой', t:'Мы с Лерой — самые пиздатые в этом мире. Тонкий намёк, но пусть останется здесь: с ней я чувствую себя собой.'},
       {h:'Лучший диалог', t:'С Лерой диалог лучше всех: можно говорить прямо, и тебя поймут без лишних объяснений.'},
       {h:'Комфорт', t:'С Лерой просто комфортно. Это редкость, когда рядом с человеком не надо играть роль.'},
       {h:'Благодарность', t:'Лера много делает для проекта, и это не всегда заметно со стороны. Я это вижу и ценю.'},
@@ -2350,41 +2352,52 @@ boot();
     renderCloud();
   }
 
+  function exitToBot(){
+    var el = cloudEl(); if (!el) return;
+    if (exitToBot.busy) return;
+    exitToBot.busy = true;
+    loadScreen(true, 'Возвращаюсь к боту…');
+    loadProgress(4000).then(function(){
+      loadScreen(false);
+      st.folder = -1;
+      el.classList.remove('on');
+      exitToBot.busy = false;
+      if (tg && typeof tg.close === 'function') { try { tg.close(); } catch(e){} }
+    });
+  }
+
   function renderCloud(){
     var el = cloudEl(); if (!el) return;
     if (st.folder < 0) {
-      el.innerHTML = '<div class="cbar"><h2>Мое облако</h2>' +
-        '<button class="btn ghost cexit" id="cloudExit">Выйти</button></div>' +
+      el.innerHTML = '<div class="cbar"><h2>Мое облако</h2></div>' +
         '<div id="cloudGrid">' + CLOUD.map(function(x, i){
           return '<button class="cfolder" data-cf="' + i + '"><span class="cico">' + x.icon +
             '</span><span class="cname">' + esc(x.name) + '</span><span class="ccnt">' +
             x.notes.length + ' записей · ' + esc(x.sub) + '</span></button>';
-        }).join('') + '</div>';
+        }).join('') + '</div>' +
+        '<div class="cfoot"><button class="btn ghost" id="cloudMenuBack">← Назад</button></div>';
       el.classList.add('on');
       Array.prototype.forEach.call(el.querySelectorAll('[data-cf]'), function(btn){
         btn.addEventListener('click', function(){ st.folder = Number(btn.dataset.cf); renderCloud(); });
       });
-      var ex = document.getElementById('cloudExit');
-      if (ex) ex.addEventListener('click', function(){ el.classList.remove('on'); });
+      var mb = document.getElementById('cloudMenuBack');
+      if (mb) mb.addEventListener('click', exitToBot);
       return;
     }
     var fold = CLOUD[st.folder]; if (!fold) return;
-    el.innerHTML = '<div class="cbar"><button class="cback on" id="cloudBack">←</button>' +
-      '<h2 style="font-size:18px">' + fold.icon + ' ' + esc(fold.name) + '</h2>' +
-      '<button class="btn ghost cexit" id="cloudExit">Выйти</button></div>' +
+    el.innerHTML = '<div class="cbar"><button class="cback on" id="cloudBack" aria-label="Назад">←</button>' +
+      '<h2 style="font-size:18px">' + fold.icon + ' ' + esc(fold.name) + '</h2></div>' +
       '<div id="cloudContent" class="on">' + fold.notes.map(function(n){
         return '<div class="cnote"><h4>' + esc(n.h) + '</h4><p>' + esc(n.t) + '</p></div>';
       }).join('') + '</div>' +
-      '<div class="cfoot"><button class="btn ghost" id="cloudBack2">← Все папки</button>' +
+      '<div class="cfoot"><button class="btn ghost" id="cloudBack2">← Назад</button>' +
       '<button class="btn primary" id="cloudExit2">Выйти из облака</button></div>';
     var back = document.getElementById('cloudBack');
     if (back) back.addEventListener('click', function(){ st.folder = -1; renderCloud(); });
-    var ex = document.getElementById('cloudExit');
-    if (ex) ex.addEventListener('click', function(){ el.classList.remove('on'); });
     var back2 = document.getElementById('cloudBack2');
     if (back2) back2.addEventListener('click', function(){ st.folder = -1; renderCloud(); });
     var ex2 = document.getElementById('cloudExit2');
-    if (ex2) ex2.addEventListener('click', function(){ st.folder = -1; el.classList.remove('on'); });
+    if (ex2) ex2.addEventListener('click', exitToBot);
   }
 
   var btn = document.getElementById('cloudBtn');
