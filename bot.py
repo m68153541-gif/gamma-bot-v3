@@ -4315,27 +4315,6 @@ async def watch_connections(bot) -> None:
                 print(f"[watch] {cid}: {type(exc).__name__}", flush=True)
 
 
-PROCESS_STATE = {
-    "started": None,
-    "store_ready": False,
-    "health_up": False,
-    "startup_panel_scheduled": False,
-    "before_conn_check": False,
-    "after_conn_check": False,
-    "before_polling": False,
-    "polling_running": False,
-    "polling_errors": [],
-    "last_error": None,
-    "tags": [],
-}
-
-
-def diag_tag(tag: str) -> None:
-    PROCESS_STATE["tags"].append(tag)
-    if len(PROCESS_STATE["tags"]) > 80:
-        del PROCESS_STATE["tags"][:20]
-
-
 async def http_health_loop() -> None:
     """Health-сервер для Render: бот без HTTP-порта иначе не признаётся Live."""
     try:
@@ -4357,12 +4336,15 @@ async def http_health_loop() -> None:
     app.router.add_get("/", ok)
     app.router.add_get("/healthz", ok)
     app.router.add_get("/diag", diag)
-    app.router.add_get("/diag", diag)
     runner = web.AppRunner(app)
-    await runner.setup()
-    site = web.TCPSite(runner, "0.0.0.0", port)
-    await site.start()
-    PROCESS_STATE["health_up"] = True
+    try:
+        await runner.setup()
+        site = web.TCPSite(runner, "0.0.0.0", port)
+        await site.start()
+    except Exception as exc:
+        print(f"[health] не удалось открыть порт {port}: {type(exc).__name__}: {exc}", flush=True)
+        return
+    DIAG["health_up"] = True
     print(f"[health] слушаю 0.0.0.0:{port}", flush=True)
     while True:
         await asyncio.sleep(3600)
