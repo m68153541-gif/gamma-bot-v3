@@ -5031,29 +5031,7 @@ async def watch_connections(bot) -> None:
 async def boot_diag(tag: str) -> None:
     """Временная метка старта в Supabase (panel_cache_put) — видно, где застрял бот."""
     try:
-        import urllib.request
-
-        def _send():
-            body = json.dumps({
-                "p_token": "diag_boot_status",
-                "p_user_id": 0,
-                "p_payload": {"tag": tag, "ts": store.now_iso()},
-                "p_days": 1,
-            }, ensure_ascii=False).encode("utf-8")
-            req = urllib.request.Request(
-                store.SUPA_URL + "/rest/v1/rpc/panel_cache_put",
-                data=body,
-                method="POST",
-                headers={
-                    "apikey": store.SUPA_ANON,
-                    "Authorization": "Bearer " + store.SUPA_ANON,
-                    "Content-Type": "application/json",
-                },
-            )
-            with urllib.request.urlopen(req, timeout=8) as r:
-                r.read()
-
-        await asyncio.wait_for(asyncio.to_thread(_send), timeout=10)
+        _diag_sync(tag)
     except Exception as exc:
         print(f"[boot] diag {tag}: {type(exc).__name__}", flush=True)
 
