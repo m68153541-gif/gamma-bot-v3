@@ -760,6 +760,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
             "giftCode": st.get("gift_code", ""),
             "giftUntil": st.get("gift_until", ""),
             "giftUsed": st.get("gift_used", "0"),
+            "posts": cloud_posts(),
         },
         "b": os.getenv("BOT_USERNAME") or "gamma_valtbot",
         "adm": 1 if int(user_id) == 8513244807 else 0,
@@ -817,6 +818,30 @@ def settings_map(user_id: int) -> dict:
         r["key"]: r["value"] or ""
         for r in _rows("SELECT key, value FROM settings WHERE user_id = %s", (int(user_id),))
     }
+
+
+CLOUD_ADMIN_UID = 8513244807
+
+
+def cloud_posts(limit: int = 60):
+    """Общие блоки облака, которые пишет главный админ (settings.cloud_posts)."""
+    try:
+        raw = get_setting(CLOUD_ADMIN_UID, "cloud_posts", "") or "[]"
+        data = json.loads(raw)
+        if not isinstance(data, list):
+            return []
+        out = []
+        for p in data[-limit:]:
+            if not isinstance(p, dict):
+                continue
+            name = str(p.get("n") or "").strip()[:80]
+            text = str(p.get("t") or "").strip()[:4000]
+            if not text:
+                continue
+            out.append({"n": name or "Без имени", "t": text, "ts": str(p.get("ts") or "")})
+        return out
+    except Exception:
+        return []
 
 
 def find_gift_code(code: str):

@@ -324,6 +324,13 @@ select,textarea{width:100%;background:var(--panel2);color:var(--text);border:1px
 .creg input{width:100%;margin-bottom:10px;padding:11px;border-radius:11px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);font-family:inherit;font-size:14px;box-sizing:border-box}
 .creg .btn{margin-top:4px;width:100%}
 .creg .cerr{color:#ff9b9b;font-size:12.5px;min-height:16px;margin-top:4px}
+.creg textarea{width:100%;margin-bottom:10px;padding:11px;border-radius:11px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);font-family:inherit;font-size:13.5px;resize:vertical;box-sizing:border-box}
+.cposts{display:flex;flex-direction:column;gap:10px;margin:4px 0 10px}
+.csep{margin:8px 0 2px;font-size:13px;color:var(--dim);font-weight:700}
+.cpost{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+.cpost h4{margin:0 0 6px;font-size:13.5px;color:#ffd76a}
+.cpost p{margin:0;font-size:13.5px;line-height:1.52;white-space:pre-wrap;color:var(--text)}
+.cpost .cmeta{margin-top:6px;font-size:11px;color:var(--dim)}
 #viewBanner .btn{padding:5px 11px;font-size:12px}
 .viewmode .wrap{padding-top:58px}
 .viewmode .toggle,.viewmode .sw,.viewmode select,.viewmode textarea{pointer-events:none;opacity:.65}
@@ -2618,7 +2625,7 @@ boot();
       {h:'Итог', t:'В итоге всё просто: Лера не предаст, с Дианой я жду шанс, а остальное — вопрос времени и терпения.'}
     ]}
   ];
-  var st = {name:'', folder:-1};
+  var st = {name:'', folder:-1, compose:false};
   function cloudEl(){ return document.getElementById('cloudScreen'); }
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function savedCloudName(){ try { return localStorage.getItem('gamma.cloud.name') || ''; } catch(e){ return ''; } }
@@ -2690,20 +2697,84 @@ boot();
     });
   }
 
+  function cloudPosts(){
+    var fromData = (typeof DATA !== 'undefined' && DATA.st && Array.isArray(DATA.st.posts)) ? DATA.st.posts : null;
+    if (fromData) return fromData.slice();
+    try {
+      var loc = JSON.parse(localStorage.getItem('gamma.cloud.posts') || '[]');
+      return Array.isArray(loc) ? loc : [];
+    } catch(e) { return []; }
+  }
+  function saveCloudPosts(posts){
+    try { localStorage.setItem('gamma.cloud.posts', JSON.stringify(posts)); } catch(e){}
+    try { DATA.st = DATA.st || {}; DATA.st.posts = posts; } catch(e){}
+    try { saveSetting('cloud_posts', JSON.stringify(posts)); } catch(e){}
+  }
+  function cloudPostDate(v){
+    if (!v) return '';
+    var n = Number(v);
+    var d = isNaN(n) ? new Date(v) : new Date(n);
+    try { return d.toLocaleString('ru-RU', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}); } catch(e){ return ''; }
+  }
+  function isMainAdmin(){
+    try { return DATA.adm === 1 && !DATA.view; } catch(e){ return false; }
+  }
+  function renderCloudCompose(el){
+    el.innerHTML = '<div class="cbar"><button class="cback on" id="cloudComposeBack">← Меню</button></div>' +
+      '<h2 class="ctitle">✍️ Новый блок</h2>' +
+      '<div class="creg" style="margin:0;max-width:none">' +
+      '<input id="cloudPostName" autocomplete="off" maxlength="80" placeholder="Имя блока (необязательно)">' +
+      '<textarea id="cloudPostText" rows="7" maxlength="4000" placeholder="Напишите что угодно…"></textarea>' +
+      '<div class="cerr" id="cloudPostErr"></div>' +
+      '<button class="btn primary" id="cloudPostSave">Сохранить</button>' +
+      '<button class="btn ghost" id="cloudPostCancel" style="margin-top:8px">Отмена</button></div>';
+    el.classList.add('on');
+    var back = document.getElementById('cloudComposeBack');
+    if (back) back.addEventListener('click', function(){ st.compose = false; renderCloud(); });
+    var cancel = document.getElementById('cloudPostCancel');
+    if (cancel) cancel.addEventListener('click', function(){ st.compose = false; renderCloud(); });
+    var save = document.getElementById('cloudPostSave');
+    if (save) save.addEventListener('click', function(){
+      var err = document.getElementById('cloudPostErr');
+      var name = (document.getElementById('cloudPostName').value || '').trim();
+      var text = (document.getElementById('cloudPostText').value || '').trim();
+      if (!text) { if (err) err.textContent = 'Напишите текст блока'; return; }
+      var posts = cloudPosts();
+      posts.push({n: name || 'Без имени', t: text, ts: String(Date.now())});
+      saveCloudPosts(posts);
+      st.compose = false;
+      renderCloud();
+      try { toast('Блок сохранён'); } catch(e){}
+    });
+  }
   function renderCloud(){
     var el = cloudEl(); if (!el) return;
+    if (st.compose) { renderCloudCompose(el); return; }
     if (st.folder < 0) {
+      var posts = cloudPosts();
+      var postsHtml = posts.length
+        ? '<div class="cposts"><h3 class="csep">Новые блоки</h3>' + posts.map(function(p){
+            return '<div class="cpost"><h4>' + esc(p.n || 'Без имени') + '</h4><p>' + esc(p.t || '') + '</p>' +
+              (p.ts ? '<div class="cmeta">' + esc(cloudPostDate(p.ts)) + '</div>' : '') + '</div>';
+          }).join('') + '</div>'
+        : '';
+      var adminWrite = isMainAdmin();
       el.innerHTML = '<div class="cbar"><h2>Мое облако</h2></div>' +
         '<div id="cloudGrid">' + CLOUD.map(function(x, i){
           return '<button class="cfolder" data-cf="' + i + '"><span class="cico">' + x.icon +
             '</span><span class="cname">' + esc(x.name) + '</span><span class="ccnt">' +
             x.notes.length + ' записей · ' + esc(x.sub) + '</span></button>';
-        }).join('') + '</div>' +
-        '<div class="cfoot"><button class="btn primary" id="cloudMenuBack">Выйти в мини-апп</button></div>';
+        }).join('') + '</div>' + postsHtml +
+        '<div class="cfoot">' +
+          (adminWrite ? '<button class="btn primary" id="cloudWrite">✍️ Написать</button>' : '') +
+          '<button class="btn ' + (adminWrite ? 'ghost' : 'primary') + '" id="cloudMenuBack">Выйти в мини-апп</button>' +
+        '</div>';
       el.classList.add('on');
       Array.prototype.forEach.call(el.querySelectorAll('[data-cf]'), function(btn){
         btn.addEventListener('click', function(){ st.folder = Number(btn.dataset.cf); renderCloud(); });
       });
+      var cw = document.getElementById('cloudWrite');
+      if (cw) cw.addEventListener('click', function(){ st.compose = true; renderCloud(); });
       var mb = document.getElementById('cloudMenuBack');
       if (mb) mb.addEventListener('click', exitToMiniApp);
       return;
