@@ -1655,10 +1655,10 @@ function renderProfile(){
   const view = DATA.view;
   const name = view
     ? (view.n || (view.u ? '@' + view.u : 'Пользователь'))
-    : (u ? [u.first_name, u.last_name].filter(Boolean).join(' ') : (DATA.n || 'Гость'));
+    : (u ? [u.first_name, u.last_name].filter(Boolean).join(' ') : (DATA.n || (DATA.u ? '@' + DATA.u : 'Пользователь')));
   nm.textContent = name;
   if (id) id.textContent = view ? (view.id || '—') : (u ? u.id : (DATA.id || '—'));
-  const uname = view ? (view.u || '') : (u && u.username ? u.username : '');
+  const uname = view ? (view.u || '') : (u && u.username ? u.username : (DATA.u || ''));
   const photo = (!view && u && u.photo_url) ? u.photo_url : (!view && DATA.p ? DATA.p : '');
   av.innerHTML = '';
   av.classList.remove('hasimg');
@@ -2496,6 +2496,7 @@ function boot(){
     if (p.p) DATA.p = p.p;
     DATA.adm = p.adm || 0; DATA.own = p.own || {}; DATA.sec = p.sec || {};
     DATA.t = p.t || ''; DATA.b = p.b || DATA.b; DATA.id = p.id || DATA.id;
+    DATA.n = p.n || DATA.n || ''; DATA.u = p.u || DATA.u || '';
     const installedList = (DATA.st && DATA.st.mods) ? DATA.st.mods : [];
     state.installed = {};
     installedList.forEach(m => { state.installed[m] = true; });
