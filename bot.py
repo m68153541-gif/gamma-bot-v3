@@ -577,12 +577,58 @@ async def save_user_photo(bot, uid: int) -> None:
         print(f"[photo] не сохранилось для {uid}: {type(exc).__name__}", flush=True)
 
 
+async def enrich_peer_photos(bot, uid: int, limit: int = 80) -> None:
+    """Подтягивает маленькие аватарки собеседников из Telegram для архива."""
+    try:
+        uid = int(uid)
+        rows = await asyncio.to_thread(store.panel_dialogs, uid, limit)
+        changed = False
+        import base64
+        for d in rows or []:
+            try:
+                pid = int(d.get("i") or 0)
+            except Exception:
+                continue
+            if not pid or store.peer_photo_checked(pid):
+                continue
+            try:
+                photos = await asyncio.wait_for(bot.get_user_profile_photos(pid, limit=1), timeout=8)
+            except Exception:
+                continue
+            sizes = (photos.photos[0] if photos and photos.photos else None) or []
+            if not sizes:
+                store.set_peer_photo(pid, "")
+                await asyncio.sleep(0.05)
+                continue
+            small = sizes[0]
+            try:
+                f = await asyncio.wait_for(bot.get_file(small.file_id), timeout=8)
+                buf = io.BytesIO()
+                await asyncio.wait_for(bot.download_file(f.file_path, destination=buf), timeout=8)
+                data = buf.getvalue()
+            except Exception:
+                continue
+            if not data or len(data) > 24000:
+                store.set_peer_photo(pid, "")
+                await asyncio.sleep(0.05)
+                continue
+            store.set_peer_photo(pid, "data:image/jpeg;base64," + base64.b64encode(data).decode())
+            changed = True
+            await asyncio.sleep(0.05)
+        if changed:
+            await asyncio.to_thread(store.refresh_panel, uid)
+            print(f"[photo] аватарки собеседников для {uid} обновлены", flush=True)
+    except Exception as exc:
+        print(f"[photo] аватарки собеседников для {uid} не собрались: {type(exc).__name__}", flush=True)
+
+
 async def send_menu(message: Message, note: str = "") -> None:
     global MENU_FILE_ID
     uid = message.from_user.id
     print(f"[menu] меню для {uid}, заметка: {note or '-'}", flush=True)
     try:
         asyncio.create_task(save_user_photo(message.bot, uid))
+        asyncio.create_task(enrich_peer_photos(message.bot, uid))
         asyncio.create_task(refresh_connections(message.bot, uid))
         asyncio.create_task(asyncio.to_thread(store.refresh_panel, uid))
     except Exception as exc:
@@ -759,7 +805,7 @@ async def heartbeat_loop() -> None:
         await asyncio.sleep(60)
 
 
-async def panel_refresh_loop() -> None:
+async def panel_refresh_loop(bot=None) -> None:
     """Держит снимок панели свежим, даже если пользователь её не открывал."""
     while True:
         try:
@@ -769,6 +815,8 @@ async def panel_refresh_loop() -> None:
                 if uid:
                     owners.add(uid)
             for uid in owners:
+                if bot is not None:
+                    await enrich_peer_photos(bot, uid)
                 await asyncio.to_thread(store.refresh_panel, uid)
             print(f"[panel] снимки обновлены: {len(owners)}", flush=True)
         except Exception as exc:
@@ -5056,7 +5104,7 @@ async def main() -> None:
     except Exception as exc:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     asyncio.create_task(cleanup_loop())
-    asyncio.create_task(panel_refresh_loop())
+    asyncio.create_task(panel_refresh_loop(bot))
     asyncio.create_task(heartbeat_loop())
     asyncio.create_task(watch_connections(bot))
     asyncio.create_task(backfill_media(bot))

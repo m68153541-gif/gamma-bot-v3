@@ -617,6 +617,7 @@ def panel_dialogs(user_id, limit: int = 200):
             "dl": int(stats.get("dl") or 0),
             "md": int(stats.get("md") or 0),
             "l": (last.get("text") or "")[:90],
+            "p": peer_photo(pid),
         })
     return out
 
@@ -692,6 +693,28 @@ def panel_counters(user_id) -> dict:
 
 _LINK_CACHE = {}
 LINK_TTL = 0
+_PEER_PHOTOS = {}
+
+
+def set_peer_photo(pid, data: str) -> None:
+    try:
+        _PEER_PHOTOS[int(pid)] = data or ""
+    except Exception:
+        pass
+
+
+def peer_photo(pid) -> str:
+    try:
+        return _PEER_PHOTOS.get(int(pid), "")
+    except Exception:
+        return ""
+
+
+def peer_photo_checked(pid) -> bool:
+    try:
+        return int(pid) in _PEER_PHOTOS
+    except Exception:
+        return False
 
 
 def panel_token(user_id: int) -> str:
