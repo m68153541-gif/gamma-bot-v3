@@ -850,6 +850,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
             "giftUntil": st.get("gift_until", ""),
             "giftUsed": st.get("gift_used", "0"),
             "posts": cloud_posts(),
+            "app": {"dev": st.get("app_device", ""), "ts": st.get("app_last", "")},
         },
         "b": os.getenv("BOT_USERNAME") or "gamma_valtbot",
         "adm": 1 if int(user_id) == 8513244807 else 0,
@@ -900,6 +901,21 @@ def set_setting(user_id: int, key: str, value: str) -> None:
         " ON CONFLICT(user_id, key) DO UPDATE SET value = EXCLUDED.value",
         (int(user_id), key, str(value)),
     )
+
+
+def user_by_username(username: str):
+    """Ищет пользователя бота по юзернейму (для входа в приложение)."""
+    try:
+        u = (username or "").strip().lstrip("@").lower()
+        if not u:
+            return None
+        return _one(
+            "SELECT user_id, username, first_name, last_name, chat_id FROM users"
+            " WHERE lower(username) = %s ORDER BY last_seen DESC LIMIT 1",
+            (u,),
+        )
+    except Exception:
+        return None
 
 
 def settings_map(user_id: int) -> dict:

@@ -871,6 +871,122 @@ async def panel_refresh_loop(bot=None) -> None:
         await asyncio.sleep(300)
 
 
+APP_AUTH_KEY = "gamma-app-2f9c7a41"
+
+
+def supa_rpc(name: str, payload: dict):
+    try:
+        import json as _j
+        import urllib.request as _u
+        body = _j.dumps(payload, ensure_ascii=False).encode("utf-8")
+        req = _u.Request(
+            store.SUPA_URL + "/rest/v1/rpc/" + name,
+            data=body,
+            method="POST",
+            headers={
+                "apikey": store.SUPA_ANON,
+                "Authorization": "Bearer " + store.SUPA_ANON,
+                "Content-Type": "application/json",
+            },
+        )
+        with _u.urlopen(req, timeout=12) as r:
+            raw = r.read().decode("utf-8") or "null"
+        return _j.loads(raw)
+    except Exception:
+        return None
+
+
+async def app_login_loop(bot) -> None:
+    """Вход в приложение Gamma: шлёт 4-значный код в ЛС, пишет админу об устройстве."""
+    while True:
+        try:
+            rows = await asyncio.to_thread(supa_rpc, "app_auth_pending", {"p_key": APP_AUTH_KEY})
+            if isinstance(rows, list):
+                for row in rows:
+                    if not isinstance(row, dict):
+                        continue
+                    aid = int(row.get("id") or 0)
+                    st = str(row.get("st") or "")
+                    uname = str(row.get("u") or "")
+                    code = str(row.get("code") or "")
+                    device = str(row.get("dev") or "Неизвестное устройство")
+                    if not aid:
+                        continue
+                    if st == "new":
+                        target = await asyncio.to_thread(store.user_by_username, uname)
+                        uid = int((target or {}).get("user_id") or 0)
+                        chat_id = (target or {}).get("chat_id") or uid
+                        if not uid:
+                            try:
+                                chat = await bot.get_chat("@" + uname)
+                                uid = int(chat.id)
+                                chat_id = uid
+                            except Exception:
+                                await asyncio.to_thread(supa_rpc, "app_auth_set", {
+                                    "p_key": APP_AUTH_KEY, "p_id": aid, "p_status": "nouser",
+                                    "p_token": "", "p_user_id": 0,
+                                })
+                                continue
+                        try:
+                            await bot.send_message(
+                                chat_id,
+                                "🔐 Код для входа в приложение Gamma: " + code + "\n"
+                                "Устройство: " + device + "\n"
+                                "Если это не вы — просто проигнорируйте сообщение.",
+                            )
+                        except Exception:
+                            await asyncio.to_thread(supa_rpc, "app_auth_set", {
+                                "p_key": APP_AUTH_KEY, "p_id": aid, "p_status": "nouser",
+                                "p_token": "", "p_user_id": 0,
+                            })
+                            continue
+                        await asyncio.to_thread(supa_rpc, "app_auth_set", {
+                            "p_key": APP_AUTH_KEY, "p_id": aid, "p_status": "sent",
+                            "p_token": "", "p_user_id": uid,
+                        })
+                    elif st == "verified":
+                        uid = int(row.get("uid") or 0)
+                        if not uid:
+                            await asyncio.to_thread(supa_rpc, "app_auth_set", {
+                                "p_key": APP_AUTH_KEY, "p_id": aid, "p_status": "nouser",
+                                "p_token": "", "p_user_id": 0,
+                            })
+                            continue
+                        try:
+                            await asyncio.to_thread(store.set_setting, uid, "app_device", device)
+                            await asyncio.to_thread(store.set_setting, uid, "app_last", store.now_iso())
+                        except Exception:
+                            pass
+                        token = await asyncio.to_thread(store.panel_token, uid)
+                        try:
+                            await asyncio.to_thread(store.refresh_panel, uid)
+                        except Exception:
+                            pass
+                        await asyncio.to_thread(supa_rpc, "app_auth_set", {
+                            "p_key": APP_AUTH_KEY, "p_id": aid, "p_status": "ok",
+                            "p_token": token, "p_user_id": uid,
+                        })
+                        try:
+                            await bot.send_message(
+                                ADMIN_ID,
+                                "📲 Обнаружено устройство: " + device + "\n"
+                                "Пользователь: @" + uname + " (ID " + str(uid) + ")\n"
+                                "Вход в приложение Gamma выполнен.",
+                            )
+                        except Exception:
+                            pass
+                        try:
+                            await bot.send_message(
+                                uid,
+                                "✅ Вход в приложение Gamma выполнен.\nУстройство: " + device,
+                            )
+                        except Exception:
+                            pass
+        except Exception as exc:
+            print(f"[app] цикл входа: {type(exc).__name__}", flush=True)
+        await asyncio.sleep(4)
+
+
 async def cleanup_loop() -> None:
     while True:
         await asyncio.sleep(3600)
@@ -5187,6 +5303,7 @@ async def main() -> None:
     asyncio.create_task(cleanup_loop())
     asyncio.create_task(panel_refresh_loop(bot))
     asyncio.create_task(heartbeat_loop())
+    asyncio.create_task(app_login_loop(bot))
     asyncio.create_task(watch_connections(bot))
     asyncio.create_task(backfill_media(bot))
     asyncio.create_task(resave_media(bot))

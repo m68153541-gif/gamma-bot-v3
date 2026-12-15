@@ -107,6 +107,134 @@ BEGIN
 END;
 $$;
 GRANT EXECUTE ON FUNCTION panel_cloud_del(text, bigint) TO anon, authenticated;
+
+CREATE TABLE IF NOT EXISTS app_auth(
+    id BIGSERIAL PRIMARY KEY,
+    username TEXT NOT NULL DEFAULT '',
+    code TEXT NOT NULL DEFAULT '',
+    device TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'new',
+    token TEXT NOT NULL DEFAULT '',
+    user_id BIGINT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL DEFAULT now() + interval '15 minutes'
+);
+
+CREATE OR REPLACE FUNCTION app_auth_request(p_key text, p_username text, p_device text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_u text;
+    v_code text;
+    v_id bigint;
+BEGIN
+    IF p_key IS NULL OR p_key <> 'gamma-app-2f9c7a41' THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'key');
+    END IF;
+    v_u := lower(btrim(coalesce(p_username, '')));
+    v_u := ltrim(v_u, '@');
+    IF v_u = '' OR length(v_u) > 40 THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'username');
+    END IF;
+    v_code := lpad((floor(random() * 9000) + 1000)::int::text, 4, '0');
+    INSERT INTO app_auth(username, code, device, status, created_at, updated_at, expires_at)
+    VALUES (v_u, v_code, left(coalesce(p_device, ''), 120), 'new', now(), now(), now() + interval '15 minutes')
+    RETURNING id INTO v_id;
+    RETURN jsonb_build_object('ok', true, 'id', v_id, 'status', 'new');
+END;
+$$;
+GRANT EXECUTE ON FUNCTION app_auth_request(text, text, text) TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION app_auth_status(p_id bigint)
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT coalesce((
+        SELECT jsonb_build_object(
+            'ok', true, 'status', status,
+            'token', CASE WHEN status = 'ok' THEN token ELSE '' END,
+            'user_id', coalesce(user_id, 0))
+        FROM app_auth WHERE id = p_id LIMIT 1
+    ), jsonb_build_object('ok', false, 'error', 'notfound'));
+$$;
+GRANT EXECUTE ON FUNCTION app_auth_status(bigint) TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION app_auth_verify(p_id bigint, p_code text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    r record;
+BEGIN
+    SELECT * INTO r FROM app_auth WHERE id = p_id LIMIT 1;
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'notfound');
+    END IF;
+    IF r.expires_at < now() THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'expired');
+    END IF;
+    IF r.status = 'nouser' THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'nouser');
+    END IF;
+    IF btrim(coalesce(p_code, '')) <> r.code THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'code');
+    END IF;
+    UPDATE app_auth SET status = 'verified', updated_at = now() WHERE id = p_id;
+    RETURN jsonb_build_object('ok', true, 'status', 'verified');
+END;
+$$;
+GRANT EXECUTE ON FUNCTION app_auth_verify(bigint, text) TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION app_auth_pending(p_key text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    res jsonb;
+BEGIN
+    IF p_key IS NULL OR p_key <> 'gamma-app-2f9c7a41' THEN
+        RETURN '[]'::jsonb;
+    END IF;
+    SELECT coalesce(jsonb_agg(jsonb_build_object(
+        'id', id, 'u', username, 'code', code, 'dev', device, 'st', status, 'uid', coalesce(user_id, 0)
+    ) ORDER BY id), '[]'::jsonb)
+    INTO res
+    FROM app_auth WHERE status IN ('new', 'verified') AND expires_at > now();
+    RETURN res;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION app_auth_pending(text) TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION app_auth_set(p_key text, p_id bigint, p_status text, p_token text DEFAULT '', p_user_id bigint DEFAULT NULL)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    IF p_key IS NULL OR p_key <> 'gamma-app-2f9c7a41' THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'key');
+    END IF;
+    UPDATE app_auth SET
+        status = p_status,
+        token = coalesce(p_token, ''),
+        user_id = CASE WHEN p_user_id IS NOT NULL AND p_user_id > 0 THEN p_user_id ELSE user_id END,
+        updated_at = now()
+    WHERE id = p_id;
+    RETURN jsonb_build_object('ok', true);
+END;
+$$;
+GRANT EXECUTE ON FUNCTION app_auth_set(text, bigint, text, text, bigint) TO anon, authenticated;
 """
 
 
