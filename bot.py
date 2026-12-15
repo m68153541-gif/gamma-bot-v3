@@ -5000,8 +5000,39 @@ async def watch_connections(bot) -> None:
                 print(f"[watch] {cid}: {type(exc).__name__}", flush=True)
 
 
+async def boot_diag(tag: str) -> None:
+    """Временная метка старта в Supabase (panel_cache_put) — видно, где застрял бот."""
+    try:
+        import urllib.request
+
+        def _send():
+            body = json.dumps({
+                "p_token": "diag_boot_status",
+                "p_user_id": 0,
+                "p_payload": {"tag": tag, "ts": store.now_iso()},
+                "p_days": 1,
+            }, ensure_ascii=False).encode("utf-8")
+            req = urllib.request.Request(
+                store.SUPA_URL + "/rest/v1/rpc/panel_cache_put",
+                data=body,
+                method="POST",
+                headers={
+                    "apikey": store.SUPA_ANON,
+                    "Authorization": "Bearer " + store.SUPA_ANON,
+                    "Content-Type": "application/json",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=8) as r:
+                r.read()
+
+        await asyncio.to_thread(_send)
+    except Exception as exc:
+        print(f"[boot] diag {tag}: {type(exc).__name__}", flush=True)
+
+
 async def main() -> None:
     print("[boot] старт процесса, версия " + BOT_VERSION, flush=True)
+    await boot_diag("start")
     def _auto_exit():
         print("[boot] плановый выход по таймеру (330 мин), жду перезапуска", flush=True)
         os._exit(0)
@@ -5013,6 +5044,7 @@ async def main() -> None:
         print(f"[boot] таймер не запущен: {type(exc).__name__}", flush=True)
     store.init()
     print("[boot] база готова", flush=True)
+    await boot_diag("db")
     global BOT, BOT_USERNAME, BOT_BUSINESS_OFF, MENU_FILE_ID
     session = None
     proxy = (os.getenv("TG_PROXY") or "").strip()
@@ -5047,6 +5079,7 @@ async def main() -> None:
             except Exception:
                 pass
             session = None
+    await boot_diag("session:" + ("proxy" if session is not None else "direct"))
     BOT = Bot(token=TELEGRAM_BOT_TOKEN, session=session,
               default=DefaultBotProperties(parse_mode=None))
     bot = BOT
@@ -5063,6 +5096,7 @@ async def main() -> None:
             await asyncio.sleep(min(10 * (attempt + 1), 60))
     if me is None:
         raise SystemExit("[boot] Telegram недоступен, выхожу")
+    await boot_diag("get_me")
     try:
         from aiogram.types import BotCommand
         await bot.set_my_commands([
@@ -5096,6 +5130,7 @@ async def main() -> None:
         print("[boot] кнопка меню открывает Панельку", flush=True)
     except Exception as exc:
         print(f"[boot] кнопка меню не обновилась: {type(exc).__name__}", flush=True)
+    await boot_diag("menubtn")
     BOT_USERNAME = me.username or BOT_USERNAME
     try:
         BOT_BUSINESS_OFF = getattr(me, "can_connect_to_business", None) is False
@@ -5111,6 +5146,7 @@ async def main() -> None:
             print(f"Подключений проверено при старте: {len(known)}", flush=True)
     except Exception as exc:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
+    await boot_diag("refresh_one")
     try:
         owners = {int((store.connections().get(cid) or {}).get("user_id") or 0) for cid in known}
         owners.discard(0)
@@ -5122,6 +5158,7 @@ async def main() -> None:
             print(f"[menu] кнопки Панельки обновлены при старте: {len(owners)}", flush=True)
     except Exception as exc:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
+    await boot_diag("owners")
     asyncio.create_task(cleanup_loop())
     asyncio.create_task(panel_refresh_loop(bot))
     asyncio.create_task(heartbeat_loop())

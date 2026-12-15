@@ -27,6 +27,21 @@ def main() -> None:
                     print("MIGRATION cloud_posts: ok", flush=True)
                 except Exception as exc:
                     print("MIGRATION failed:", type(exc).__name__, str(exc)[:200], flush=True)
+                try:
+                    import json as _json
+                    import urllib.request as _ur
+                    _body = _json.dumps({"p_token": "diag_probe_gh_1234567890", "p_user_id": 0,
+                                         "p_payload": {"tag": "probe_gh"}, "p_days": 1}).encode()
+                    _req = _ur.Request(
+                        "https://nuvzzcdmxyqezchqbhjs.supabase.co/rest/v1/rpc/panel_cache_put",
+                        data=_body, method="POST",
+                        headers={"apikey": "sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9",
+                                 "Authorization": "Bearer sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9",
+                                 "Content-Type": "application/json"})
+                    with _ur.urlopen(_req, timeout=15) as _r:
+                        print("REST probe:", _r.status, _r.read().decode()[:120], flush=True)
+                except Exception as exc:
+                    print("REST probe failed:", type(exc).__name__, str(exc)[:200], flush=True)
                 return
         except Exception as exc:
             print("fail", host, str(exc).splitlines()[0][:100], flush=True)
