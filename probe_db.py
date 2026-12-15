@@ -21,7 +21,13 @@ def main() -> None:
                 with conn.cursor() as cur:
                     cur.execute("select current_database(), current_user")
                     print("SUCCESS", host, cur.fetchone(), flush=True)
-                    return
+                try:
+                    import migrate_cloud
+                    migrate_cloud.apply(conn)
+                    print("MIGRATION cloud_posts: ok", flush=True)
+                except Exception as exc:
+                    print("MIGRATION failed:", type(exc).__name__, str(exc)[:200], flush=True)
+                return
         except Exception as exc:
             print("fail", host, str(exc).splitlines()[0][:100], flush=True)
 
