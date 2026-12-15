@@ -28,6 +28,19 @@ def main() -> None:
                 except Exception as exc:
                     print("MIGRATION failed:", type(exc).__name__, str(exc)[:200], flush=True)
                 try:
+                    with conn.cursor() as cur:
+                        cur.execute("SELECT count(*), max(updated_at) FROM panel_cache")
+                        print("panel_cache count/updated:", cur.fetchone(), flush=True)
+                        cur.execute("SELECT user_id, payload->>'adm', jsonb_typeof(payload->'st'->'posts'), left(coalesce(payload->>'u',''),30), updated_at FROM panel_cache ORDER BY updated_at DESC LIMIT 8")
+                        for row in cur.fetchall():
+                            print("  pc:", row, flush=True)
+                        cur.execute("SELECT count(*) FROM connections")
+                        print("connections count:", cur.fetchone(), flush=True)
+                        cur.execute("SELECT user_id, key FROM settings WHERE key IN ('panel_token') ORDER BY user_id")
+                        print("tokens users:", [r[0] for r in cur.fetchall()], flush=True)
+                except Exception as exc:
+                    print("pc diag failed:", type(exc).__name__, str(exc)[:150], flush=True)
+                try:
                     import json as _json
                     import urllib.request as _ur
                     _body = _json.dumps({"p_token": "diag_probe_gh_1234567890", "p_user_id": 0,
