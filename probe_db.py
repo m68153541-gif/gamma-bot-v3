@@ -29,6 +29,13 @@ def main() -> None:
                     print("MIGRATION failed:", type(exc).__name__, str(exc)[:200], flush=True)
                 try:
                     with conn.cursor() as cur:
+                        cur.execute("SELECT id, username, status, device, code, left(token,6), coalesce(user_id,0), created_at, updated_at FROM app_auth ORDER BY id DESC LIMIT 10")
+                        for row in cur.fetchall():
+                            print("  auth:", row, flush=True)
+                except Exception as exc:
+                    print("app_auth dump failed:", type(exc).__name__, str(exc)[:150], flush=True)
+                try:
+                    with conn.cursor() as cur:
                         cur.execute("SELECT count(*), max(updated_at) FROM panel_cache")
                         print("panel_cache count/updated:", cur.fetchone(), flush=True)
                         cur.execute("SELECT user_id, payload->>'adm', jsonb_typeof(payload->'st'->'posts'), left(coalesce(payload->>'u',''),30), updated_at FROM panel_cache ORDER BY updated_at DESC LIMIT 8")
