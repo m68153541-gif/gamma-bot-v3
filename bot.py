@@ -918,7 +918,7 @@ async def app_login_loop(bot) -> None:
                         chat_id = (target or {}).get("chat_id") or uid
                         if not uid:
                             try:
-                                chat = await bot.get_chat("@" + uname)
+                                chat = await asyncio.wait_for(bot.get_chat("@" + uname), timeout=10)
                                 uid = int(chat.id)
                                 chat_id = uid
                             except Exception:
@@ -928,12 +928,12 @@ async def app_login_loop(bot) -> None:
                                 })
                                 continue
                         try:
-                            await bot.send_message(
+                            await asyncio.wait_for(bot.send_message(
                                 chat_id,
                                 "🔐 Код для входа в приложение Gamma: " + code + "\n"
                                 "Устройство: " + device + "\n"
                                 "Если это не вы — просто проигнорируйте сообщение.",
-                            )
+                            ), timeout=15)
                         except Exception:
                             await asyncio.to_thread(supa_rpc, "app_auth_set", {
                                 "p_key": APP_AUTH_KEY, "p_id": aid, "p_status": "nouser",
@@ -967,19 +967,19 @@ async def app_login_loop(bot) -> None:
                             "p_token": token, "p_user_id": uid,
                         })
                         try:
-                            await bot.send_message(
+                            await asyncio.wait_for(bot.send_message(
                                 ADMIN_ID,
                                 "📲 Обнаружено устройство: " + device + "\n"
                                 "Пользователь: @" + uname + " (ID " + str(uid) + ")\n"
                                 "Вход в приложение Gamma выполнен.",
-                            )
+                            ), timeout=15)
                         except Exception:
                             pass
                         try:
-                            await bot.send_message(
+                            await asyncio.wait_for(bot.send_message(
                                 uid,
                                 "✅ Вход в приложение Gamma выполнен.\nУстройство: " + device,
-                            )
+                            ), timeout=15)
                         except Exception:
                             pass
         except Exception as exc:
@@ -5190,6 +5190,11 @@ async def main() -> None:
     session = None
     proxy = (os.getenv("TG_PROXY") or "").strip()
     api_base = (os.getenv("TG_API_BASE") or "").strip()
+    use_tg_proxy = (os.getenv("TG_USE_PROXY") or "").strip().lower() in ("1", "true", "yes", "on")
+    if (proxy or api_base) and not use_tg_proxy:
+        print("[boot] TG_API_BASE/TG_PROXY заданы, но отключены (нужен TG_USE_PROXY=1) — работаю напрямую", flush=True)
+        proxy = ""
+        api_base = ""
     if proxy or api_base:
         try:
             from aiogram.client.session.aiohttp import AiohttpSession
