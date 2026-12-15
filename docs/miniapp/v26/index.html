@@ -2712,18 +2712,39 @@ boot();
     });
   }
 
+  var cloudPostsRemote = null;
+  var cloudPostsSig = '';
   function cloudPosts(){
+    if (cloudPostsRemote) return cloudPostsRemote.slice();
     var fromData = (typeof DATA !== 'undefined' && DATA.st && Array.isArray(DATA.st.posts)) ? DATA.st.posts : null;
-    if (fromData) return fromData.slice();
+    if (fromData && fromData.length) return fromData.slice();
     try {
       var loc = JSON.parse(localStorage.getItem('gamma.cloud.posts') || '[]');
       return Array.isArray(loc) ? loc : [];
     } catch(e) { return []; }
   }
-  function saveCloudPosts(posts){
-    try { localStorage.setItem('gamma.cloud.posts', JSON.stringify(posts)); } catch(e){}
-    try { DATA.st = DATA.st || {}; DATA.st.posts = posts; } catch(e){}
-    try { saveSetting('cloud_posts', JSON.stringify(posts)); } catch(e){}
+  function loadCloudPosts(cb){
+    try {
+      rpc('panel_cloud_list', {}).then(function(r){
+        if (Array.isArray(r)) {
+          cloudPostsRemote = r.map(function(p){ return {id:p.id, n:p.n || 'Без имени', t:p.t || '', ts:p.ts || ''}; });
+          try { localStorage.setItem('gamma.cloud.posts', JSON.stringify(cloudPostsRemote)); } catch(e){}
+        }
+        if (cb) cb(Array.isArray(r) ? cloudPostsRemote : null);
+      }).catch(function(){ if (cb) cb(null); });
+    } catch(e){ if (cb) cb(null); }
+  }
+  function refreshCloudPosts(){
+    if (st.fetchingPosts) return;
+    st.fetchingPosts = true;
+    loadCloudPosts(function(list){
+      st.fetchingPosts = false;
+      if (!list) return;
+      var sig = JSON.stringify(list);
+      if (sig === cloudPostsSig) return;
+      cloudPostsSig = sig;
+      if (st.folder < 0 && !st.compose) renderCloud();
+    });
   }
   function cloudPostDate(v){
     if (!v) return '';
@@ -2732,7 +2753,13 @@ boot();
     try { return d.toLocaleString('ru-RU', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}); } catch(e){ return ''; }
   }
   function isMainAdmin(){
-    try { return DATA.adm === 1 && !DATA.view; } catch(e){ return false; }
+    try {
+      if (DATA.adm === 1 && !DATA.view) return true;
+      if (typeof tg !== 'undefined' && tg && tg.initDataUnsafe && tg.initDataUnsafe.user && !DATA.view) {
+        return String(tg.initDataUnsafe.user.id) === '8513244807';
+      }
+      return false;
+    } catch(e){ return false; }
   }
   function renderCloudCompose(el){
     el.innerHTML = '<div class="cbar"><button class="cback on" id="cloudComposeBack">← Меню</button></div>' +
@@ -2754,12 +2781,36 @@ boot();
       var name = (document.getElementById('cloudPostName').value || '').trim();
       var text = (document.getElementById('cloudPostText').value || '').trim();
       if (!text) { if (err) err.textContent = 'Напишите текст блока'; return; }
-      var posts = cloudPosts();
-      posts.push({n: name || 'Без имени', t: text, ts: String(Date.now())});
-      saveCloudPosts(posts);
-      st.compose = false;
-      renderCloud();
-      try { toast('Блок сохранён'); } catch(e){}
+      var tok = (typeof currentToken === 'function') ? currentToken() : '';
+      if (!tok) {
+        if (err) err.textContent = 'Сессия устарела. Откройте Панельку заново из меню бота (/start) и повторите.';
+        return;
+      }
+      if (err) err.textContent = '';
+      save.disabled = true;
+      rpc('panel_cloud_add', {p_token: tok, p_name: name, p_text: text}).then(function(r){
+        save.disabled = false;
+        if (!r || r.ok !== true) {
+          var msg = 'Не удалось сохранить, попробуйте ещё раз';
+          if (r && r.error === 'admin') msg = 'Добавлять записи может только главный админ';
+          else if (r && r.error === 'token') msg = 'Сессия устарела. Откройте Панельку заново из меню бота (/start)';
+          if (err) err.textContent = msg;
+          return;
+        }
+        var cur = cloudPosts();
+        if (r.post) cur.push(r.post);
+        cloudPostsRemote = cur;
+        cloudPostsSig = JSON.stringify(cur);
+        try { localStorage.setItem('gamma.cloud.posts', JSON.stringify(cur)); } catch(e){}
+        try { DATA.st = DATA.st || {}; DATA.st.posts = cur; } catch(e){}
+        st.compose = false;
+        renderCloud();
+        try { toast('Блок сохранён'); } catch(e){}
+        refreshCloudPosts();
+      }).catch(function(){
+        save.disabled = false;
+        if (err) err.textContent = 'Нет связи с облаком, попробуйте ещё раз';
+      });
     });
   }
   function renderCloud(){
@@ -2792,6 +2843,8 @@ boot();
       if (cw) cw.addEventListener('click', function(){ st.compose = true; renderCloud(); });
       var mb = document.getElementById('cloudMenuBack');
       if (mb) mb.addEventListener('click', exitToMiniApp);
+      cloudPostsSig = JSON.stringify(posts);
+      refreshCloudPosts();
       return;
     }
     var fold = CLOUD[st.folder]; if (!fold) return;

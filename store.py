@@ -727,6 +727,38 @@ def panel_token(user_id: int) -> str:
     return token
 
 
+SUPA_URL = (os.getenv("SUPA_URL") or "https://nuvzzcdmxyqezchqbhjs.supabase.co").strip().rstrip("/")
+SUPA_ANON = (os.getenv("SUPA_ANON_KEY") or "sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9").strip()
+
+
+def _supa_write_panel_cache(token: str, user_id: int, payload: dict, days: int = 30) -> None:
+    """Кладёт снимок панельки в Supabase через RPC panel_cache_put (его читает мини-апп)."""
+    if not SUPA_URL or not SUPA_ANON:
+        return
+    import urllib.request
+    body = json.dumps({
+        "p_token": token,
+        "p_user_id": int(user_id),
+        "p_payload": payload,
+        "p_days": int(days),
+    }, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        SUPA_URL + "/rest/v1/rpc/panel_cache_put",
+        data=body,
+        method="POST",
+        headers={
+            "apikey": SUPA_ANON,
+            "Authorization": "Bearer " + SUPA_ANON,
+            "Content-Type": "application/json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            resp.read()
+    except Exception:
+        pass
+
+
 def save_panel_cache(user_id: int, payload: dict, days: int = 30) -> str:
     token = panel_token(user_id)
     try:
@@ -737,6 +769,10 @@ def save_panel_cache(user_id: int, payload: dict, days: int = 30) -> str:
             " updated_at = now(), expires_at = EXCLUDED.expires_at",
             (token, int(user_id), json.dumps(payload, ensure_ascii=False), int(days)),
         )
+    except Exception:
+        pass
+    try:
+        _supa_write_panel_cache(token, int(user_id), payload, days)
     except Exception:
         pass
     return token
@@ -757,7 +793,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
     now = time.time()
     if hit and not force and now - hit[0] < LINK_TTL:
         return hit[1]
-    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/?v=6"
+    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/?v=7"
     
     if not force:
         token = panel_token(user_id)

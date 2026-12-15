@@ -65,7 +65,7 @@ def is_admin_id(uid) -> bool:
         return False
 BOT_VERSION = "3.6.1"
 
-MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/").strip()
+MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/?v=7").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
 HEARTBEAT_KEY = (os.getenv("HEARTBEAT_KEY") or "heartbeat").strip()
 MIRRORS_OFF = (os.getenv("MIRRORS_OFF") or "").strip().lower() in ("1", "true", "yes", "on")
@@ -5099,6 +5099,7 @@ async def main() -> None:
         for uid in owners:
             ids = store.panel_cids(uid)
             await sync_menu_button(bot, uid, store.panel_link(store.panel_connected(ids), ids, uid))
+            asyncio.create_task(asyncio.to_thread(store.refresh_panel, uid))
         if owners:
             print(f"[menu] кнопки Панельки обновлены при старте: {len(owners)}", flush=True)
     except Exception as exc:
