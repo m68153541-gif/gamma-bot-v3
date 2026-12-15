@@ -4292,6 +4292,15 @@ async def watch_connections(bot) -> None:
 
 async def main() -> None:
     print("[boot] старт процесса, версия " + BOT_VERSION, flush=True)
+    def _auto_exit():
+        print("[boot] плановый выход по таймеру (330 мин), жду перезапуска", flush=True)
+        os._exit(0)
+    try:
+        import threading
+        threading.Timer(19800, _auto_exit).start()
+        print("[boot] таймер автоперезапуска: 330 мин", flush=True)
+    except Exception as exc:
+        print(f"[boot] таймер не запущен: {type(exc).__name__}", flush=True)
     store.init()
     print("[boot] база готова", flush=True)
     global BOT, BOT_USERNAME
