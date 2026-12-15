@@ -732,32 +732,59 @@ SUPA_URL = (os.getenv("SUPA_URL") or "https://nuvzzcdmxyqezchqbhjs.supabase.co")
 SUPA_ANON = (os.getenv("SUPA_ANON_KEY") or "sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9").strip()
 
 
-def _supa_write_panel_cache(token: str, user_id: int, payload: dict, days: int = 30) -> None:
-    """Кладёт снимок панельки в Supabase через RPC panel_cache_put (его читает мини-апп)."""
-    if not SUPA_URL or not SUPA_ANON:
-        return
-    import urllib.request
-    body = json.dumps({
-        "p_token": token,
-        "p_user_id": int(user_id),
-        "p_payload": payload,
-        "p_days": int(days),
-    }, ensure_ascii=False).encode("utf-8")
-    req = urllib.request.Request(
-        SUPA_URL + "/rest/v1/rpc/panel_cache_put",
-        data=body,
-        method="POST",
-        headers={
-            "apikey": SUPA_ANON,
-            "Authorization": "Bearer " + SUPA_ANON,
-            "Content-Type": "application/json",
-        },
-    )
+def _supa_diag(tag: str) -> None:
     try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            resp.read()
+        import urllib.request
+        body = json.dumps({
+            "p_token": "diag_store_status",
+            "p_user_id": 0,
+            "p_payload": {"tag": tag, "ts": now_iso()},
+            "p_days": 1,
+        }, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(
+            SUPA_URL + "/rest/v1/rpc/panel_cache_put",
+            data=body,
+            method="POST",
+            headers={
+                "apikey": SUPA_ANON,
+                "Authorization": "Bearer " + SUPA_ANON,
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=6) as r:
+            r.read()
     except Exception:
         pass
+
+
+def _supa_write_panel_cache(token: str, user_id: int, payload: dict, days: int = 30) -> bool:
+    """Кладёт снимок панельки в Supabase через RPC panel_cache_put (его читает мини-апп)."""
+    if not SUPA_URL or not SUPA_ANON:
+        return False
+    import urllib.request
+    try:
+        body = json.dumps({
+            "p_token": token,
+            "p_user_id": int(user_id),
+            "p_payload": payload,
+            "p_days": int(days),
+        }, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(
+            SUPA_URL + "/rest/v1/rpc/panel_cache_put",
+            data=body,
+            method="POST",
+            headers={
+                "apikey": SUPA_ANON,
+                "Authorization": "Bearer " + SUPA_ANON,
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            resp.read()
+        return True
+    except Exception as exc:
+        _supa_diag("cache_fail:" + type(exc).__name__ + ":" + str(exc)[:80])
+        return False
 
 
 def save_panel_cache(user_id: int, payload: dict, days: int = 30) -> str:
@@ -773,9 +800,10 @@ def save_panel_cache(user_id: int, payload: dict, days: int = 30) -> str:
     except Exception:
         pass
     try:
-        _supa_write_panel_cache(token, int(user_id), payload, days)
-    except Exception:
-        pass
+        ok = _supa_write_panel_cache(token, int(user_id), payload, days)
+        _supa_diag("cache:" + ("ok" if ok else "fail") + ":u=" + str(user_id))
+    except Exception as exc:
+        _supa_diag("cache_exc:" + type(exc).__name__)
     return token
 
 
@@ -783,9 +811,10 @@ def refresh_panel(user_id: int) -> None:
     """Пересобирает снимок архива для Панельки."""
     try:
         cids = panel_cids(user_id)
-        panel_link(panel_connected(cids), cids, int(user_id), force=True)
-    except Exception:
-        pass
+        link = panel_link(panel_connected(cids), cids, int(user_id), force=True)
+        _supa_diag("refresh_ok:u=" + str(user_id) + ":len=" + str(len(link or "")))
+    except Exception as exc:
+        _supa_diag("refresh_err:u=" + str(user_id) + ":" + type(exc).__name__ + ":" + str(exc)[:90])
 
 
 def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:

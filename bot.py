@@ -835,8 +835,11 @@ async def heartbeat_loop() -> None:
                     _diag_sync("heartbeat")
                 except Exception:
                     pass
-        except Exception:
-            pass
+        except Exception as exc:
+            try:
+                _diag_sync("hb_err:" + type(exc).__name__ + ":" + str(exc)[:80])
+            except Exception:
+                pass
         await asyncio.sleep(60)
 
 
