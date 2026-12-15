@@ -320,6 +320,15 @@ def commands_text(connected: bool) -> str:
 
 BOT = None
 BOT_USERNAME = "gamma_valtbot"
+BOT_BUSINESS_OFF = False
+MENU_FILE_ID = ""
+
+
+def log_bg(kind: str, cid: str = "") -> None:
+    try:
+        asyncio.create_task(asyncio.to_thread(store.log_event, kind, cid))
+    except Exception:
+        pass
 
 
 def connect_guide() -> str:
@@ -491,7 +500,7 @@ async def needs_connection(message: Message) -> bool:
     text = (message.text or "").strip()
     if not text.startswith("/"):
         return False
-    if connected_for(message.from_user.id):
+    if await asyncio.to_thread(connected_for, message.from_user.id):
         return False
     cmd = text.split()[0].split("@")[0].lower()
     if cmd in OFFLINE_OK:
@@ -568,10 +577,11 @@ async def save_user_photo(bot, uid: int) -> None:
 
 
 async def send_menu(message: Message, note: str = "") -> None:
+    global MENU_FILE_ID
     uid = message.from_user.id
     print(f"[menu] меню для {uid}, заметка: {note or '-'}", flush=True)
     try:
-        await save_user_photo(message.bot, uid)
+        asyncio.create_task(save_user_photo(message.bot, uid))
         asyncio.create_task(refresh_connections(message.bot, uid))
         asyncio.create_task(asyncio.to_thread(store.refresh_panel, uid))
     except Exception as exc:
@@ -582,21 +592,22 @@ async def send_menu(message: Message, note: str = "") -> None:
         return on, safe_link(on, ids, uid)
 
     connected, link = await asyncio.to_thread(build_parts)
-    await sync_menu_button(message.bot, uid, link)
-    business_off = False
     try:
-        me = await asyncio.wait_for(message.bot.get_me(), timeout=3)
-        business_off = getattr(me, "can_connect_to_business", None) is False
+        asyncio.create_task(sync_menu_button(message.bot, uid, link))
     except Exception:
-        business_off = False
+        pass
+    business_off = bool(BOT_BUSINESS_OFF)
     caption = (note + "\n\n" if note else "") + menu_text(connected, uid, business_off)
     keyboard = menu_keyboard(link, business_off)
     try:
-        cached = ""
-        try:
-            cached = store.get_setting(0, "menu_file_id", "")
-        except Exception:
-            cached = ""
+        cached = MENU_FILE_ID
+        if not cached:
+            try:
+                cached = await asyncio.to_thread(store.get_setting, 0, "menu_file_id", "")
+            except Exception:
+                cached = ""
+            if cached:
+                MENU_FILE_ID = cached
         if cached:
             sent = await message.answer_photo(
                 photo=cached,
@@ -622,12 +633,13 @@ async def send_menu(message: Message, note: str = "") -> None:
             )
             try:
                 if getattr(sent, "photo", None):
-                    store.set_setting(0, "menu_file_id", sent.photo[-1].file_id)
+                    MENU_FILE_ID = sent.photo[-1].file_id
+                    await asyncio.to_thread(store.set_setting, 0, "menu_file_id", MENU_FILE_ID)
                     print("[menu] cover закэширован", flush=True)
             except Exception:
                 pass
         try:
-            store.set_setting(uid, "menu_msg", str(sent.message_id))
+            await asyncio.to_thread(store.set_setting, uid, "menu_msg", str(sent.message_id))
         except Exception:
             pass
         print("[menu] ушло фото с кнопками", flush=True)
@@ -636,7 +648,7 @@ async def send_menu(message: Message, note: str = "") -> None:
         print(f"[menu] фото не ушло: {type(exc).__name__}: {exc}", flush=True)
     sent = await message.answer(caption, parse_mode="HTML", reply_markup=keyboard)
     try:
-        store.set_setting(uid, "menu_msg", str(sent.message_id))
+        await asyncio.to_thread(store.set_setting, uid, "menu_msg", str(sent.message_id))
     except Exception:
         pass
     print("[menu] ушло текстом с кнопками", flush=True)
@@ -680,7 +692,7 @@ async def maybe_auto_reply(message: Message) -> None:
     if not cid or message.from_user is None:
         return
     try:
-        info = store.connections().get(cid) or {}
+        info = (await asyncio.to_thread(store.connections)).get(cid) or {}
     except Exception:
         return
     owner_id = info.get("user_id")
@@ -690,11 +702,11 @@ async def maybe_auto_reply(message: Message) -> None:
     if text.startswith("/"):
         return
     try:
-        st = store.settings_map(int(owner_id)) if owner_id else {}
+        st = await asyncio.to_thread(store.settings_map, int(owner_id)) if owner_id else {}
     except Exception:
         return
     try:
-        if store.mute_for(owner_id, cid, message.chat.id):
+        if await asyncio.to_thread(store.mute_for, owner_id, cid, message.chat.id):
             print(f"[afk] чат {message.chat.id} на mute, автоответ не отправляю", flush=True)
             return
     except Exception:
@@ -777,13 +789,13 @@ async def cleanup_loop() -> None:
 async def answer_with_model(message: Message, text: str) -> None:
     uid = message.from_user.id
     try:
-        store.log_event("aim_entry", str(uid))
+        log_bg("aim_entry", str(uid))
     except Exception:
         pass
     now = time.monotonic()
     if now - last_request.get(uid, 0) < COOLDOWN_SECONDS:
         try:
-            store.log_event("aim_cooldown", str(uid))
+            log_bg("aim_cooldown", str(uid))
         except Exception:
             pass
         await message.answer("Секунду, ещё обрабатываю предыдущий вопрос.")
@@ -812,18 +824,18 @@ async def answer_with_model(message: Message, text: str) -> None:
     except Exception as exc:
         print(f"[ask] typing не отправлен: {type(exc).__name__}", flush=True)
     try:
-        store.log_event("ask", str(uid))
+        log_bg("ask", str(uid))
     except Exception:
         pass
     try:
         reply = await asyncio.to_thread(ask_model, [types.Part.from_text(text=text)], past, instruction)
         try:
-            store.log_event("ask_ok", str(uid))
+            log_bg("ask_ok", str(uid))
         except Exception:
             pass
     except Exception as exc:
         try:
-            store.log_event("ask_error_" + type(exc).__name__, str(uid))
+            log_bg("ask_error_" + type(exc).__name__, str(uid))
         except Exception:
             pass
         print(f"[ask] ошибка модели: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
@@ -845,14 +857,14 @@ class UserTracker(BaseMiddleware):
     async def __call__(self, handler, event, data):
         if isinstance(event, Message) and event.from_user is not None and not event.business_connection_id:
             try:
-                await asyncio.to_thread(
+                asyncio.create_task(asyncio.to_thread(
                     store.touch_user,
                     event.from_user.id,
                     event.chat.id,
                     event.from_user.username or "",
                     event.from_user.first_name or "",
                     event.from_user.last_name or "",
-                )
+                ))
             except Exception:
                 pass
         return await handler(event, data)
@@ -875,7 +887,7 @@ class OnlyOwnChat(BaseMiddleware):
             user = getattr(event, "from_user", None)
             if chat is not None and user is not None and int(chat.id) != int(user.id):
                 try:
-                    store.log_event("skip_biz_as_msg", "")
+                    log_bg("skip_biz_as_msg")
                 except Exception:
                     pass
                 return None
@@ -914,7 +926,7 @@ class BizOwnerOnly(BaseMiddleware):
                     sender = int(msg.from_user.id) if getattr(msg, "from_user", None) else 0
                     if owner and sender and sender != owner:
                         try:
-                            store.log_event("cmd_from_peer", cid)
+                            log_bg("cmd_from_peer", cid)
                         except Exception:
                             pass
                         return None
@@ -932,7 +944,7 @@ class EventLog(BaseMiddleware):
                     inner = getattr(event, "business_message", None)
                     txt = (getattr(inner, "text", "") or "").strip()
                     if txt.startswith("/"):
-                        store.log_event("bizcmd_" + txt.split()[0][1:][:20], "")
+                        log_bg("bizcmd_" + txt.split()[0][1:][:20])
             except Exception:
                 pass
             cid = getattr(event, "business_connection_id", "") or ""
@@ -947,7 +959,7 @@ class EventLog(BaseMiddleware):
                 inner = getattr(event, "business_connection", None)
                 cid = (getattr(inner, "id", "") if inner is not None
                        else getattr(event, "id", "")) or cid
-            await asyncio.to_thread(store.log_event, str(kind), str(cid))
+            log_bg(str(kind), str(cid))
         except Exception:
             pass
         return await handler(event, data)
@@ -3831,7 +3843,7 @@ async def _handle_business_message(message: Message) -> None:
         handler = BIZ_COMMANDS.get(name)
         if handler is not None:
             try:
-                store.log_event("biz_fb_" + name, cid)
+                log_bg("biz_fb_" + name, cid)
             except Exception:
                 pass
             await handler(message)
@@ -3848,20 +3860,20 @@ async def _handle_business_message(message: Message) -> None:
     owner = ""
     owner_id = None
     try:
-        info = (store.connections().get(cid) or {})
+        info = (await asyncio.to_thread(store.connections)).get(cid) or {}
     except Exception:
         info = {}
-    if not info or not info.get("enabled"):
+    if not info:
         fresh = await refresh_one(message.bot, cid)
         if fresh:
             info = fresh
-        elif not info:
+        else:
             # Владельца подключения знает только Telegram. Если он не ответил,
             # сообщение сохраняем без владельца, но не приписываем отправителю:
             # иначе отправитель получал бы доступ к чужому архиву.
             info = {}
             try:
-                store.log_event("conn_owner_unknown", cid)
+                log_bg("conn_owner_unknown", cid)
             except Exception:
                 pass
             print(f"[business] владелец {cid} неизвестен, сообщение без привязки", flush=True)
@@ -3891,7 +3903,7 @@ async def _handle_business_message(message: Message) -> None:
     if owner_id is not None and int(message.chat.id) == int(owner_id):
         print(f"[business] чат с самим собой пропущен: {message.chat.id}", flush=True)
         try:
-            store.log_event("skip_self_chat", cid)
+            log_bg("skip_self_chat", cid)
         except Exception:
             pass
         return
@@ -3923,26 +3935,26 @@ async def _handle_business_message(message: Message) -> None:
             print(f"[limit] не сработал: {type(exc).__name__}", flush=True)
         try:
             kind_saved = media_kind(message)
-            store.log_event("biz_saved" + ("_" + kind_saved if kind_saved else ""), cid)
+            log_bg("biz_saved" + ("_" + kind_saved if kind_saved else ""), cid)
         except Exception:
             pass
     except Exception as exc:
         print(f"[business] не сохранено: {type(exc).__name__}: {str(exc)[:160]}", flush=True)
         try:
-            store.log_event("biz_save_error_" + type(exc).__name__, cid)
+            log_bg("biz_save_error_" + type(exc).__name__, cid)
         except Exception:
             pass
 
     try:
         if is_one_time(message):
             await asyncio.to_thread(store.mark_burn, cid, message.chat.id, message.message_id)
-            store.log_event("biz_burn_" + (media_kind(message) or "text"), cid)
+            log_bg("biz_burn_" + (media_kind(message) or "text"), cid)
             print(f"[burn] одноразовое сообщение отмечено: {message.message_id}", flush=True)
     except Exception as exc:
         print(f"[burn] отметить не удалось: {type(exc).__name__}", flush=True)
     if media_kind(message):
         try:
-            store.log_event("media_attrs_" + media_kind(message), media_attr_keys(message))
+            log_bg("media_attrs_" + media_kind(message), media_attr_keys(message))
         except Exception:
             pass
 
@@ -4174,7 +4186,7 @@ async def on_text(message: Message) -> None:
         return
     uid = message.from_user.id if message.from_user else 0
     try:
-        store.log_event("on_text", "")
+        log_bg("on_text")
     except Exception:
         pass
     if len(text) > 6000:
@@ -4216,7 +4228,7 @@ async def on_text(message: Message) -> None:
     except Exception as exc:
         print(f"[text] ошибка ответа: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
         try:
-            store.log_event("text_error_" + type(exc).__name__, str(uid))
+            log_bg("text_error_" + type(exc).__name__, str(uid))
         except Exception:
             pass
         try:
@@ -4303,7 +4315,7 @@ async def main() -> None:
         print(f"[boot] таймер не запущен: {type(exc).__name__}", flush=True)
     store.init()
     print("[boot] база готова", flush=True)
-    global BOT, BOT_USERNAME
+    global BOT, BOT_USERNAME, BOT_BUSINESS_OFF, MENU_FILE_ID
     session = None
     proxy = (os.getenv("TG_PROXY") or "").strip()
     api_base = (os.getenv("TG_API_BASE") or "").strip()
@@ -4363,6 +4375,10 @@ async def main() -> None:
     except Exception as exc:
         print(f"[boot] кнопка меню не обновилась: {type(exc).__name__}", flush=True)
     BOT_USERNAME = me.username or BOT_USERNAME
+    try:
+        BOT_BUSINESS_OFF = getattr(me, "can_connect_to_business", None) is False
+    except Exception:
+        BOT_BUSINESS_OFF = False
     print(f"Бот запущен: @{me.username} ({me.id}), версия {BOT_VERSION}", flush=True)
     known: dict = {}
     try:
