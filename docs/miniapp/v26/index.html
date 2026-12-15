@@ -595,6 +595,29 @@ nav.tabs{flex-wrap:wrap!important;justify-content:center;gap:5px!important;paddi
 .tab.gift-glow{animation:giftBlink 1.05s ease-in-out infinite}
 @keyframes giftBlink{0%,100%{box-shadow:0 0 0 0 rgba(255,200,70,0);background:rgba(255,200,70,.07)}50%{box-shadow:0 0 16px 2px rgba(255,200,70,.8);background:rgba(255,200,70,.2)}}
 .giftcard .codebox{margin-top:10px}
+/* v26-локально: меню-пузырь и леветирование */
+nav.tabs{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:12px 4px 4px!important;gap:10px!important;overflow:visible!important}
+nav.tabs .tab:not(.on){background:var(--glass)!important;border:1px solid var(--glass-line)!important}
+nav.tabs .tab{border-radius:22px!important;padding:10px 15px!important;box-shadow:0 12px 22px -13px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.12)!important;animation:bubbleFloat 5.4s ease-in-out infinite;will-change:transform}
+nav.tabs .tab:nth-child(2){animation-delay:-.7s}
+nav.tabs .tab:nth-child(3){animation-delay:-1.4s}
+nav.tabs .tab:nth-child(4){animation-delay:-2.1s}
+nav.tabs .tab:nth-child(5){animation-delay:-2.8s}
+nav.tabs .tab:nth-child(6){animation-delay:-3.5s}
+nav.tabs .tab:nth-child(7){animation-delay:-4.2s}
+nav.tabs .tab.on{box-shadow:0 16px 28px -14px var(--accent),inset 0 1px 0 rgba(255,255,255,.35)!important}
+nav.tabs .tab.gift-glow{animation:giftBlink 1.05s ease-in-out infinite!important}
+nav.tabs .tab:hover{filter:brightness(1.12)}
+@keyframes bubbleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.appbar,.me,.card,.modcard,.prompt,.empty{animation:levitate 6.8s ease-in-out infinite;will-change:transform}
+.appbar,.me,.card,.modcard,.prompt{box-shadow:0 20px 42px -30px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.03)!important}
+.modcard:nth-child(2n),.card:nth-child(2n){animation-delay:-2.2s}
+.modcard:nth-child(3n),.card:nth-child(3n){animation-delay:-4.4s}
+@keyframes levitate{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.dlg,.cmd,.prompt,.btn,.chip,.subchip{transition:transform .22s ease,box-shadow .22s ease,filter .22s ease}
+.dlg:hover,.cmd:hover,.btn:hover,.chip:hover,.subchip:hover{transform:translateY(-2px);box-shadow:0 14px 24px -18px rgba(0,0,0,.85)}
+.btn.primary:hover{box-shadow:0 16px 28px -14px var(--accent)}
+@media (prefers-reduced-motion: reduce){nav.tabs .tab,.appbar,.me,.card,.modcard,.prompt,.empty{animation:none!important}}
 </style>
 </head>
 <body>
