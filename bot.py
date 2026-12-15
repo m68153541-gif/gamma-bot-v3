@@ -4306,11 +4306,16 @@ async def main() -> None:
     global BOT, BOT_USERNAME
     session = None
     proxy = (os.getenv("TG_PROXY") or "").strip()
-    if proxy:
+    api_base = (os.getenv("TG_API_BASE") or "").strip()
+    if proxy or api_base:
         try:
             from aiogram.client.session.aiohttp import AiohttpSession
-            session = AiohttpSession(proxy=proxy)
-            print(f"[boot] прокси включён: {proxy}", flush=True)
+            api = None
+            if api_base:
+                from aiogram.client.telegram import TelegramAPIServer
+                api = TelegramAPIServer.from_base(api_base)
+            session = AiohttpSession(api=api, proxy=proxy or None)
+            print(f"[boot] API-прокси включён: {api_base or '-'}, proxy: {proxy or '-'}", flush=True)
         except Exception as exc:
             print(f"[boot] прокси недоступен: {type(exc).__name__}", flush=True)
             session = None
