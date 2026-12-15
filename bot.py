@@ -5025,7 +5025,7 @@ async def boot_diag(tag: str) -> None:
             with urllib.request.urlopen(req, timeout=8) as r:
                 r.read()
 
-        await asyncio.to_thread(_send)
+        await asyncio.wait_for(asyncio.to_thread(_send), timeout=10)
     except Exception as exc:
         print(f"[boot] diag {tag}: {type(exc).__name__}", flush=True)
 

@@ -42,6 +42,13 @@ def main() -> None:
                         print("REST probe:", _r.status, _r.read().decode()[:120], flush=True)
                 except Exception as exc:
                     print("REST probe failed:", type(exc).__name__, str(exc)[:200], flush=True)
+                try:
+                    import urllib.request as _ur2
+                    with _ur2.urlopen("https://api.telegram.org/bot000:invalid/getMe", timeout=10) as _r2:
+                        print("TG direct:", _r2.status, flush=True)
+                except Exception as exc:
+                    code = getattr(exc, "code", "")
+                    print("TG direct:", type(exc).__name__, code, str(exc)[:120], flush=True)
                 return
         except Exception as exc:
             print("fail", host, str(exc).splitlines()[0][:100], flush=True)
