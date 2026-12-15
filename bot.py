@@ -163,7 +163,8 @@ MODULES = {
     "chat500": ("Чат 500", "Выгружает последние 500 сообщений переписки по двум никам.", "/chat500 @ник1 @ник2"),
     "mistik": ("Мистик", "Гадает по переписке: что ждёт чат, любовь и деньги.", "/mistik"),
     "heart100": ("Heart 100", "15 вопросов на совместимость: оба отвечают кнопками, в конце проценты и совет.", "/heart100"),
-    "vizit": ("Визуал", "Рисует слово из символов и эмодзи по теме.", "/vizit люблю"),
+    "friend100": ("Friend 100", "15 вопросов на дружбу: оба отвечают кнопками, в конце проценты и совет.", "/friend100"),
+    "vizit": ("Визуал", "Рисует слово крупными блоками в рамке.", "/vizit люблю"),
     "loving": ("Любовное письмо", "Красивое признание в любви до 150 символов.", "/loving"),
 }
 
@@ -1936,6 +1937,84 @@ async def cmd_broadcast(message: Message) -> None:
     await message.answer(f"📣 Отправлено: {ok}. Не дошло: {failed}.")
 
 
+PROMO_WAIT: dict = {}
+
+
+def promo_lookup_text(code: str) -> str:
+    code = (code or "").strip().upper()
+    if not code:
+        return "🤖 Нейросеть: пришли код подарка одним сообщением."
+    uid = None
+    try:
+        uid = store.find_gift_code(code)
+    except Exception as exc:
+        return f"⚠️ Не смогла проверить код: {type(exc).__name__}"
+    if not uid:
+        return "🤖 Нейросеть: такой код не найден или уже использован."
+    try:
+        info = store.user_info(uid) or {}
+        cnt = store.panel_counters(uid) or {}
+        st = store.settings_map(uid) or {}
+    except Exception:
+        info, cnt, st = {}, {}, {}
+    until = 0
+    try:
+        until = int(st.get("gift_until") or 0)
+    except Exception:
+        until = 0
+    used = (st.get("gift_used") or "0") == "1"
+    now_ms = int(time.time() * 1000)
+    if used:
+        avail = "❌ уже использован"
+    elif until and now_ms < until:
+        try:
+            when = datetime.fromtimestamp(until / 1000, YEK_TZ).strftime("%d.%m %H:%M")
+        except Exception:
+            when = "—"
+        avail = f"⏳ таймер 73 ч — след. код после {when}"
+    else:
+        avail = "✅ доступен"
+    uname = (info.get("username") or "").strip()
+    name = " ".join(x for x in (info.get("first_name") or "", info.get("last_name") or "") if x)
+    who = ("@" + uname if uname else "без юзернейма") + (f" ({name})" if name else "")
+    chats = int(cnt.get("ch") or 0)
+    msgs = int(cnt.get("ms") or 0)
+    try:
+        store.set_setting(uid, "gift_used", "1")
+        store.set_setting(uid, "gift_code", "")
+    except Exception:
+        pass
+    return (
+        "🤖 Нейросеть проверила код подарка.\n\n"
+        f"👤 Пользователь: {who}\n"
+        f"🆔 ID: <code>{uid}</code>\n"
+        f"💬 Чатов в базе: {chats} · сообщений: {msgs}\n"
+        f"🎁 Доступность подарка: {avail}\n"
+        "⚠️ Код одноразовый — после проверки он погашен."
+    )
+
+
+async def promo_process(message: Message, code: str) -> None:
+    text = await asyncio.to_thread(promo_lookup_text, code)
+    await message.answer(text, parse_mode="HTML")
+
+
+@dp.message(Command("promo"))
+async def cmd_promo(message: Message) -> None:
+    if not is_admin(message):
+        await message.answer("Только для администратора.")
+        return
+    arg = _cmd_arg(message).strip()
+    if arg:
+        await promo_process(message, arg)
+        return
+    PROMO_WAIT[message.from_user.id] = time.monotonic()
+    await message.answer(
+        "🤖 Нейросеть: пришли код подарка одним сообщением — скажу, кто это, "
+        "сколько у него чатов и доступен ли подарок."
+    )
+
+
 @dp.message(Command("tech"))
 async def cmd_tech(message: Message) -> None:
     if not is_admin(message):
@@ -3040,6 +3119,25 @@ VIZIT_FONT = {
     "Я": ("###", "#.#", ".##", "#.#", "#.#"),
 }
 
+VIZIT_FONT.update({
+    "0": ("###", "#.#", "#.#", "#.#", "###"),
+    "1": (".#.", "##.", ".#.", ".#.", "###"),
+    "2": ("###", "..#", "###", "#..", "###"),
+    "3": ("###", "..#", "###", "..#", "###"),
+    "4": ("#.#", "#.#", "###", "..#", "..#"),
+    "5": ("###", "#..", "###", "..#", "###"),
+    "6": ("###", "#..", "###", "#.#", "###"),
+    "7": ("###", "..#", "..#", "..#", "..#"),
+    "8": ("###", "#.#", "###", "#.#", "###"),
+    "9": ("###", "#.#", "###", "..#", "###"),
+    "!": (".#.", ".#.", ".#.", "...", ".#."),
+    "?": ("###", "..#", ".##", "...", ".#."),
+    "-": ("...", "...", "###", "...", "..."),
+    ".": ("...", "...", "...", "...", ".#."),
+    ",": ("...", "...", "...", ".#.", "#.."),
+    " ": ("...", "...", "...", "...", "..."),
+})
+
 VIZIT_LATIN = {
     "A": "А", "B": "В", "C": "С", "D": "Д", "E": "Е", "F": "Ф", "G": "Г", "H": "Н",
     "I": "И", "J": "Й", "K": "К", "L": "Л", "M": "М", "N": "Н", "O": "О", "P": "Р",
@@ -3073,39 +3171,41 @@ def vizit_art(text: str) -> str:
         return ""
     words = []
     for word in clean.split():
-        blank = ["", "", "", "", ""]
+        glyphs = []
         for ch in word.upper():
             code = VIZIT_FONT.get(ch) or VIZIT_FONT.get(VIZIT_LATIN.get(ch, ""))
-            if not code:
-                continue
-            blank = [(row + " " + glyph).strip() for row, glyph in zip(blank, code)]
-        if blank[0]:
-            words.append((blank, len(blank[0])))
+            if code:
+                glyphs.append(code)
+        if not glyphs:
+            continue
+        words.append([" ".join(g[i] for g in glyphs) for i in range(5)])
     if not words:
         return ""
     chunks, block, width = [], [], 0
-    for rows, w in words:
-        if block and width + 2 + w > 60:
+    for rows in words:
+        w = len(rows[0])
+        if block and width + 3 + w > 54:
             chunks.append(block)
             block, width = list(rows), w
             continue
         if block:
-            block = [(row + "  " + extra).strip() for row, extra in zip(block, rows)]
-            width += 2 + w
+            block = [(r + "   " + e).rstrip() for r, e in zip(block, rows)]
+            width += 3 + w
         else:
             block, width = list(rows), w
     chunks.append(block)
-    emoji = vizit_theme(text)
-    line = " ".join(random.choice(VIZIT_SYMBOLS) for _ in range(14))
-    top = line + "  " + " ".join(emoji)
-    bottom = " ".join(reversed(emoji)) + "  " + line
-    out = [top]
+    maxw = max(len(r) for c in chunks for r in c)
+    out = ["╔" + "═" * (maxw + 2) + "╗"]
+    first = True
     for block in chunks:
-        out.append("")
-        out.extend(row.replace("#", "\u2588") for row in block)
-    out.append("")
-    out.append(bottom)
-    return "\n".join(out)
+        if not first:
+            out.append("║" + " " * (maxw + 2) + "║")
+        first = False
+        for row in block:
+            shown = row.replace("#", "\u2588").replace(".", " ")
+            out.append("║ " + shown + " " * (maxw - len(row)) + " ║")
+    out.append("╚" + "═" * (maxw + 2) + "╝")
+    return "<pre>" + "\n".join(out) + "</pre>"
 
 
 @dp.message(Command("vizit"))
@@ -3126,7 +3226,7 @@ async def cmd_vizit(message: Message) -> None:
     if not art:
         await message.answer("Пришли слово или фразу: /vizit люблю")
         return
-    await message.answer(art)
+    await message.answer(art, parse_mode="HTML")
 
 
 @dp.business_message(Command("vizit"))
@@ -3155,6 +3255,61 @@ async def biz_vizit(message: Message) -> None:
     except Exception:
         pass
     await biz_say(message, cid, art)
+
+
+@dp.message(Command("smok"))
+async def cmd_smok(message: Message) -> None:
+    await message.answer(
+        "🔥 Ответь в бизнес-чате командой /smok на одноразовое сообщение — "
+        "бот перенесёт его в «Сгорающее»."
+    )
+
+
+@dp.business_message(Command("smok"))
+async def biz_smok(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    owner = conn_owner(cid)
+    sender = message.from_user.id if message.from_user else 0
+    try:
+        await _drop_cmd(message, cid)
+    except Exception:
+        pass
+    if not owner or int(sender) != int(owner):
+        return
+    rt = getattr(message, "reply_to_message", None)
+    mid = getattr(rt, "message_id", None) if rt is not None else None
+    if not mid:
+        try:
+            await message.bot.send_message(
+                owner,
+                "🔥 Ответь командой /smok на одноразовое сообщение — бот перенесёт его в «Сгорающее».",
+            )
+        except Exception:
+            pass
+        return
+    ok = False
+    try:
+        store.mark_burn(cid, message.chat.id, int(mid))
+        ok = True
+        store.log_event("smok_ok", cid)
+    except Exception as exc:
+        try:
+            store.log_event("smok_fail_" + type(exc).__name__, cid)
+        except Exception:
+            pass
+    try:
+        asyncio.create_task(asyncio.to_thread(store.refresh_panel, owner))
+    except Exception:
+        pass
+    try:
+        await message.bot.send_message(
+            owner,
+            "🔥 Перенёс в «Сгорающее»." if ok else "⚠️ Не получилось перенести в «Сгорающее».",
+        )
+    except Exception:
+        pass
 
 
 LOVING_RULES = (
@@ -3246,6 +3401,152 @@ async def boll_answer(question: str) -> str:
         space = cut.rfind(" ")
         text = cut[:space] if space > 700 else cut
     return text
+
+
+def calc_eval(expr: str) -> str:
+    import ast
+    import operator as _op
+    src = (expr or "").strip().replace("×", "*").replace("÷", "/").replace("−", "-").replace("^", "**")
+    src = src.replace(",", ".")
+    if not src:
+        raise ValueError("empty")
+    if len(src) > 120:
+        raise ValueError("too long")
+    tree = ast.parse(src, mode="eval")
+    ops = {
+        ast.Add: _op.add, ast.Sub: _op.sub, ast.Mult: _op.mul, ast.Div: _op.truediv,
+        ast.FloorDiv: _op.floordiv, ast.Mod: _op.mod, ast.Pow: _op.pow,
+        ast.USub: _op.neg, ast.UAdd: _op.pos,
+    }
+
+    def ev(node, depth=0):
+        if depth > 40:
+            raise ValueError("deep")
+        if isinstance(node, ast.Expression):
+            return ev(node.body, depth + 1)
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            return node.value
+        if isinstance(node, ast.BinOp) and type(node.op) in ops:
+            a = ev(node.left, depth + 1)
+            b = ev(node.right, depth + 1)
+            if isinstance(node.op, ast.Pow) and abs(b) > 100:
+                raise ValueError("too big power")
+            val = ops[type(node.op)](a, b)
+            if isinstance(val, (int, float)) and abs(val) > 1e15:
+                raise ValueError("too big")
+            return val
+        if isinstance(node, ast.UnaryOp) and type(node.op) in ops:
+            return ops[type(node.op)](ev(node.operand, depth + 1))
+        raise ValueError("bad")
+
+    res = ev(tree)
+    if isinstance(res, float):
+        if res != res or res in (float("inf"), float("-inf")):
+            raise ValueError("not a number")
+        if abs(res - round(res)) < 1e-10:
+            res = int(round(res))
+        else:
+            res = round(res, 10)
+    return str(res)
+
+
+@dp.message(Command("calc"))
+async def cmd_calc(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    arg = _cmd_arg(message)
+    if not arg:
+        await message.answer("Напиши пример: /calc 2+2*2")
+        return
+    try:
+        log_bg("h_calc", str(uid))
+    except Exception:
+        pass
+    try:
+        out = calc_eval(arg)
+    except Exception:
+        await message.answer("⚠️ Не смог посчитать. Пиши только числа и знаки + - * / ( ) % **, например: /calc (15+5)/2")
+        return
+    await message.answer(f"🧮 {arg} = {out}")
+
+
+@dp.business_message(Command("calc"))
+async def biz_calc(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    await _drop_cmd(message, cid)
+    arg = _cmd_arg(message)
+    if not arg:
+        await biz_say(message, cid, "Напиши пример: /calc 2+2*2")
+        return
+    try:
+        store.log_event("h_calc_biz", cid)
+    except Exception:
+        pass
+    try:
+        out = calc_eval(arg)
+    except Exception:
+        await biz_say(message, cid, "⚠️ Не смог посчитать. Пример: /calc (15+5)/2")
+        return
+    await biz_say(message, cid, f"🧮 <code>{arg}</code> = <b>{out}</b>")
+
+
+KRATKO_RULES = (
+    "Сократи текст до 2-4 коротких пунктов и одной выводной строки. "
+    "Сохрани главные факты и имена. Пиши по-русски, без Markdown и звёздочек, максимум 700 символов."
+)
+
+
+@dp.message(Command("kratko"))
+async def cmd_kratko(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    arg = _cmd_arg(message)
+    src = arg
+    if not src and message.reply_to_message is not None:
+        src = (message.reply_to_message.text or message.reply_to_message.caption or "").strip()
+    if not src:
+        await message.answer("Ответь командой /kratko на сообщение или напиши текст: /kratko и текст")
+        return
+    try:
+        log_bg("h_kratko", str(uid))
+    except Exception:
+        pass
+    try:
+        await message.bot.send_chat_action(message.chat.id, "typing")
+        out = await asyncio.to_thread(db_ask, KRATKO_RULES, src[:8000])
+    except Exception:
+        out = ""
+    if not out:
+        await message.answer("Не получилось сократить, попробуй ещё раз.")
+        return
+    await message.answer("✂️ " + pretty(out), parse_mode="HTML")
+
+
+@dp.business_message(Command("kratko"))
+async def biz_kratko(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    target = message.reply_to_message
+    await _drop_cmd(message, cid)
+    src = _cmd_arg(message)
+    if not src and target is not None:
+        src = (target.text or target.caption or "").strip()
+    if not src:
+        await biz_say(message, cid, "↩️ Ответь командой /kratko на сообщение, которое нужно сократить.")
+        return
+    try:
+        store.log_event("h_kratko_biz", cid)
+    except Exception:
+        pass
+    try:
+        out = await asyncio.to_thread(db_ask, KRATKO_RULES, src[:8000])
+    except Exception:
+        out = ""
+    if not out:
+        await biz_say(message, cid, "Не получилось сократить, попробуй ещё раз.")
+        return
+    await biz_say(message, cid, "✂️ " + pretty(out))
 
 
 @dp.message(Command("boll"))
@@ -3550,6 +3851,176 @@ async def cmd_last(message: Message) -> None:
         await message.answer(chunk)
 
 
+WORD_STOP = {
+    "это", "этот", "эта", "эту", "эти", "как", "что", "чтобы", "когда", "тогда", "где", "куда",
+    "откуда", "почему", "зачем", "который", "которая", "которые", "которых", "кто", "кого",
+    "кому", "чем", "чего", "чему", "они", "она", "оно", "мы", "вы", "ты", "я", "он", "все",
+    "всё", "весь", "вся", "уже", "ещё", "еще", "очень", "тоже", "также", "можно", "нужно",
+    "надо", "просто", "вообще", "даже", "ведь", "вот", "там", "тут", "здесь", "теперь",
+    "потом", "сейчас", "сегодня", "вчера", "завтра", "да", "нет", "не", "ни", "бы", "же",
+    "ли", "или", "а", "и", "но", "в", "во", "на", "за", "по", "из", "от", "до", "к", "ко",
+    "с", "со", "у", "о", "об", "обо", "для", "при", "без", "над", "под", "про", "через",
+    "ему", "ей", "им", "их", "ней", "него", "нее", "неё", "них", "мне", "меня", "мной",
+    "тебе", "тебя", "тобой", "нас", "нам", "вас", "вам", "сам", "сама", "сами", "себя",
+    "себе", "мой", "моя", "мои", "твой", "твоя", "твои", "наш", "наша", "наши", "ваш",
+    "ваша", "ваши", "его", "ее", "её", "такой", "такая", "такие", "сколько", "скоро",
+    "может", "могу", "можешь", "можем", "быть", "был", "была", "были", "было", "будет",
+    "будут", "есть", "бы", "это", "вот", "ага", "угу", "ок", "окей", "ok", "да", "нет",
+}
+
+
+def spy_target_rows(target: str, limit_per_dialog: int = 600):
+    t = (target or "").strip().lstrip("@").lower()
+    if not t:
+        return []
+    try:
+        dialogs = store.all_dialogs(2000)
+    except Exception:
+        dialogs = []
+    try:
+        ids = global_users_map()
+    except Exception:
+        ids = {}
+    tid = ids.get(t)
+    out = []
+    for d in dialogs:
+        u = (d.get("u") or "").strip().lstrip("@").lower()
+        is_peer = (u == t)
+        is_owner = bool(tid) and int(d.get("owner") or 0) == int(tid)
+        if not (is_peer or is_owner):
+            continue
+        try:
+            rows = store.dialog_rows(int(d["did"]), limit_per_dialog)
+        except Exception:
+            rows = []
+        for row in rows:
+            who = (row.get("author_username") or "").strip().lstrip("@").lower()
+            if who == t:
+                out.append(row)
+    return out
+
+
+def when_report(target: str) -> dict:
+    t = (target or "").strip().lstrip("@").lower()
+    rows = spy_target_rows(t, 600)
+    hours = {h: 0 for h in range(24)}
+    last = ""
+    for row in rows:
+        got = ts_dayhour(row.get("ts") or "")
+        if not got:
+            continue
+        hours[got[1]] += 1
+        if (row.get("ts") or "") > last:
+            last = row.get("ts") or ""
+    total = sum(hours.values())
+    return {"target": t, "total": total, "hours": hours, "last": last}
+
+
+def when_report_text(rep: dict) -> str:
+    total = rep["total"]
+    if not total:
+        return "«В базе нет сообщений от @" + rep["target"] + ".»"
+    blocks = {"ночь (00–06)": 0, "утро (06–12)": 0, "день (12–18)": 0, "вечер (18–24)": 0}
+    for h, n in rep["hours"].items():
+        if h < 6:
+            blocks["ночь (00–06)"] += n
+        elif h < 12:
+            blocks["утро (06–12)"] += n
+        elif h < 18:
+            blocks["день (12–18)"] += n
+        else:
+            blocks["вечер (18–24)"] += n
+    lines = [
+        "🕒 Режим дня @" + rep["target"] + " — по базе",
+        "Всего сообщений от него: " + str(total),
+        "",
+    ]
+    for name, n in blocks.items():
+        if n:
+            lines.append(f"{name}: {n} ({round(n * 100 / total)}%)")
+    lines.append("")
+    lines.append("По часам:")
+    top = sorted(((h, n) for h, n in rep["hours"].items() if n), key=lambda kv: kv[1], reverse=True)[:6]
+    for h, n in top:
+        bar = "█" * min(12, max(1, round(n * 12 / max(1, top[0][1]))))
+        lines.append(f"{h:02d}:00  {bar} {n}")
+    if rep["last"]:
+        lines.append("")
+        lines.append("Последняя активность: " + (ts_label(rep["last"]) or "н/д"))
+    return "\n".join(lines)
+
+
+@dp.message(Command("when"))
+async def cmd_when(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    arg = " ".join((_cmd_arg(message) or "").split())
+    if not can_scan_base(uid):
+        await message.answer("«Слежка доступна админам и владельцам подключений.»")
+        return
+    if arg and admin_query_blocked(uid, arg):
+        await message.answer("«Это администраторы бота: их не трогаем, проверять эти плагины на себе могут только они.»")
+        return
+    target = spy_target_arg(arg)
+    if not target:
+        await message.answer("Пришли юзернейм: /when @ник")
+        return
+    try:
+        store.log_event("h_when", str(uid) + ":" + target[:40])
+    except Exception:
+        pass
+    rep = await asyncio.to_thread(when_report, target)
+    if not rep["total"]:
+        await message.answer(spy_miss(uid, "@" + target))
+        return
+    text = when_report_text(rep)
+    for chunk in [text[i:i + TG_LIMIT] for i in range(0, len(text), TG_LIMIT)]:
+        await message.answer(chunk)
+
+
+def words_report(target: str) -> list:
+    t = (target or "").strip().lstrip("@").lower()
+    rows = spy_target_rows(t, 600)
+    counts = {}
+    total = 0
+    for row in rows:
+        text = (row.get("text") or "").lower()
+        for w in re.findall(r"[а-яёa-z]{4,}", text):
+            if w in WORD_STOP:
+                continue
+            counts[w] = counts.get(w, 0) + 1
+            total += 1
+    ordered = sorted(counts.items(), key=lambda kv: kv[1], reverse=True)
+    return ordered[:15]
+
+
+@dp.message(Command("words"))
+async def cmd_words(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    arg = " ".join((_cmd_arg(message) or "").split())
+    if not can_scan_base(uid):
+        await message.answer("«Слежка доступна админам и владельцам подключений.»")
+        return
+    if arg and admin_query_blocked(uid, arg):
+        await message.answer("«Это администраторы бота: их не трогаем, проверять эти плагины на себе могут только они.»")
+        return
+    target = spy_target_arg(arg)
+    if not target:
+        await message.answer("Пришли юзернейм: /words @ник")
+        return
+    try:
+        store.log_event("h_words", str(uid) + ":" + target[:40])
+    except Exception:
+        pass
+    top = await asyncio.to_thread(words_report, target)
+    if not top:
+        await message.answer("«В базе нет текстовых сообщений от @" + target + ".»")
+        return
+    lines = ["🗣 Любимые слова @" + target + ":", ""]
+    for i, (w, n) in enumerate(top, 1):
+        lines.append(f"{i}. {w} — {n} раз")
+    await message.answer("\n".join(lines))
+
+
 @dp.callback_query(F.data.startswith("mys:"))
 async def cb_mistik(cq: CallbackQuery) -> None:
     parts = (cq.data or "").split(":")
@@ -3805,6 +4276,177 @@ async def cb_heart(cq: CallbackQuery) -> None:
         await heart_finish(cq.bot, s)
 
 
+FRIEND_SESSIONS: dict = {}
+FRIEND_TTL = 3600
+
+FRIEND_RULES = (
+    "Ты ведущий игры на дружбу двух людей. Составь ровно 15 коротких вопросов. "
+    "Ответ верни строго JSON-массивом, без пояснений, без Markdown и без ```: "
+    '[{"q":"текст вопроса","a":["вариант 1","вариант 2","вариант 3"]}]. '
+    "В каждом вопросе от 2 до 4 вариантов, каждый вариант до 30 символов. "
+    "Вопросы про дружбу: доверие, поддержка, секреты, ссоры, совместный досуг и поступки. Пиши по-русски."
+)
+
+FRIEND_FINAL_RULES = (
+    "Ты подводишь итог игры на дружбу по ответам двух людей. "
+    "Ответь коротко, 6-10 строк: первой строкой «Дружба: NN%», "
+    "затем 2-3 предложения вывода и один конкретный совет для дружбы. "
+    "Пиши по-русски, без Markdown и без звёздочек."
+)
+
+FRIEND_FALLBACK = [
+    {"q": "Кто первым придёт на помощь в трудной ситуации?", "a": ["Я", "Друг", "Оба", "Не всегда"]},
+    {"q": "Доверяете ли вы друг другу секреты?", "a": ["Да", "Не все", "Нет"]},
+    {"q": "Как вы обычно миритесь после ссоры?", "a": ["Я пишу первым", "Друг пишет", "Оба", "Ждём"]},
+    {"q": "Что для вас важнее в дружбе?", "a": ["Честность", "Поддержка", "Веселье", "Преданность"]},
+    {"q": "Как проводите время вместе?", "a": ["Гуляем", "Онлайн", "Дома", "Реже стали"]},
+    {"q": "Можно ли позвонить другу ночью?", "a": ["Да", "Только в беде", "Нет"]},
+    {"q": "Как часто вы общаетесь?", "a": ["Каждый день", "Несколько раз в неделю", "Редко"]},
+    {"q": "Расскажете другу о неприятности?", "a": ["Сразу", "Позже", "Скрываю"]},
+    {"q": "Кто чаще предлагает планы?", "a": ["Я", "Друг", "Оба", "Никто"]},
+    {"q": "Как друг реагирует на критику?", "a": ["Спокойно", "Обижается", "Просит честности"]},
+    {"q": "Готовы ли вы помочь деньгами?", "a": ["Да", "Если смогу", "Нет"]},
+    {"q": "Что делаете, если друг занят?", "a": ["Жду", "Найду занятие", "Обижусь"]},
+    {"q": "Были ли у вас серьёзные ссоры?", "a": ["Да, и мирились", "Да, и не мирились", "Нет"]},
+    {"q": "Насколько вы похожи?", "a": ["Очень", "Похожи", "Противоположности"]},
+    {"q": "Кем вы друг другу считаетесь?", "a": ["Лучшие друзья", "Хорошие друзья", "Приятели", "Просто знакомые"]},
+]
+
+
+def friend_keyboard(key, qi, options):
+    rows = [[InlineKeyboardButton(text=opt, callback_data=f"fz:{key}:{qi}:{oi}")]
+            for oi, opt in enumerate(options)]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def friend_text(s):
+    q = s["questions"][s["idx"]]
+    got = len(s["answers"].get(s["idx"], {}))
+    tail = f"\n\nОтветили: {got} из 2" if got else "\n\nОтвечают оба, по одной кнопке."
+    return f"🤝 Вопрос {s['idx'] + 1}/{len(s['questions'])}\n\n{q['q']}{tail}"
+
+
+async def friend_question(bot, s):
+    try:
+        msg = await bot.send_message(
+            s["chat"], friend_text(s),
+            business_connection_id=s["cid"],
+            reply_markup=friend_keyboard(s["key"], s["idx"], s["questions"][s["idx"]]["a"]),
+        )
+        s["msg_id"] = msg.message_id
+    except Exception as exc:
+        print(f"[friend] вопрос не отправлен: {type(exc).__name__}", flush=True)
+
+
+async def friend_finish(bot, s):
+    lines = []
+    for i, q in enumerate(s["questions"]):
+        ans = s["answers"].get(i, {})
+        mine = q["a"][ans[s["owner"]]] if ans.get(s["owner"]) is not None and ans[s["owner"]] < len(q["a"]) else "—"
+        theirs = q["a"][ans[s["peer"]]] if ans.get(s["peer"]) is not None and ans[s["peer"]] < len(q["a"]) else "—"
+        lines.append(f"{i + 1}. {q['q']}\nя: {mine}\nсобеседник: {theirs}")
+    try:
+        verdict = await asyncio.to_thread(db_ask, FRIEND_FINAL_RULES, "\n".join(lines))
+    except Exception:
+        verdict = "Не получилось подвести итог."
+    try:
+        await bot.send_message(s["chat"], "🤝 Итог\n\n" + verdict, business_connection_id=s["cid"])
+    except Exception:
+        pass
+    FRIEND_SESSIONS.pop(s["key"], None)
+
+
+async def biz_friend100(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    uid = message.from_user.id if message.from_user else 0
+    try:
+        owner = int((store.connections().get(cid) or {}).get("user_id") or 0)
+    except Exception:
+        owner = 0
+    if not owner:
+        owner = uid
+    peer = int(message.chat.id)
+    await _drop_cmd(message, cid)
+    if "friend100" not in installed_modules(uid):
+        await biz_say(message, cid, "Модуль не установлен: включите Friend 100 во вкладке «Модули».")
+        return
+    if peer == int(owner):
+        await biz_say(message, cid, "Игра для двоих: начните её в переписке с другим человеком.")
+        return
+    now = time.monotonic()
+    for k in [k for k, v in list(FRIEND_SESSIONS.items()) if now - v.get("started", now) > FRIEND_TTL]:
+        FRIEND_SESSIONS.pop(k, None)
+    try:
+        raw = await asyncio.to_thread(db_ask, FRIEND_RULES, "Два друга в личной переписке.")
+        questions = heart_parse(raw)
+    except Exception as exc:
+        print(f"[friend] вопросы не получены: {type(exc).__name__}", flush=True)
+        questions = []
+    if len(questions) < 5:
+        questions = list(FRIEND_FALLBACK)
+    key = secrets.token_hex(4)
+    s = {
+        "key": key, "cid": cid, "chat": peer, "owner": int(owner), "peer": peer,
+        "questions": questions[:15], "idx": 0, "answers": {}, "msg_id": None, "started": now,
+    }
+    FRIEND_SESSIONS[key] = s
+    await biz_say(message, cid, "🤝 Игра «Настоящая дружба». Отвечаем оба, не подглядывая. 15 вопросов.")
+    await friend_question(message.bot, s)
+
+
+@dp.callback_query(F.data.startswith("fz:"))
+async def cb_friend(cq: CallbackQuery) -> None:
+    parts = (cq.data or "").split(":")
+    if len(parts) != 4:
+        await cq.answer()
+        return
+    key, qi, oi = parts[1], parts[2], parts[3]
+    s = FRIEND_SESSIONS.get(key)
+    if not s:
+        await cq.answer("Игра устарела, начните заново: /friend100", show_alert=True)
+        return
+    uid = cq.from_user.id if cq.from_user else 0
+    if int(uid) not in (int(s["owner"]), int(s["peer"])):
+        await cq.answer("Эта игра для двоих участников.", show_alert=True)
+        return
+    try:
+        qi = int(qi)
+        oi = int(oi)
+    except Exception:
+        await cq.answer()
+        return
+    if qi != s["idx"]:
+        await cq.answer("Этот вопрос уже закрыт.")
+        return
+    answers = s["answers"].setdefault(qi, {})
+    if uid in answers:
+        await cq.answer("Вы уже ответили на этот вопрос.")
+        return
+    answers[uid] = oi
+    await cq.answer("Ответ принят ✅")
+    if len(answers) < 2:
+        try:
+            await cq.bot.edit_message_text(
+                chat_id=s["chat"], message_id=s["msg_id"], text=friend_text(s),
+                business_connection_id=s["cid"],
+                reply_markup=friend_keyboard(s["key"], qi, s["questions"][qi]["a"]),
+            )
+        except Exception:
+            pass
+        return
+    try:
+        await cq.bot(DeleteBusinessMessages(business_connection_id=s["cid"], message_ids=[s["msg_id"]]))
+    except Exception:
+        pass
+    s["idx"] += 1
+    if s["idx"] < len(s["questions"]):
+        await friend_question(cq.bot, s)
+    else:
+        await friend_finish(cq.bot, s)
+
+
 BIZ_COMMANDS = {
     "mute": biz_mute,
     "id": biz_id,
@@ -3813,9 +4455,13 @@ BIZ_COMMANDS = {
     "stat": biz_stat,
     "sovet": biz_sovet,
     "heart100": biz_heart100,
+    "friend100": biz_friend100,
     "vizit": biz_vizit,
     "loving": biz_loving,
     "boll": biz_boll,
+    "smok": biz_smok,
+    "calc": biz_calc,
+    "kratko": biz_kratko,
 }
 
 
@@ -4208,6 +4854,10 @@ async def on_text(message: Message) -> None:
                 return
             await spy_person(message, "@" + names[0])
         return
+    if PROMO_WAIT.pop(uid, None) is not None:
+        if is_admin_id(uid):
+            await promo_process(message, text)
+        return
     if MIRROR_WAIT.pop(uid, False):
         token = text.strip()
         if ":" not in token or len(token) < 20:
@@ -4362,6 +5012,12 @@ async def main() -> None:
             BotCommand(command="stat", description="Статистика бизнес-архива"),
             BotCommand(command="sovet", description="Совет по ситуации"),
             BotCommand(command="lan", description="Перевод текста на русский"),
+            BotCommand(command="smok", description="Перенести одноразовое в сгорающие"),
+            BotCommand(command="calc", description="Калькулятор: /calc 2+2*2"),
+            BotCommand(command="kratko", description="Кратко пересказать текст или сообщение"),
+            BotCommand(command="when", description="Режим дня человека по базе"),
+            BotCommand(command="words", description="Любимые слова человека по базе"),
+            BotCommand(command="promo", description="Код подарка — админ"),
         ])
         print("[boot] список команд обновлён", flush=True)
     except Exception as exc:

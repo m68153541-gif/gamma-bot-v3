@@ -757,6 +757,9 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
             "fmt": st.get("format", "text"),
             "pr": st.get("prompt", "")[:60],
             "mods": [m for m in (st.get("modules", "") or "").split(",") if m],
+            "giftCode": st.get("gift_code", ""),
+            "giftUntil": st.get("gift_until", ""),
+            "giftUsed": st.get("gift_used", "0"),
         },
         "b": os.getenv("BOT_USERNAME") or "gamma_valtbot",
         "adm": 1 if int(user_id) == 8513244807 else 0,
@@ -814,6 +817,26 @@ def settings_map(user_id: int) -> dict:
         r["key"]: r["value"] or ""
         for r in _rows("SELECT key, value FROM settings WHERE user_id = %s", (int(user_id),))
     }
+
+
+def find_gift_code(code: str):
+    """Ищет владельца одноразового кода подарка по значению settings.gift_code."""
+    c = (code or "").strip().upper()
+    if not c:
+        return None
+    try:
+        row = _one(
+            "SELECT user_id FROM settings WHERE key = 'gift_code' AND upper(value) = %s LIMIT 1",
+            (c,),
+        )
+    except Exception:
+        row = None
+    if not row:
+        return None
+    try:
+        return int(row["user_id"])
+    except Exception:
+        return None
 
 
 # ---------------- РјСѓС‚ ----------------
