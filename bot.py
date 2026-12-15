@@ -5029,6 +5029,24 @@ async def main() -> None:
         except Exception as exc:
             print(f"[boot] прокси недоступен: {type(exc).__name__}", flush=True)
             session = None
+    if session is not None:
+        probe_ok = False
+        try:
+            import aiohttp
+            probe_url = (api_base.rstrip("/") if api_base else "https://api.telegram.org") + "/bot" + TELEGRAM_BOT_TOKEN + "/getMe"
+            timeout = aiohttp.ClientTimeout(total=8)
+            async with aiohttp.ClientSession(timeout=timeout) as cs:
+                async with cs.get(probe_url) as r:
+                    probe_ok = r.status == 200
+        except Exception as exc:
+            print(f"[boot] прокси не отвечает: {type(exc).__name__}", flush=True)
+        if not probe_ok:
+            print("[boot] переключаюсь на прямой API Telegram", flush=True)
+            try:
+                await session.close()
+            except Exception:
+                pass
+            session = None
     BOT = Bot(token=TELEGRAM_BOT_TOKEN, session=session,
               default=DefaultBotProperties(parse_mode=None))
     bot = BOT
