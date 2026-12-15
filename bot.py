@@ -825,9 +825,16 @@ async def maybe_auto_reply(message: Message) -> None:
 
 async def heartbeat_loop() -> None:
     """Пишет метку жизни в базу, чтобы сторож знал, что бот жив."""
+    _hb_first = True
     while True:
         try:
             await asyncio.to_thread(store.set_setting, 0, HEARTBEAT_KEY, store.now_iso())
+            if _hb_first:
+                _hb_first = False
+                try:
+                    _diag_sync("heartbeat")
+                except Exception:
+                    pass
         except Exception:
             pass
         await asyncio.sleep(60)
@@ -835,17 +842,26 @@ async def heartbeat_loop() -> None:
 
 async def panel_refresh_loop(bot=None) -> None:
     """Держит снимок панели свежим, даже если пользователь её не открывал."""
+    _pr_first = True
     while True:
         try:
+            if _pr_first:
+                _pr_first = False
+                try:
+                    _diag_sync("panel_loop")
+                except Exception:
+                    pass
             owners = set()
-            for info in store.connections().values():
+            conns = await asyncio.to_thread(store.connections)
+            for info in (conns or {}).values():
                 uid = int(info.get("user_id") or 0)
                 if uid:
                     owners.add(uid)
             for uid in owners:
-                if bot is not None:
-                    await enrich_peer_photos(bot, uid)
                 await asyncio.to_thread(store.refresh_panel, uid)
+            for uid in owners:
+                if bot is not None:
+                    await enrich_peer_photos(bot, uid, limit=30)
             print(f"[panel] снимки обновлены: {len(owners)}", flush=True)
         except Exception as exc:
             print(f"[panel] обновление не прошло: {type(exc).__name__}", flush=True)
@@ -5174,6 +5190,7 @@ async def main() -> None:
     if not MIRRORS_OFF:
         asyncio.create_task(mirrors_loop())
     print("[boot] перехожу в polling, жду /start", flush=True)
+    _diag_sync("before_polling")
     while True:
         try:
             await dp.start_polling(bot, allowed_updates=ALLOWED_UPDATES)

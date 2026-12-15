@@ -33,6 +33,7 @@ def connect():
             keepalives_idle=30,
             keepalives_interval=10,
             keepalives_count=5,
+            options="-c statement_timeout=20000",
             application_name="gamma-bot",
         )
     return _conn
