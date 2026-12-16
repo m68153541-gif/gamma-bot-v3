@@ -3397,25 +3397,27 @@ function openDevMenu(){
   }, true);
 })();
 (function modulesSecretTaps(){
-  var taps = [];
+  var count = 0, last = 0;
   document.addEventListener('click', function(e){
     var t = e.target.closest('.tab[data-go="modules"]');
     if (!t) return;
     var now = Date.now();
-    taps = taps.filter(function(x){ return now - x < 3000; });
-    taps.push(now);
-    if (taps.length >= 10) { taps = []; openModulesSecret(); }
+    if (now - last > 1200) count = 0;
+    last = now;
+    count++;
+    if (count >= 10) { count = 0; last = 0; openModulesSecret(); }
   }, true);
 })();
 (function giftSecretTaps(){
-  var taps = [];
+  var count = 0, last = 0;
   document.addEventListener('click', function(e){
     var t = e.target.closest('.tab[data-go="gifts"]');
     if (!t) return;
     var now = Date.now();
-    taps = taps.filter(function(x){ return now - x < 3000; });
-    taps.push(now);
-    if (taps.length >= 10) { taps = []; openGiftSecret(); }
+    if (now - last > 1200) count = 0;
+    last = now;
+    count++;
+    if (count >= 10) { count = 0; last = 0; openGiftSecret(); }
   }, true);
 })();
 (function secretWire(){
