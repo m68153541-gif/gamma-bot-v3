@@ -86,11 +86,24 @@ ADMIN_ID = 8513244807
 ADMIN_IDS = {8513244807, 6078490771}
 
 
+def admin_perms(uid):
+    """Права админа (постоянные — все, назначенные — из базы). None — не админ."""
+    try:
+        return store.admin_perms(uid)
+    except Exception:
+        return set(store.ADMIN_PERM_KEYS) if int(uid or 0) in ADMIN_IDS else None
+
+
+def has_admin_perm(uid, perm: str) -> bool:
+    perms = admin_perms(uid)
+    return bool(perms) and perm in perms
+
+
 def is_admin_id(uid) -> bool:
     try:
-        return int(uid or 0) in ADMIN_IDS
+        return int(uid or 0) in ADMIN_IDS or store.is_admin_uid(uid)
     except Exception:
-        return False
+        return int(uid or 0) in ADMIN_IDS
 BOT_VERSION = "3.6.1"
 
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/?v=7").strip()
@@ -1294,6 +1307,12 @@ async def cmd_start_action(message: Message) -> None:
     parts = (message.text or "").split(maxsplit=1)
     if len(parts) > 1:
         arg = parts[1].split("@")[0].strip().lower()
+    if arg == "adminadd":
+        await admin_add_start(message.bot, uid)
+        return
+    if arg.startswith("adminedit_"):
+        await admin_edit_start(message.bot, uid, arg)
+        return
     note = ""
     if arg in {"ai_on", "ai_off"}:
         store.set_setting(uid, "autoai", "1" if arg == "ai_on" else "0")
@@ -1357,7 +1376,7 @@ async def cmd_biz(message: Message) -> None:
 @dp.message(Command("emoji"))
 async def cmd_emoji(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
-    if not is_admin_id(uid):
+    if not has_admin_perm(uid, "emoji"):
         return
     raw = (_cmd_arg(message) or "").strip()
     name = raw.rstrip("/").split("/")[-1].lstrip("@")
@@ -1384,7 +1403,7 @@ async def cmd_emoji(message: Message) -> None:
 @dp.message(Command("setico"))
 async def cmd_setico(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
-    if not is_admin_id(uid):
+    if not has_admin_perm(uid, "setico"):
         return
     parts = (_cmd_arg(message) or "").split()
     if len(parts) < 2:
@@ -1401,6 +1420,341 @@ async def cmd_setico(message: Message) -> None:
         return
     store.set_setting(0, ICON_KEYS[key], value)
     await message.answer("Иконка " + key + " = " + value + ". Пришли /start, чтобы увидеть.")
+
+
+# ---------------- назначение администраторов (только главный админ) ----------------
+
+ADMIN_ADD: dict = {}
+ADMIN_PERM_LABELS = {
+    "protect": "🛡 Защита от слежки",
+    "users": "👥 /users — Пользователи",
+    "broadcast": "📣 /broadcast — Рассылка",
+    "tech": "🛠 /tech — Техсостояние",
+    "promo": "🎁 /promo — Подарок по коду",
+    "biz": "🔎 /biz — Диагностика",
+    "emoji": "😀 /emoji — Эмодзи",
+    "setico": "🎨 /setico — Иконки кнопок",
+    "check": "🕵 Меню проверки",
+}
+
+
+def admin_perm_kb(target: int, perms: set, mode: str) -> InlineKeyboardMarkup:
+    rows = []
+    for key, _title in store.ADMIN_PERMS:
+        mark = "✅" if key in perms else "⬜"
+        rows.append([InlineKeyboardButton(text=f"{mark} {ADMIN_PERM_LABELS.get(key, key)}",
+                                          callback_data=f"admt:{target}:{key}")])
+    if mode == "add":
+        rows.append([
+            InlineKeyboardButton(text="👑 Назначить", callback_data=f"adma:{target}"),
+            InlineKeyboardButton(text="✖️ Выйти", callback_data="admx"),
+        ])
+    else:
+        rows.append([
+            InlineKeyboardButton(text="💾 Сохранить", callback_data=f"adms:{target}"),
+            InlineKeyboardButton(text="🗑 Отключить", callback_data=f"admrm:{target}"),
+        ])
+        rows.append([InlineKeyboardButton(text="✖️ Выйти", callback_data="admx")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def admin_perm_text(u: str, n: str, perms: set, mode: str) -> str:
+    head = "👑 Назначение администратора" if mode == "add" else "✏️ Права администратора"
+    who = ":@" + u if False else ("@" + u if u else str(u))
+    if n:
+        who += " (" + n + ")"
+    allowed = [ADMIN_PERM_LABELS.get(k, k) for k, _ in store.ADMIN_PERMS if k in perms]
+    denied = [ADMIN_PERM_LABELS.get(k, k) for k, _ in store.ADMIN_PERMS if k not in perms]
+    tail = ("Внизу: «Назначить» — выдать права, «Выйти» — отмена." if mode == "add"
+            else "Внизу: «Сохранить» — применить, «Отключить» — снять администратора, «Выйти» — закрыть.")
+    return (
+        head + "\n\n"
+        "Пользователь: " + who + "\n\n"
+        "Нажми на пункт, чтобы включить или выключить разрешение.\n"
+        "✅ — включено, ⬜ — запрещено.\n\n"
+        "Разрешено: " + (", ".join(allowed) or "—") + "\n"
+        "Запрещено: " + (", ".join(denied) or "—") + "\n\n"
+        + tail
+    )
+
+
+async def admin_add_start(bot, uid: int) -> None:
+    if int(uid) != ADMIN_ID:
+        return
+    ADMIN_ADD[ADMIN_ID] = {"step": "user"}
+    try:
+        await asyncio.wait_for(bot.send_message(
+            ADMIN_ID,
+            "👑 Назначение администратора\n\n"
+            "Пришли юзернейм пользователя, которого хочешь назначить администратором "
+            "(например @username).\nПользователь должен хотя бы раз писать боту.",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="✖️ Выйти", callback_data="admx")]
+            ]),
+        ), timeout=15)
+    except Exception as exc:
+        print(f"[admin] окно назначения не отправлено: {type(exc).__name__}", flush=True)
+
+
+async def admin_edit_start(bot, uid: int, arg: str) -> None:
+    if int(uid) != ADMIN_ID:
+        return
+    try:
+        target = int(arg.split("_", 1)[1])
+    except Exception:
+        return
+    rec = store.admins().get(str(target))
+    if not rec:
+        try:
+            await asyncio.wait_for(bot.send_message(ADMIN_ID, "Администратор не найден (уже отключён)."), timeout=15)
+        except Exception:
+            pass
+        return
+    perms = set(rec.get("perms") or []) & set(store.ADMIN_PERM_KEYS)
+    u = rec.get("u") or ""
+    n = rec.get("n") or ""
+    ADMIN_ADD[ADMIN_ID] = {"step": "perm", "target": target, "u": u, "n": n, "perms": perms, "mode": "edit"}
+    try:
+        await asyncio.wait_for(bot.send_message(
+            ADMIN_ID, admin_perm_text(u, n, perms, "edit"),
+            reply_markup=admin_perm_kb(target, perms, "edit"),
+        ), timeout=15)
+    except Exception as exc:
+        print(f"[admin] окно прав не отправлено: {type(exc).__name__}", flush=True)
+
+
+async def admin_add_take_username(message: Message, uid: int, text: str) -> bool:
+    """Главный админ ввёл юзернейм в окне назначения. True — сообщение обработано."""
+    st = ADMIN_ADD.get(uid)
+    if not st or st.get("step") != "user":
+        return False
+    name = (text or "").strip().split()[0].lstrip("@") if (text or "").strip() else ""
+    if not name:
+        await message.answer("Пришли юзернейм, например @username.")
+        return True
+    row = await asyncio.to_thread(store.user_by_username, name)
+    if not row:
+        await message.answer("Пользователь @" + name + " не найден в боте. Проверь юзернейм или пришли другой.")
+        return True
+    t_uid = int(row["user_id"])
+    u = (row.get("username") or name).strip().lstrip("@").lower()
+    full = " ".join(x for x in (row.get("first_name") or "", row.get("last_name") or "") if x).strip()
+    if t_uid in ADMIN_IDS:
+        ADMIN_ADD.pop(uid, None)
+        await message.answer("@" + u + " уже постоянный администратор.")
+        return True
+    cur = store.admins().get(str(t_uid))
+    if cur:
+        perms = set(cur.get("perms") or []) & set(store.ADMIN_PERM_KEYS)
+        ADMIN_ADD[uid] = {"step": "perm", "target": t_uid, "u": u, "n": cur.get("n") or full,
+                          "perms": perms, "mode": "edit"}
+        await message.answer(admin_perm_text(u, cur.get("n") or full, perms, "edit"),
+                             reply_markup=admin_perm_kb(t_uid, perms, "edit"))
+        return True
+    perms = set(store.ADMIN_PERM_KEYS)
+    ADMIN_ADD[uid] = {"step": "perm", "target": t_uid, "u": u, "n": full, "perms": perms, "mode": "add"}
+    await message.answer(admin_perm_text(u, full, perms, "add"),
+                         reply_markup=admin_perm_kb(t_uid, perms, "add"))
+    return True
+
+
+def admin_perm_summary(perms: set) -> str:
+    labels = [ADMIN_PERM_LABELS.get(k, k) for k, _ in store.ADMIN_PERMS if k in perms]
+    return "\n• " + "\n• ".join(labels) if labels else "ничего"
+
+
+async def admin_notify_change(bot, target: int, perms: set, kind: str) -> None:
+    if kind == "add":
+        text = ("👑 Вам выданы права администратора бота A-Gamma.\n\n"
+                "Разрешено:" + admin_perm_summary(perms) + "\n\nОткрыть Панельку: /start")
+    elif kind == "save":
+        text = ("✏️ Ваши права администратора изменены.\n\n"
+                "Разрешено:" + admin_perm_summary(perms) + "\n\nОткрыть Панельку: /start")
+    else:
+        text = "⚠️ Вы больше не администратор бота A-Gamma."
+    try:
+        await asyncio.wait_for(bot.send_message(target, text), timeout=15)
+    except Exception as exc:
+        print(f"[admin] уведомление {target} не отправлено: {type(exc).__name__}", flush=True)
+
+
+async def admin_refresh_panels(*uids) -> None:
+    for u in uids:
+        try:
+            await asyncio.to_thread(store.refresh_panel, int(u))
+        except Exception:
+            pass
+
+
+@dp.callback_query(F.data.startswith("admt:"))
+async def cb_adm_toggle(cq: CallbackQuery) -> None:
+    if not cq.from_user or cq.from_user.id != ADMIN_ID:
+        await cq.answer("Только для главного администратора", show_alert=True)
+        return
+    parts = (cq.data or "").split(":")
+    if len(parts) != 3:
+        await cq.answer()
+        return
+    try:
+        target = int(parts[1])
+    except Exception:
+        await cq.answer()
+        return
+    perm = parts[2]
+    st = ADMIN_ADD.get(ADMIN_ID)
+    if not st or st.get("step") != "perm" or int(st.get("target") or 0) != target:
+        await cq.answer("Окно устарело", show_alert=True)
+        return
+    perms = set(st.get("perms") or [])
+    if perm in perms:
+        perms.discard(perm)
+    elif perm in store.ADMIN_PERM_KEYS:
+        perms.add(perm)
+    st["perms"] = perms
+    ADMIN_ADD[ADMIN_ID] = st
+    mode = st.get("mode") or "add"
+    try:
+        if cq.message:
+            await cq.message.edit_text(
+                admin_perm_text(st.get("u") or "", st.get("n") or "", perms, mode),
+                reply_markup=admin_perm_kb(target, perms, mode),
+            )
+    except Exception:
+        pass
+    await cq.answer("Включено" if perm in perms else "Запрещено")
+
+
+@dp.callback_query(F.data.startswith("adma:"))
+async def cb_adm_apply(cq: CallbackQuery) -> None:
+    if not cq.from_user or cq.from_user.id != ADMIN_ID:
+        await cq.answer("Только для главного администратора", show_alert=True)
+        return
+    try:
+        target = int((cq.data or "").split(":")[1])
+    except Exception:
+        await cq.answer()
+        return
+    st = ADMIN_ADD.get(ADMIN_ID)
+    if not st or st.get("step") != "perm" or int(st.get("target") or 0) != target or st.get("mode") != "add":
+        await cq.answer("Окно устарело", show_alert=True)
+        return
+    perms = sorted(set(st.get("perms") or []) & set(store.ADMIN_PERM_KEYS))
+    u = st.get("u") or ""
+    n = st.get("n") or ""
+    await asyncio.to_thread(store.save_admin, target, u, n, perms)
+    ADMIN_ADD.pop(ADMIN_ID, None)
+    done = ("✅ @" + (u or str(target)) + " назначен администратором.\n\n"
+            "Разрешено:" + admin_perm_summary(set(perms)))
+    try:
+        if cq.message:
+            await cq.message.edit_text(done)
+    except Exception:
+        pass
+    await admin_notify_change(cq.bot, target, set(perms), "add")
+    await admin_refresh_panels(target, ADMIN_ID)
+    await cq.answer("Назначен")
+
+
+@dp.callback_query(F.data.startswith("adms:"))
+async def cb_adm_save(cq: CallbackQuery) -> None:
+    if not cq.from_user or cq.from_user.id != ADMIN_ID:
+        await cq.answer("Только для главного администратора", show_alert=True)
+        return
+    try:
+        target = int((cq.data or "").split(":")[1])
+    except Exception:
+        await cq.answer()
+        return
+    st = ADMIN_ADD.get(ADMIN_ID)
+    if not st or st.get("step") != "perm" or int(st.get("target") or 0) != target or st.get("mode") != "edit":
+        await cq.answer("Окно устарело", show_alert=True)
+        return
+    rec = store.admins().get(str(target))
+    if not rec:
+        await cq.answer("Администратор уже отключён", show_alert=True)
+        return
+    perms = sorted(set(st.get("perms") or []) & set(store.ADMIN_PERM_KEYS))
+    u = st.get("u") or rec.get("u") or ""
+    await asyncio.to_thread(store.save_admin, target, u, st.get("n") or rec.get("n") or "", perms)
+    ADMIN_ADD.pop(ADMIN_ID, None)
+    done = ("✅ Права @" + (u or str(target)) + " обновлены.\n\n"
+            "Разрешено:" + admin_perm_summary(set(perms)))
+    try:
+        if cq.message:
+            await cq.message.edit_text(done)
+    except Exception:
+        pass
+    await admin_notify_change(cq.bot, target, set(perms), "save")
+    await admin_refresh_panels(target, ADMIN_ID)
+    await cq.answer("Сохранено")
+
+
+@dp.callback_query(F.data.startswith("admrm:"))
+async def cb_adm_remove(cq: CallbackQuery) -> None:
+    if not cq.from_user or cq.from_user.id != ADMIN_ID:
+        await cq.answer("Только для главного администратора", show_alert=True)
+        return
+    try:
+        target = int((cq.data or "").split(":")[1])
+    except Exception:
+        await cq.answer()
+        return
+    st = ADMIN_ADD.get(ADMIN_ID)
+    if not st or st.get("step") != "perm" or int(st.get("target") or 0) != target or st.get("mode") != "edit":
+        await cq.answer("Окно устарело", show_alert=True)
+        return
+    rec = store.admins().get(str(target)) or {}
+    u = st.get("u") or rec.get("u") or ""
+    dropped = await asyncio.to_thread(store.drop_admin, target)
+    ADMIN_ADD.pop(ADMIN_ID, None)
+    try:
+        if cq.message:
+            await cq.message.edit_text("🗑 @" + (u or str(target)) + (" отключён от администраторов." if dropped else " уже не администратор."))
+    except Exception:
+        pass
+    if dropped:
+        await admin_notify_change(cq.bot, target, set(), "remove")
+    await admin_refresh_panels(target, ADMIN_ID)
+    await cq.answer("Отключён")
+
+
+@dp.callback_query(F.data == "admx")
+async def cb_adm_exit(cq: CallbackQuery) -> None:
+    if not cq.from_user or cq.from_user.id != ADMIN_ID:
+        await cq.answer("Только для главного администратора", show_alert=True)
+        return
+    ADMIN_ADD.pop(ADMIN_ID, None)
+    try:
+        if cq.message:
+            await cq.message.edit_text("✖️ Окно закрыто.")
+    except Exception:
+        pass
+    await cq.answer("Закрыто")
+
+
+async def admin_req_loop(bot) -> None:
+    """Заявки из мини-аппа (Назначить администратора / изменить права)."""
+    while True:
+        try:
+            rows = await asyncio.to_thread(supa_rpc, "bot_requests_take", {"p_key": APP_AUTH_KEY})
+            if isinstance(rows, list):
+                for row in rows:
+                    if not isinstance(row, dict):
+                        continue
+                    kind = str(row.get("kind") or "")
+                    pl = row.get("payload") or {}
+                    if kind == "adminadd":
+                        await admin_add_start(bot, ADMIN_ID)
+                    elif kind == "adminedit":
+                        try:
+                            tid = int(pl.get("uid") or 0)
+                        except Exception:
+                            tid = 0
+                        if tid:
+                            await admin_edit_start(bot, ADMIN_ID, "adminedit_" + str(tid))
+        except Exception as exc:
+            print(f"[admin] цикл заявок: {type(exc).__name__}", flush=True)
+        await asyncio.sleep(4)
 
 
 def find_peer_exact(user_id: int, query: str):
@@ -1841,6 +2195,23 @@ def admin_usernames() -> set:
                     out.add(u)
     except Exception:
         pass
+    try:
+        for uid_s, rec in store.admins().items():
+            perms = set((rec or {}).get("perms") or [])
+            if "protect" not in perms:
+                continue
+            u = ((rec or {}).get("u") or "").strip().lstrip("@").lower()
+            if u:
+                out.add(u)
+            try:
+                info = store.user_info(int(uid_s)) or {}
+                u2 = (info.get("username") or "").strip().lstrip("@").lower()
+                if u2:
+                    out.add(u2)
+            except Exception:
+                pass
+    except Exception:
+        pass
     return out
 
 
@@ -2167,7 +2538,7 @@ async def cmd_abaytme(message: Message) -> None:
 
 @dp.message(Command("users"))
 async def cmd_users(message: Message) -> None:
-    if not is_admin(message):
+    if not has_admin_perm(message.from_user.id if message.from_user else 0, "users"):
         await message.answer("Только для администратора.")
         return
     rows = store.users(100)
@@ -2179,7 +2550,7 @@ async def cmd_users(message: Message) -> None:
 
 @dp.message(Command("broadcast"))
 async def cmd_broadcast(message: Message) -> None:
-    if not is_admin(message):
+    if not has_admin_perm(message.from_user.id if message.from_user else 0, "broadcast"):
         await message.answer("Только для администратора.")
         return
     text = (message.text or "").partition(" ")[2].strip()
@@ -2263,7 +2634,7 @@ async def promo_process(message: Message, code: str) -> None:
 
 @dp.message(Command("promo"))
 async def cmd_promo(message: Message) -> None:
-    if not is_admin(message):
+    if not has_admin_perm(message.from_user.id if message.from_user else 0, "promo"):
         await message.answer("Только для администратора.")
         return
     arg = _cmd_arg(message).strip()
@@ -2279,7 +2650,7 @@ async def cmd_promo(message: Message) -> None:
 
 @dp.message(Command("tech"))
 async def cmd_tech(message: Message) -> None:
-    if not is_admin(message):
+    if not has_admin_perm(message.from_user.id if message.from_user else 0, "tech"):
         await message.answer("Только для администратора.")
         return
     stats = store.db_stats()
@@ -5093,6 +5464,9 @@ async def on_text(message: Message) -> None:
     if text.startswith("/"):
         return
     uid = message.from_user.id if message.from_user else 0
+    if uid == ADMIN_ID and ADMIN_ADD.get(uid, {}).get("step") == "user":
+        if await admin_add_take_username(message, uid, text):
+            return
     try:
         log_bg("on_text")
     except Exception:
@@ -5364,6 +5738,7 @@ async def main() -> None:
     asyncio.create_task(panel_refresh_loop(bot))
     asyncio.create_task(heartbeat_loop())
     asyncio.create_task(app_login_loop(bot))
+    asyncio.create_task(admin_req_loop(bot))
     asyncio.create_task(watch_connections(bot))
     asyncio.create_task(backfill_media(bot))
     asyncio.create_task(resave_media(bot))

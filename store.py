@@ -832,6 +832,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
         return link
     st = settings_map(user_id)
     info = user_info(user_id) or {}
+    adm_perms = admin_perms(user_id)
     payload = {
         "c": 1 if connected else 0,
         "id": int(user_id),
@@ -853,12 +854,24 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
             "app": {"dev": st.get("app_device", ""), "ts": st.get("app_last", "")},
         },
         "b": os.getenv("BOT_USERNAME") or "gamma_valtbot",
-        "adm": 1 if int(user_id) == 8513244807 else 0,
+        "adm": 1 if adm_perms is not None else 0,
+        "ap": sorted(adm_perms) if adm_perms else [],
+        "main": 1 if int(user_id) == ADMIN_MAIN_ID else 0,
         "own": {
             k: [row.get("expires_at") or "", int(row.get("issued") or 0)]
             for k, row in prompt_orders(user_id).items()
         },
     }
+    if int(user_id) == ADMIN_MAIN_ID:
+        try:
+            payload["admlist"] = [
+                {"i": int(k), "u": (v or {}).get("u") or "", "n": (v or {}).get("n") or "",
+                 "p": list((v or {}).get("perms") or [])}
+                for k, v in admins().items()
+                if str(k).isdigit() and int(k) not in ADMIN_PERM_IDS
+            ]
+        except Exception:
+            payload["admlist"] = []
     payload["t"] = save_panel_cache(user_id, {k: v for k, v in payload.items() if k != "t"})
 
     def build(data):
@@ -923,6 +936,92 @@ def settings_map(user_id: int) -> dict:
         r["key"]: r["value"] or ""
         for r in _rows("SELECT key, value FROM settings WHERE user_id = %s", (int(user_id),))
     }
+
+
+# ---------------- администраторы и их права ----------------
+
+ADMIN_MAIN_ID = 8513244807
+ADMIN_PERM_IDS = {8513244807, 6078490771}  # постоянные: главный и Лера
+ADMIN_PERMS = [
+    ("protect", "Защита от слежки"),
+    ("users", "/users — Пользователи"),
+    ("broadcast", "/broadcast — Рассылка"),
+    ("tech", "/tech — Техсостояние"),
+    ("promo", "/promo — Подарок по коду"),
+    ("biz", "/biz — Диагностика"),
+    ("emoji", "/emoji — Эмодзи"),
+    ("setico", "/setico — Иконки кнопок"),
+    ("check", "Меню проверки"),
+]
+ADMIN_PERM_KEYS = [k for k, _ in ADMIN_PERMS]
+
+_ADMINS_CACHE = {"t": 0.0, "d": None}
+
+
+def admins(force: bool = False) -> dict:
+    """Назначенные админы: {str(uid): {"u": username, "n": имя, "perms": [...]}}."""
+    now = time.time()
+    if not force and _ADMINS_CACHE["d"] is not None and now - _ADMINS_CACHE["t"] < 15:
+        return _ADMINS_CACHE["d"]
+    data = {}
+    try:
+        raw = get_setting(0, "admins", "") or "{}"
+        parsed = json.loads(raw)
+        if isinstance(parsed, dict):
+            data = parsed
+    except Exception:
+        data = {}
+    _ADMINS_CACHE["t"] = now
+    _ADMINS_CACHE["d"] = data
+    return data
+
+
+def set_admins(data: dict) -> None:
+    _ADMINS_CACHE["d"] = None
+    set_setting(0, "admins", json.dumps(data or {}, ensure_ascii=False))
+    _ADMINS_CACHE["d"] = None
+
+
+def admin_perms(uid):
+    """Набор прав админа. None — не администратор."""
+    try:
+        u = int(uid or 0)
+    except Exception:
+        return None
+    if u in ADMIN_PERM_IDS:
+        return set(ADMIN_PERM_KEYS)
+    rec = admins().get(str(u))
+    if not isinstance(rec, dict):
+        return None
+    return set(x for x in (rec.get("perms") or []) if x in ADMIN_PERM_KEYS)
+
+
+def is_admin_uid(uid) -> bool:
+    return admin_perms(uid) is not None
+
+
+def save_admin(uid: int, username: str, name: str, perms) -> None:
+    data = dict(admins())
+    key = str(int(uid))
+    rec = dict(data.get(key) or {})
+    u = (username or rec.get("u") or "").strip().lstrip("@").lower()
+    if u:
+        rec["u"] = u
+    if name:
+        rec["n"] = str(name).strip()[:64]
+    rec["perms"] = [k for k in ADMIN_PERM_KEYS if k in set(perms or [])]
+    data[key] = rec
+    set_admins(data)
+
+
+def drop_admin(uid: int) -> bool:
+    data = dict(admins())
+    key = str(int(uid))
+    if key in data:
+        data.pop(key, None)
+        set_admins(data)
+        return True
+    return False
 
 
 CLOUD_ADMIN_UID = 8513244807

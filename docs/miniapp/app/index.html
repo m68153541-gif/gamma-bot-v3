@@ -593,6 +593,14 @@ body.winter .tab.on{background:linear-gradient(135deg,var(--accent),var(--accent
 .devlog div{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.4;padding:3px 6px;border-radius:6px;background:rgba(8,14,28,.7);color:#bcd0f5;white-space:pre-wrap;word-break:break-word}
 .devlog .lg-err{color:#ff9daa;background:rgba(90,20,30,.45)}
 .devlog .lg-warn{color:#ffd58a;background:rgba(70,50,10,.4)}
+#admAddBtn{padding:7px 12px;font-size:12px}
+.devadm{cursor:pointer;align-items:center}
+.devadm:hover{background:rgba(140,170,255,.08)}
+.devheart{display:inline-block;animation:devHeart 1.1s ease-in-out infinite}
+@keyframes devHeart{0%,100%{transform:scale(1)}50%{transform:scale(1.28)}}
+.devwait{opacity:.82;display:inline-flex;align-items:center;gap:4px}
+.devspin{width:9px;height:9px;border:1.5px solid rgba(140,170,255,.35);border-top-color:#7fb7ff;border-radius:50%;display:inline-block;animation:devSpin .8s linear infinite;vertical-align:middle;margin-right:4px}
+@keyframes devSpin{to{transform:rotate(360deg)}}
 nav.tabs{flex-wrap:wrap!important;justify-content:center;gap:5px!important;padding:6px!important}
 .tab{padding:8px 10px!important}
 .tab.gift-glow{color:#ffd76a!important;border-color:rgba(255,200,70,.55)!important}
@@ -898,6 +906,7 @@ section[data-page="chat"]{background:radial-gradient(600px 400px at 20% 0%,rgba(
         <p style="margin-bottom:10px">Сообщение всем, у кого есть чат с ботом. Отправляется от лица бота.</p>
         <button class="btn primary" id="bcastBtn">Отправить</button>
       </div>
+      <button class="btn small ghost" id="admAddBtn" style="margin-top:10px">👑 Назначить администратором</button>
     </div>
     <div id="checkBlock" class="hide">
       <div class="sec"><span class="stitle" data-snow>Проверка</span></div>
@@ -1028,7 +1037,7 @@ const TITLES = {archive:'Архив чатов', chat:'Диалог', deleted:'�
                 modules:'Модули', prompts:'Промты', settings:'Настройки', commands:'Команды', gifts:'Подарки'};
 const KEY = 'agamma.panel.v4';
 const PRICE = 250;
-const DATA = {c:0, s:{ch:0,ms:0,dl:0,ed:0,md:0}, d:[], st:{}, mods:[], adm:0, own:{}, sec:{}};
+const DATA = {c:0, s:{ch:0,ms:0,dl:0,ed:0,md:0}, d:[], st:{}, mods:[], adm:0, ap:[], main:0, admlist:[], own:{}, sec:{}};
 
 const CMDS = [
   {c:'/start', t:'Главное меню', d:'Профиль, статус и кнопки.', k:'gen'},
@@ -1251,7 +1260,36 @@ function statusPill(){
   const b = $('#bizState');
   if (b) b.textContent = connNow ? 'Подключён: бот видит чаты и ведёт архив.'
     : 'Не подключён: откройте «Как подключить» и разрешите чтение, отправку и удаление сообщений.';
-  $('#adminBlock').classList.toggle('hide', !DATA.adm);
+  $('#adminBlock').classList.toggle('hide', !(DATA.adm && (canAdm('broadcast') || isMainAdminUi())));
+}
+
+const ADM_CMD_PERM = {'/users':'users','/broadcast':'broadcast','/tech':'tech','/promo':'promo','/biz':'biz'};
+const ADM_PERM_NAMES = {protect:'Защита от слежки', users:'/users', broadcast:'/broadcast', tech:'/tech', promo:'/promo', biz:'/biz', emoji:'/emoji', setico:'/setico', check:'Меню проверки'};
+function canAdm(perm){
+  if (!DATA.adm) return false;
+  if (DATA.main) return true;
+  return Array.isArray(DATA.ap) && DATA.ap.indexOf(perm) >= 0;
+}
+function isMainAdminUi(){
+  if (DATA.main) return true;
+  try { if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && String(tg.initDataUnsafe.user.id) === '8513244807') return true; } catch(e){}
+  return String(DATA.id || '') === '8513244807';
+}
+function admRequest(kind, payload){
+  haptic();
+  rpc('panel_bot_request', {p_token: currentToken(), p_kind: kind, p_payload: payload || {}}).then(r => {
+    if (r && r.ok === true) toast('Бот прислал окно в чат');
+    else if (r && r.error === 'admin') toast('Только для главного админа');
+    else toast('Не получилось, попробуй ещё раз');
+  }).catch(() => toast('Не получилось, попробуй ещё раз'));
+}
+function admDevHtml(){
+  const list = DATA.admlist || [];
+  if (!list.length) return '<div class="devrow"><b>Назначенных админов нет</b><span>—</span></div>';
+  return list.map(a => {
+    const perms = (a.p || []).map(k => ADM_PERM_NAMES[k] || k).join(', ') || 'без прав';
+    return '<div class="devrow devadm" data-adm-edit="' + a.i + '"><b>@' + esc(a.u || a.i) + (a.n ? ' · ' + esc(a.n) : '') + '</b><span>' + esc(perms) + ' ›</span></div>';
+  }).join('');
 }
 
 function dialogCard(d){
@@ -1567,6 +1605,7 @@ function renderCommands(q){
   if (state.cfilter === 'adm' && !DATA.adm) state.cfilter = 'gen';
   const list = CMDS.filter(c =>
     (state.cfilter === 'all' || c.k === state.cfilter) &&
+    (c.k !== 'adm' || canAdm(ADM_CMD_PERM[c.c] || '')) &&
     (!q || (c.c + ' ' + c.t + ' ' + c.d).toLowerCase().includes(q.toLowerCase())));
   $('#cmdList').innerHTML = list.map(c =>
     '<div class="cmd"><div class="grow"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
@@ -2106,6 +2145,11 @@ async function pullPanel(){
     DATA.s = data.s || DATA.s;
     DATA.d = data.d || [];
     DATA.st = data.st || DATA.st;
+    if (typeof data.adm !== 'undefined') DATA.adm = data.adm || 0;
+    if (Array.isArray(data.ap)) DATA.ap = data.ap;
+    if (typeof data.main !== 'undefined') DATA.main = data.main || 0;
+    if (Array.isArray(data.admlist)) DATA.admlist = data.admlist;
+    try { syncAdmin(); renderCommands($('#cmdSearch') ? $('#cmdSearch').value : ''); } catch(e){}
     if (typeof data.p === 'string' && data.p && data.p !== DATA.p) {
       DATA.p = data.p;
       try { renderProfile(); } catch(e){}
@@ -2295,6 +2339,7 @@ function bind(){
         '<button class="btn primary" id="mirrorGo">Продолжить</button>');
       return;
     }
+    if (e.target.closest('#admAddBtn')) { admRequest('adminadd'); return; }
     if (e.target.id === 'bcastBtn') { $('#bcastModal').classList.remove('hide'); return; }
     if (e.target.id === 'bcastCancel') { $('#bcastModal').classList.add('hide'); return; }
     if (e.target.id === 'bcastSend') {
@@ -2344,7 +2389,7 @@ let ownData = null;
 
 function syncAdmin(){
   const cb = document.getElementById('checkBlock');
-  if (cb) cb.classList.toggle('hide', !(DATA.adm && !DATA.view));
+  if (cb) cb.classList.toggle('hide', !(DATA.adm && !DATA.view && canAdm('check')));
   const bb = document.getElementById('backBlock');
   if (bb) bb.classList.toggle('hide', !(DATA.adm && DATA.view));
   renderProfile();
@@ -2495,6 +2540,9 @@ function boot(){
     DATA.c = p.c ? 1 : 0; DATA.s = p.s || DATA.s; DATA.d = p.d || []; DATA.st = p.st || {};
     if (p.p) DATA.p = p.p;
     DATA.adm = p.adm || 0; DATA.own = p.own || {}; DATA.sec = p.sec || {};
+    DATA.ap = Array.isArray(p.ap) ? p.ap : [];
+    DATA.main = p.main || 0;
+    DATA.admlist = Array.isArray(p.admlist) ? p.admlist : [];
     DATA.t = p.t || ''; DATA.b = p.b || DATA.b; DATA.id = p.id || DATA.id;
     DATA.n = p.n || DATA.n || ''; DATA.u = p.u || DATA.u || '';
     const installedList = (DATA.st && DATA.st.mods) ? DATA.st.mods : [];
@@ -3203,7 +3251,9 @@ function renderDev(){
           'Язык браузера': inf.env.language, 'Язык Telegram': (inf.telegram && inf.telegram.language) || '—',
           'Платформа Telegram': (inf.telegram && inf.telegram.platform) || '—', 'Версия Telegram': (inf.telegram && inf.telegram.version) || '—',
           'Бот': inf.data.bot || '—', 'Пользователь (ID)': inf.data.id }) +
+        '<div class="devrow"><b>lerwaxik</b><span>mi- favorit <span class="devheart">💗</span> <span class="devwait"><i class="devspin"></i>(ожидание загрузки)</span></span></div>' +
       '</div>' +
+      (isMainAdminUi() ? '<div class="devsec"><h3>Администраторы</h3>' + admDevHtml() + '</div>' : '') +
       '<div class="devsec"><h3>Бот</h3>' +
         devRows({ 'Юзернейм бота': '@' + (inf.bot.username || '—'), 'Ссылка': inf.bot.link,
           'ID пользователя': inf.bot.id, 'Подключён': inf.bot.connected ? 'да' : 'нет',
@@ -3253,6 +3303,7 @@ function openDevMenu(){
   var el = document.getElementById('devScreen'); if (!el) return;
   el.addEventListener('click', function(e){
     if (e.target.closest('#devClose')) { el.classList.remove('on'); return; }
+    if (e.target.closest('[data-adm-edit]')) { var ae = e.target.closest('[data-adm-edit]'); admRequest('adminedit', {uid: Number(ae.dataset.admEdit)}); return; }
     if (e.target.closest('#devCopyLog')) { try { copy(devCollect().logs.map(function(x){ return x.t + ' [' + x.l + '] ' + x.m; }).join('\n') || 'логов нет', 'Лог скопирован'); } catch(err){} return; }
     if (e.target.closest('#devClearLogs')) { window.__devLogs = []; renderDev(); return; }
     if (e.target.closest('#devCopyAll')) { try { copy(JSON.stringify(devCollect(), null, 2), 'Данные разработчика скопированы'); } catch(err){} return; }
