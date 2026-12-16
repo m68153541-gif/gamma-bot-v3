@@ -823,7 +823,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
     now = time.time()
     if hit and not force and now - hit[0] < LINK_TTL:
         return hit[1]
-    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/?v=7"
+    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v25/?v=8"
     
     if not force:
         token = panel_token(user_id)
@@ -1030,7 +1030,7 @@ def drop_admin(uid: int) -> bool:
 def reset_lang_installs_once():
     """Разово снимает установленный язык у всех: каждый ставит его сам."""
     try:
-        if get_setting(0, "lang_reset_v2", "") == "1":
+        if get_setting(0, "lang_reset_v3", "") == "1":
             return []
     except Exception:
         return []
@@ -1053,7 +1053,7 @@ def reset_lang_installs_once():
     except Exception:
         return []
     try:
-        set_setting(0, "lang_reset_v2", "1")
+        set_setting(0, "lang_reset_v3", "1")
     except Exception:
         pass
     return uids
