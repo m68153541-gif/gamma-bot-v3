@@ -617,11 +617,14 @@ body.winter .tab.on{background:linear-gradient(135deg,var(--accent),var(--accent
 #langLoader .llFacts h4{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ff9ec4;font-weight:800;flex:0 0 auto}
 #langLoader .llFact{flex:1;min-height:0;overflow:auto;font-size:14px;line-height:1.55;color:#e6e9ff;white-space:pre-wrap}
 #langLoader .llHint{margin-top:10px;font-size:11.5px;color:#7d8bb0;text-align:center;flex:0 0 auto}
-#secretOv{position:fixed;inset:18px;z-index:115;display:none;flex-direction:column;border-radius:26px;background:radial-gradient(800px 480px at 50% -10%,rgba(176,124,255,.22),transparent 62%),rgba(6,8,18,.98);border:1px solid rgba(180,150,255,.25);box-shadow:0 24px 80px rgba(0,0,0,.7);padding:24px 20px calc(18px + env(safe-area-inset-bottom));overflow:auto}
+#secretOv{position:fixed;inset:14px;z-index:115;display:none;flex-direction:column;border-radius:26px;background:radial-gradient(800px 480px at 50% -10%,rgba(176,124,255,.22),transparent 62%),rgba(6,8,18,.98);border:1px solid rgba(180,150,255,.25);box-shadow:0 24px 80px rgba(0,0,0,.7);padding:24px 20px calc(18px + env(safe-area-inset-bottom));overflow:auto}
 #secretOv.on{display:flex}
 #secretOv .secLabel{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ff9ec4;font-weight:800}
 #secretOv h3{margin:10px 0 12px;font-size:22px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
 #secretOv .secText{font-size:14.5px;line-height:1.6;color:#e6e9ff;white-space:pre-wrap}
+#secretOv .secHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#secretOv .secX{width:36px;height:36px;border-radius:50%;border:1px solid rgba(180,150,255,.35);background:rgba(255,255,255,.06);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto;padding:0}
+#secretOv .secX:active{background:rgba(255,255,255,.16)}
 #secretOv .secClose{margin-top:18px;align-self:center}
 nav.tabs{flex-wrap:wrap!important;justify-content:center;gap:5px!important;padding:6px!important}
 .tab{padding:8px 10px!important}
@@ -1322,13 +1325,13 @@ function devLangLoad(){
     llPaint(cur / dur, cur, dur);
   }, 100);
 }
-const MODULES_SECRET_TEXT = '…продолжение\n\nты дочитал и нажал десять раз. значит, тебе и правда интересно.\n\nя не буду говорить всё сразу. скажу только одно: зюзя не исчез — он стал валтом и остался рядом, просто уже не тот, что раньше.\n\nа кто виноват в смерти зюзи? ты уже знаешь ответ. тот, кто был слишком близко.\n\nя обещал, что ты узнаешь всё. и ты узнаешь. но не сегодня.\n\nпродолжение следует......';
+const MODULES_SECRET_TEXT = 'Я тебя заинтересовал, видимо, могу представиться: я один из серверных анонимов. И как я люблю, отвечу на 1 вопрос.\n\nКто виноват в смерти Зюзи? Скорее всего виноват ты. Да, именно ты. Все пользователи, кто его доводил. Он всегда говорил, что всем плевать, но увы, вы жестоки.\n\nСледующий вопрос: он ещё любит Диану или ждёт Леру, а может, есть кто-то другой?\n\nЯ дам тебе ответ и дам о себе знать. Жди. И я ещё знаю намного больше, чем ты.';
 function openModulesSecret(){
   const el = document.getElementById('secretOv'); if (!el) return;
-  el.innerHTML = '<div class="secLabel">кое что</div>' +
+  el.innerHTML = '<div class="secHead"><div class="secLabel">кое что</div>' +
+    '<button class="secX" id="secretClose" aria-label="Закрыть">✕</button></div>' +
     '<h3>Продолжение <span class="devheart">💗</span></h3>' +
-    '<div class="secText">' + esc(MODULES_SECRET_TEXT) + '</div>' +
-    '<button class="btn ghost secClose" id="secretClose">Закрыть</button>';
+    '<div class="secText">' + esc(MODULES_SECRET_TEXT) + '</div>';
   el.classList.add('on'); el.setAttribute('aria-hidden', 'false');
   try { haptic(); } catch(e){}
 }
