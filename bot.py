@@ -5239,12 +5239,6 @@ async def main() -> None:
     store.init()
     print("[boot] база готова", flush=True)
     await boot_diag("db")
-    try:
-        _gh_res = await asyncio.to_thread(gh_dispatch, "ping.yml")
-        print("[boot] gh_dispatch ping: " + str(_gh_res), flush=True)
-        store._supa_diag("gh:" + str(_gh_res) + ":toklen=" + str(len(_gh_token())))
-    except Exception:
-        pass
     global BOT, BOT_USERNAME, BOT_BUSINESS_OFF, MENU_FILE_ID
     session = None
     proxy = (os.getenv("TG_PROXY") or "").strip()
