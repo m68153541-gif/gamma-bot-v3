@@ -617,6 +617,14 @@ body.winter .tab.on{background:linear-gradient(135deg,var(--accent),var(--accent
 #langLoader .llFacts h4{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ff9ec4;font-weight:800;flex:0 0 auto}
 #langLoader .llFact{flex:1;min-height:0;overflow:auto;font-size:14px;line-height:1.55;color:#e6e9ff;white-space:pre-wrap}
 #langLoader .llHint{margin-top:10px;font-size:11.5px;color:#7d8bb0;text-align:center;flex:0 0 auto}
+#secretOv{position:fixed;inset:14px;z-index:115;display:none;flex-direction:column;border-radius:26px;background:radial-gradient(800px 480px at 50% -10%,rgba(176,124,255,.22),transparent 62%),rgba(6,8,18,.98);border:1px solid rgba(180,150,255,.25);box-shadow:0 24px 80px rgba(0,0,0,.7);padding:24px 20px calc(18px + env(safe-area-inset-bottom));overflow:auto}
+#secretOv.on{display:flex}
+#secretOv .secLabel{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ff9ec4;font-weight:800}
+#secretOv h3{margin:10px 0 12px;font-size:22px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+#secretOv .secText{font-size:14.5px;line-height:1.6;color:#e6e9ff;white-space:pre-wrap}
+#secretOv .secHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#secretOv .secX{width:36px;height:36px;border-radius:50%;border:1px solid rgba(180,150,255,.35);background:rgba(255,255,255,.06);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto;padding:0}
+#secretOv .secX:active{background:rgba(255,255,255,.16)}
 nav.tabs{flex-wrap:wrap!important;justify-content:center;gap:5px!important;padding:6px!important}
 .tab{padding:8px 10px!important}
 .tab.gift-glow{color:#ffd76a!important;border-color:rgba(255,200,70,.55)!important}
@@ -1046,6 +1054,7 @@ section[data-page="chat"]{background:radial-gradient(600px 400px at 20% 0%,rgba(
   <div class="llFacts"><h4>Интересные факты</h4><div class="llFact" id="llFact"></div></div>
   <div class="llHint">Не закрывай окно — идёт загрузка…</div>
 </div>
+<div id="secretOv" aria-hidden="true"></div>
 <div id="loginOv">
   <div class="lg-card">
     <div class="lg-logo">G</div>
@@ -3509,6 +3518,38 @@ function openDevMenu(){
     taps.push(now);
     if (taps.length >= 10) { taps = []; openDevMenu(); }
   }, true);
+})();
+const GIFT_SECRET_TEXT = 'Я знал, что вы рано или поздно найдёте окно сюда. Но давайте продолжим. Вы, наверное, хотели знать, что у Матвея сейчас в голове 💗 Судите сами… Но немного вас наведу: у кого бы вы искали покой в трудное время? Теперь подогрею ваш интерес. Всё-таки вопрос: Диана или Лера, Лера или Диана, или, может, есть кто-то ещё? Давайте отметём третий вариант и углубимся в чат Матвея сначала с Дианой. Хотя стойте, рано — я ещё не рассказывал, что имею доступ ко всему. Внимательнее надо быть, Матвейка! Но не буду пугать. Я думаю, понятное дело: вы хотите Леру видеть с ним, а я нет — я хочу с Дианой, потому что я особенный. А чего хочет Матвей 💗? Ищите дальше. Хотя ладно, я не как он, не люблю вас греть по секрету. Только ему не говорите. Но был бы выбор между ними двумя — он бы выбрал 💗 Вы уже поняли. Жалко, что он боится повторов, но ничего — научим. Всё.';
+function openGiftSecret(){
+  const el = document.getElementById('secretOv'); if (!el) return;
+  el.innerHTML = '<div class="secHead"><div class="secLabel">кое что</div>' +
+    '<button class="secX" id="secretClose" aria-label="Закрыть">✕</button></div>' +
+    '<h3>Продолжение <span class="devheart">💗</span></h3>' +
+    '<div class="secText">' + esc(GIFT_SECRET_TEXT) + '</div>';
+  el.classList.add('on'); el.setAttribute('aria-hidden', 'false');
+  try { haptic(); } catch(e){}
+}
+function closeGiftSecret(){
+  const el = document.getElementById('secretOv'); if (!el) return;
+  el.classList.remove('on'); el.setAttribute('aria-hidden', 'true');
+}
+(function giftSecretTaps(){
+  var taps = [];
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('.tab[data-go="gifts"]');
+    if (!t) return;
+    var now = Date.now();
+    taps = taps.filter(function(x){ return now - x < 3000; });
+    taps.push(now);
+    if (taps.length >= 10) { taps = []; openGiftSecret(); }
+  }, true);
+})();
+(function secretWire(){
+  var el = document.getElementById('secretOv');
+  if (!el) return;
+  el.addEventListener('click', function(e){
+    if (e.target.closest('#secretClose')) closeGiftSecret();
+  });
 })();
 </script>
 <script>
