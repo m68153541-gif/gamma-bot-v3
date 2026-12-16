@@ -38,7 +38,7 @@ def main() -> None:
                     with conn.cursor() as cur:
                         cur.execute("SELECT count(*), max(updated_at) FROM panel_cache")
                         print("panel_cache count/updated:", cur.fetchone(), flush=True)
-                        cur.execute("SELECT user_id, payload->>'adm', jsonb_typeof(payload->'st'->'posts'), left(coalesce(payload->>'u',''),30), updated_at FROM panel_cache ORDER BY updated_at DESC LIMIT 8")
+                        cur.execute("SELECT user_id, payload->>'adm', payload->'ap', payload->>'main', jsonb_array_length(coalesce(payload->'admlist','[]'::jsonb)), left(coalesce(payload->>'u',''),30), updated_at FROM panel_cache ORDER BY updated_at DESC LIMIT 8")
                         for row in cur.fetchall():
                             print("  pc:", row, flush=True)
                         cur.execute("SELECT count(*) FROM connections")
