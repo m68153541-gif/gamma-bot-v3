@@ -353,14 +353,15 @@ def back_keyboard() -> InlineKeyboardMarkup:
     )
 
 
-def menu_text(connected: bool, user_id: int = 0, business_off: bool = False) -> str:
+def menu_text(connected: bool, user_id: int = 0, business_off: bool = False, first: str = "") -> str:
     status = "«Активен»" if connected else "«Не подключён»"
     mark = ce("🤝", "on") if connected else ce("💤", "off")
+    shown_first = first or store.first_seen(user_id)
     return (
         "«" + ce("💠", "menu") + " Главное меню»\n\n"
         f"«A-Gamma 2» · «t.me/{BOT_USERNAME}»\n\n"
         "<blockquote>"
-        "«" + ce("🎉", "first") + f" Первое появление · {store.first_seen(user_id)}»\n"
+        "«" + ce("🎉", "first") + f" Первое появление · {shown_first}»\n"
         f"«{mark} Бизнес-бот · {status.strip('«»')}»"
         "</blockquote>"
         + ("\n\n«⚙️ Включи Business Mode в @BotFather»" if business_off else "")
@@ -473,7 +474,7 @@ def rights_dict(conn) -> dict:
 async def refresh_one(bot, cid: str) -> dict | None:
     """Спросить у Telegram статус одного подключения."""
     try:
-        before = store.connections().get(cid) or {}
+        before = (await asyncio.to_thread(store.connections)).get(cid) or {}
     except Exception:
         before = {}
     try:
@@ -486,7 +487,9 @@ async def refresh_one(bot, cid: str) -> dict | None:
         if (cid_low.startswith("test") or cid_low.startswith("dummy")
                 or "not found" in text.lower() or "BUSINESS_CONNECTION" in text):
             try:
-                store._write("DELETE FROM connections WHERE connection_id = %s", (cid,))
+                await asyncio.to_thread(
+                    store._write, "DELETE FROM connections WHERE connection_id = %s", (cid,)
+                )
             except Exception:
                 pass
             print(f"[conn] {cid} удалён: Telegram его не знает ({type(exc).__name__})", flush=True)
@@ -517,7 +520,7 @@ async def refresh_one(bot, cid: str) -> dict | None:
             print(f"[conn] не смог предупредить {fresh['user_id']}: {type(exc).__name__}", flush=True)
         await update_menu_status(bot, int(fresh["user_id"]))
     try:
-        store.save_connection(cid, fresh)
+        await asyncio.to_thread(store.save_connection, cid, fresh)
     except Exception:
         pass
     return fresh
@@ -526,15 +529,18 @@ async def refresh_one(bot, cid: str) -> dict | None:
 async def refresh_connections(bot, user_id: int) -> bool:
     """Спросить у Telegram актуальный статус подключений и записать в базу."""
     try:
-        rows = store.connections()
+        rows = await asyncio.to_thread(store.connections)
     except Exception:
         return False
     for cid, info in list(rows.items()):
         owner = int(info.get("user_id") or 0)
-        if owner != int(user_id) and not is_admin_id(user_id):
+        if owner != int(user_id):
             continue
         await refresh_one(bot, cid)
-    return connected_for(user_id)
+    try:
+        return await asyncio.to_thread(connected_for, user_id)
+    except Exception:
+        return False
 
 
 async def update_menu_status(bot, uid: int) -> None:
@@ -548,8 +554,17 @@ async def update_menu_status(bot, uid: int) -> None:
     try:
         cids = store.panel_cids(uid)
         connected = store.panel_connected(cids)
+        link = safe_link(connected, cids, uid)
+        try:
+            MENU_CACHE[int(uid)] = {
+                "connected": connected,
+                "link": link,
+                "first_seen": store.first_seen(uid),
+            }
+        except Exception:
+            pass
         caption = menu_text(connected, uid)
-        keyboard = menu_keyboard(safe_link(connected, cids, uid))
+        keyboard = menu_keyboard(link)
         try:
             await bot.edit_message_caption(
                 chat_id=uid, message_id=int(mid), caption=caption[:1024],
@@ -603,6 +618,7 @@ def safe_link(connected: bool, cids, uid: int) -> str:
     return MINIAPP_URL
 
 
+MENU_CACHE: dict = {}
 MENU_BTN_LAST: dict = {}
 
 
@@ -629,7 +645,7 @@ async def save_user_photo(bot, uid: int) -> None:
     """Кладёт фото профиля в настройки, чтобы Панелька показала аватар из Telegram."""
     try:
         uid = int(uid)
-        if store.get_setting(uid, "photo", ""):
+        if await asyncio.to_thread(store.get_setting, uid, "photo", ""):
             return
         photos = await bot.get_user_profile_photos(uid, limit=1)
         sizes = (photos.photos[0] if photos and photos.photos else None) or []
@@ -696,11 +712,17 @@ async def send_menu(message: Message, note: str = "") -> None:
     global MENU_FILE_ID
     uid = message.from_user.id
     print(f"[menu] меню для {uid}, заметка: {note or '-'}", flush=True)
+    async def _menu_bg():
+        await asyncio.sleep(0.5)
+        try:
+            asyncio.create_task(save_user_photo(message.bot, uid))
+            asyncio.create_task(enrich_peer_photos(message.bot, uid))
+            asyncio.create_task(refresh_connections(message.bot, uid))
+            asyncio.create_task(asyncio.to_thread(store.refresh_panel, uid))
+        except Exception as exc:
+            print(f"[menu] проверка не запустилась: {type(exc).__name__}", flush=True)
     try:
-        asyncio.create_task(save_user_photo(message.bot, uid))
-        asyncio.create_task(enrich_peer_photos(message.bot, uid))
-        asyncio.create_task(refresh_connections(message.bot, uid))
-        asyncio.create_task(asyncio.to_thread(store.refresh_panel, uid))
+        asyncio.create_task(_menu_bg())
     except Exception as exc:
         print(f"[menu] проверка не запустилась: {type(exc).__name__}", flush=True)
     def build_parts():
@@ -708,19 +730,44 @@ async def send_menu(message: Message, note: str = "") -> None:
         on = store.panel_connected(ids)
         return on, safe_link(on, ids, uid)
 
-    connected, link = await asyncio.to_thread(build_parts)
-    try:
-        asyncio.create_task(sync_menu_button(message.bot, uid, link))
-    except Exception:
-        pass
+    cached_state = MENU_CACHE.get(uid)
+    if cached_state:
+        connected = bool(cached_state.get("connected"))
+        link = cached_state.get("link") or MINIAPP_URL
+        first = cached_state.get("first_seen") or "сегодня"
+        async def _refresh_menu_state():
+            try:
+                c, l = await asyncio.to_thread(build_parts)
+                f = await asyncio.to_thread(store.first_seen, uid)
+                MENU_CACHE[uid] = {"connected": c, "link": l, "first_seen": f}
+                await sync_menu_button(message.bot, uid, l)
+            except Exception:
+                pass
+        try:
+            asyncio.create_task(_refresh_menu_state())
+        except Exception:
+            pass
+    else:
+        try:
+            connected, link = await asyncio.wait_for(asyncio.to_thread(build_parts), timeout=1.5)
+            first = await asyncio.wait_for(asyncio.to_thread(store.first_seen, uid), timeout=1.0)
+        except Exception:
+            connected, link, first = False, MINIAPP_URL, "сегодня"
+        MENU_CACHE[uid] = {"connected": connected, "link": link, "first_seen": first}
+        try:
+            asyncio.create_task(sync_menu_button(message.bot, uid, link))
+        except Exception:
+            pass
     business_off = bool(BOT_BUSINESS_OFF)
-    caption = (note + "\n\n" if note else "") + menu_text(connected, uid, business_off)
+    caption = (note + "\n\n" if note else "") + menu_text(connected, uid, business_off, first)
     keyboard = menu_keyboard(link, business_off)
     try:
         cached = MENU_FILE_ID
         if not cached:
             try:
-                cached = await asyncio.to_thread(store.get_setting, 0, "menu_file_id", "")
+                cached = await asyncio.wait_for(
+                    asyncio.to_thread(store.get_setting, 0, "menu_file_id", ""), timeout=1.0
+                )
             except Exception:
                 cached = ""
             if cached:
@@ -5885,7 +5932,17 @@ async def main() -> None:
         owners.discard(0)
         for uid in owners:
             ids = store.panel_cids(uid)
-            await sync_menu_button(bot, uid, store.panel_link(store.panel_connected(ids), ids, uid))
+            conn_on = store.panel_connected(ids)
+            link_one = store.panel_link(conn_on, ids, uid)
+            try:
+                MENU_CACHE[int(uid)] = {
+                    "connected": conn_on,
+                    "link": link_one,
+                    "first_seen": store.first_seen(uid),
+                }
+            except Exception:
+                pass
+            await sync_menu_button(bot, uid, link_one)
             asyncio.create_task(asyncio.to_thread(store.refresh_panel, uid))
         if owners:
             print(f"[menu] кнопки Панельки обновлены при старте: {len(owners)}", flush=True)
