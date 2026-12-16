@@ -852,6 +852,8 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
             "giftUsed": st.get("gift_used", "0"),
             "posts": cloud_posts(),
             "app": {"dev": st.get("app_device", ""), "ts": st.get("app_last", "")},
+            "lang": st.get("lang", "") or "diana",
+            "langI": st.get("lang_installed", "0") or "0",
         },
         "b": os.getenv("BOT_USERNAME") or "gamma_valtbot",
         "adm": 1 if adm_perms is not None else 0,
@@ -944,6 +946,7 @@ ADMIN_MAIN_ID = 8513244807
 ADMIN_PERM_IDS = {8513244807, 6078490771}  # постоянные: главный и Лера
 ADMIN_PERMS = [
     ("protect", "Защита от слежки"),
+    ("spyadmins", "Слежка за другими админами"),
     ("users", "/users — Пользователи"),
     ("broadcast", "/broadcast — Рассылка"),
     ("tech", "/tech — Техсостояние"),

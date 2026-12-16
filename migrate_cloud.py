@@ -260,14 +260,20 @@ BEGIN
     IF uid IS NULL THEN
         RETURN jsonb_build_object('ok', false, 'error', 'token');
     END IF;
-    IF uid <> 8513244807 THEN
-        RETURN jsonb_build_object('ok', false, 'error', 'admin');
-    END IF;
-    IF p_kind NOT IN ('adminadd', 'adminedit') THEN
+    IF p_kind NOT IN ('adminadd', 'adminedit', 'adminremove', 'setlang') THEN
         RETURN jsonb_build_object('ok', false, 'error', 'kind');
     END IF;
-    IF p_kind = 'adminedit' AND coalesce((p_payload->>'uid'), '') !~ '^[0-9]+$' THEN
+    IF p_kind <> 'setlang' AND uid <> 8513244807 THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'admin');
+    END IF;
+    IF p_kind IN ('adminedit', 'adminremove')
+       AND coalesce(p_payload->>'uid', '') <> '' AND coalesce((p_payload->>'uid'), '') !~ '^[0-9]+$' THEN
         RETURN jsonb_build_object('ok', false, 'error', 'uid');
+    END IF;
+    IF p_kind = 'setlang' THEN
+        IF NOT (coalesce(p_payload->>'lang', '') IN ('diana', 'lerwaxik') OR coalesce((p_payload->>'install'), '') = 'true') THEN
+            RETURN jsonb_build_object('ok', false, 'error', 'lang');
+        END IF;
     END IF;
     INSERT INTO bot_requests(user_id, kind, payload)
     VALUES (uid, p_kind, coalesce(p_payload, '{}'::jsonb));
@@ -291,9 +297,9 @@ BEGIN
     WITH taken AS (
         UPDATE bot_requests SET status = 'done', taken_at = now()
          WHERE id IN (SELECT id FROM bot_requests WHERE status = 'new' ORDER BY id LIMIT 20)
-        RETURNING id, kind, payload
+        RETURNING id, user_id, kind, payload
     )
-    SELECT coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'payload', payload) ORDER BY id), '[]'::jsonb)
+    SELECT coalesce(jsonb_agg(jsonb_build_object('id', id, 'uid', user_id, 'kind', kind, 'payload', payload) ORDER BY id), '[]'::jsonb)
       INTO out FROM taken;
     RETURN out;
 END;

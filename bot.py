@@ -170,15 +170,37 @@ SYSTEM_PROMPT_ADMIN = SYSTEM_PROMPT.replace(
     "спокойно и по фактам, без домыслов и без оценок личности. ",
 )
 
+LERWAXIK_PROMPT = (
+    "Включён языковой режим «Лерваксик» (полное название — lerwaxik mi(y)). "
+    "Это самый крутой, накрутейший режим проекта. "
+    "Отвечай заметно веселее и живее обычного, с лёгким добрым подколом — совсем чуть-чуть, "
+    "капельку, без грубости, злости и обид. Эмодзи не используй вообще. "
+    "Иногда коротко смейся капсом (например: ХАХА, ХА-ХА), но не в каждом ответе. "
+    "Ты знаешь, что этот язык посвящён Лере (@lerwaxx), она хорошая и добрая; "
+    "если спросят про язык или Леру — скажи об этом тепло. "
+    "Суть ответа остаётся верной и полезной."
+)
+
+
+def language_prompt_for(user_id) -> str:
+    try:
+        if (store.get_setting(int(user_id or 0), "lang", "") or "") == "lerwaxik":
+            return LERWAXIK_PROMPT
+    except Exception:
+        pass
+    return ""
+
 
 def system_prompt_for(user_id: int = 0) -> str:
     """Админам не запрещаем говорить о самих себе — иначе модель отказывает."""
+    base = SYSTEM_PROMPT
     try:
         if int(user_id or 0) in ADMIN_IDS:
-            return SYSTEM_PROMPT_ADMIN
+            base = SYSTEM_PROMPT_ADMIN
     except Exception:
         pass
-    return SYSTEM_PROMPT
+    lang = language_prompt_for(user_id)
+    return base + ("\n\n" + lang if lang else "")
 
 
 AGGRO_PROMPT = (
@@ -824,7 +846,8 @@ async def maybe_auto_reply(message: Message) -> None:
             "formal": "Ответь официально, без смайликов.",
         }.get(st.get("format", "text"), "")
         extra = " ".join(x for x in (module_instruction(int(owner_id)), fmt_hint, st.get("prompt", "")) if x)
-        instruction = SYSTEM_PROMPT + ("\n" + extra if extra else "")
+        lang_extra = language_prompt_for(owner_id) if owner_id else ""
+        instruction = SYSTEM_PROMPT + ("\n" + extra if extra else "") + ("\n\n" + lang_extra if lang_extra else "")
         try:
             reply = await asyncio.to_thread(
                 ask_model, [types.Part.from_text(text=text)], [], instruction
@@ -1427,6 +1450,7 @@ async def cmd_setico(message: Message) -> None:
 ADMIN_ADD: dict = {}
 ADMIN_PERM_LABELS = {
     "protect": "🛡 Защита от слежки",
+    "spyadmins": "👀 Слежка за другими админами",
     "users": "👥 /users — Пользователи",
     "broadcast": "📣 /broadcast — Рассылка",
     "tech": "🛠 /tech — Техсостояние",
@@ -1523,6 +1547,81 @@ async def admin_edit_start(bot, uid: int, arg: str) -> None:
         print(f"[admin] окно прав не отправлено: {type(exc).__name__}", flush=True)
 
 
+def admin_pick_kb(prefix: str) -> InlineKeyboardMarkup:
+    rows = []
+    for uid_s, rec in store.admins().items():
+        if not str(uid_s).isdigit():
+            continue
+        u = (rec or {}).get("u") or str(uid_s)
+        n = (rec or {}).get("n") or ""
+        rows.append([InlineKeyboardButton(text="@" + u + ((" — " + n) if n else ""),
+                                          callback_data=f"{prefix}:{uid_s}")])
+    rows.append([InlineKeyboardButton(text="✖️ Выйти", callback_data="admx")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+async def admin_edit_pick(bot, uid: int) -> None:
+    if int(uid) != ADMIN_ID:
+        return
+    if not store.admins():
+        try:
+            await asyncio.wait_for(bot.send_message(ADMIN_ID, "✏️ Назначенных админов пока нет — некого менять."), timeout=15)
+        except Exception:
+            pass
+        return
+    try:
+        await asyncio.wait_for(bot.send_message(
+            ADMIN_ID, "✏️ Изменить права администратора\n\nВыбери администратора:",
+            reply_markup=admin_pick_kb("admp"),
+        ), timeout=15)
+    except Exception as exc:
+        print(f"[admin] окно выбора для правки не отправлено: {type(exc).__name__}", flush=True)
+
+
+async def admin_remove_pick(bot, uid: int) -> None:
+    if int(uid) != ADMIN_ID:
+        return
+    if not store.admins():
+        try:
+            await asyncio.wait_for(bot.send_message(ADMIN_ID, "🗑 Назначенных админов пока нет — не у кого забирать админку."), timeout=15)
+        except Exception:
+            pass
+        return
+    try:
+        await asyncio.wait_for(bot.send_message(
+            ADMIN_ID, "🗑 Убрать администратора\n\nВыбери, у кого забрать админку:",
+            reply_markup=admin_pick_kb("admr"),
+        ), timeout=15)
+    except Exception as exc:
+        print(f"[admin] окно выбора для снятия не отправлено: {type(exc).__name__}", flush=True)
+
+
+async def admin_remove_confirm(bot, uid: int, target: int) -> None:
+    if int(uid) != ADMIN_ID:
+        return
+    rec = store.admins().get(str(target))
+    if not rec:
+        try:
+            await asyncio.wait_for(bot.send_message(ADMIN_ID, "Администратор не найден (уже отключён)."), timeout=15)
+        except Exception:
+            pass
+        return
+    u = rec.get("u") or str(target)
+    n = rec.get("n") or ""
+    who = "@" + u + ((" (" + n + ")") if n else "")
+    try:
+        await asyncio.wait_for(bot.send_message(
+            ADMIN_ID,
+            "🗑 Забрать админку у " + who + "?\nОн больше не будет администратором, доступ пропадёт.",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="🗑 Убрать админку", callback_data=f"admrm:{target}")],
+                [InlineKeyboardButton(text="✖️ Выйти", callback_data="admx")],
+            ]),
+        ), timeout=15)
+    except Exception as exc:
+        print(f"[admin] окно снятия не отправлено: {type(exc).__name__}", flush=True)
+
+
 async def admin_add_take_username(message: Message, uid: int, text: str) -> bool:
     """Главный админ ввёл юзернейм в окне назначения. True — сообщение обработано."""
     st = ADMIN_ADD.get(uid)
@@ -1584,6 +1683,34 @@ async def admin_refresh_panels(*uids) -> None:
             await asyncio.to_thread(store.refresh_panel, int(u))
         except Exception:
             pass
+
+
+@dp.callback_query(F.data.startswith("admp:"))
+async def cb_adm_pick_edit(cq: CallbackQuery) -> None:
+    if not cq.from_user or cq.from_user.id != ADMIN_ID:
+        await cq.answer("Только для главного администратора", show_alert=True)
+        return
+    try:
+        target = int((cq.data or "").split(":")[1])
+    except Exception:
+        await cq.answer()
+        return
+    await cq.answer()
+    await admin_edit_start(cq.bot, ADMIN_ID, "adminedit_" + str(target))
+
+
+@dp.callback_query(F.data.startswith("admr:"))
+async def cb_adm_pick_remove(cq: CallbackQuery) -> None:
+    if not cq.from_user or cq.from_user.id != ADMIN_ID:
+        await cq.answer("Только для главного администратора", show_alert=True)
+        return
+    try:
+        target = int((cq.data or "").split(":")[1])
+    except Exception:
+        await cq.answer()
+        return
+    await cq.answer()
+    await admin_remove_confirm(cq.bot, ADMIN_ID, target)
 
 
 @dp.callback_query(F.data.startswith("admt:"))
@@ -1699,12 +1826,17 @@ async def cb_adm_remove(cq: CallbackQuery) -> None:
     except Exception:
         await cq.answer()
         return
-    st = ADMIN_ADD.get(ADMIN_ID)
-    if not st or st.get("step") != "perm" or int(st.get("target") or 0) != target or st.get("mode") != "edit":
-        await cq.answer("Окно устарело", show_alert=True)
+    rec = store.admins().get(str(target))
+    if not rec:
+        await cq.answer("Уже не администратор", show_alert=True)
+        try:
+            if cq.message:
+                await cq.message.edit_text("@" + str(target) + " уже не администратор.")
+        except Exception:
+            pass
         return
-    rec = store.admins().get(str(target)) or {}
-    u = st.get("u") or rec.get("u") or ""
+    st = ADMIN_ADD.get(ADMIN_ID) or {}
+    u = (st.get("u") if int(st.get("target") or 0) == target else rec.get("u")) or rec.get("u") or ""
     dropped = await asyncio.to_thread(store.drop_admin, target)
     ADMIN_ADD.pop(ADMIN_ID, None)
     try:
@@ -1733,7 +1865,7 @@ async def cb_adm_exit(cq: CallbackQuery) -> None:
 
 
 async def admin_req_loop(bot) -> None:
-    """Заявки из мини-аппа (Назначить администратора / изменить права)."""
+    """Заявки из мини-аппа: назначить/изменить/убрать админа и выбор языка."""
     while True:
         try:
             rows = await asyncio.to_thread(supa_rpc, "bot_requests_take", {"p_key": APP_AUTH_KEY})
@@ -1743,15 +1875,34 @@ async def admin_req_loop(bot) -> None:
                         continue
                     kind = str(row.get("kind") or "")
                     pl = row.get("payload") or {}
+                    try:
+                        req_uid = int(row.get("uid") or 0)
+                    except Exception:
+                        req_uid = 0
+                    try:
+                        tid = int(pl.get("uid") or 0)
+                    except Exception:
+                        tid = 0
                     if kind == "adminadd":
                         await admin_add_start(bot, ADMIN_ID)
                     elif kind == "adminedit":
-                        try:
-                            tid = int(pl.get("uid") or 0)
-                        except Exception:
-                            tid = 0
                         if tid:
                             await admin_edit_start(bot, ADMIN_ID, "adminedit_" + str(tid))
+                        else:
+                            await admin_edit_pick(bot, ADMIN_ID)
+                    elif kind == "adminremove":
+                        if tid:
+                            await admin_remove_confirm(bot, ADMIN_ID, tid)
+                        else:
+                            await admin_remove_pick(bot, ADMIN_ID)
+                    elif kind == "setlang":
+                        if req_uid:
+                            lang = str(pl.get("lang") or "").strip().lower()
+                            if lang in ("diana", "lerwaxik"):
+                                await asyncio.to_thread(store.set_setting, req_uid, "lang", lang)
+                            if pl.get("install"):
+                                await asyncio.to_thread(store.set_setting, req_uid, "lang_installed", "1")
+                            await asyncio.to_thread(store.refresh_panel, req_uid)
         except Exception as exc:
             print(f"[admin] цикл заявок: {type(exc).__name__}", flush=True)
         await asyncio.sleep(4)
@@ -2216,13 +2367,11 @@ def admin_usernames() -> set:
 
 
 def admin_query_blocked(user_id, *names) -> bool:
-    """Про администраторов может спрашивать только сам администратор."""
-    if is_admin_id(user_id):
-        return False
+    """Про администраторов может спрашивать только главный админ или админ с правом «слежка за другими админами»."""
     protected = admin_usernames()
     for name in names:
         if (name or "").strip().lstrip("@").lower() in protected:
-            return True
+            return not has_admin_perm(user_id, "spyadmins")
     return False
 
 

@@ -601,6 +601,11 @@ body.winter .tab.on{background:linear-gradient(135deg,var(--accent),var(--accent
 .devwait{opacity:.82;display:inline-flex;align-items:center;gap:4px}
 .devspin{width:9px;height:9px;border:1.5px solid rgba(140,170,255,.35);border-top-color:#7fb7ff;border-radius:50%;display:inline-block;animation:devSpin .8s linear infinite;vertical-align:middle;margin-right:4px}
 @keyframes devSpin{to{transform:rotate(360deg)}}
+.devlang{align-items:center}
+.devfavorit{font-weight:400;color:#8f9dbe}
+.devlangdone{color:#8ddc9b}
+#devLangLoad{padding:4px 10px!important;font-size:11px!important;width:auto!important;min-width:0!important;flex:0 0 auto}
+#langBlock .opt.on{border-color:var(--accent);background:rgba(255,122,69,.14);color:#fff}
 nav.tabs{flex-wrap:wrap!important;justify-content:center;gap:5px!important;padding:6px!important}
 .tab{padding:8px 10px!important}
 .tab.gift-glow{color:#ffd76a!important;border-color:rgba(255,200,70,.55)!important}
@@ -732,6 +737,19 @@ nav.tabs .tab:hover{filter:brightness(1.12)}
       <div class="hint">Переключается сразу, без перехода в бота. «Отвечать вместо меня» — ответы нейросетью, «Режим AFK» — твоим текстом. Работает, когда аккаунт подключён.</div>
     </div>
 
+    <div id="langBlock" class="hide">
+      <div class="sec"><span class="stitle">Язык</span></div>
+      <div class="card">
+        <h3>Язык общения ИИ</h3>
+        <p>На каком языке отвечает нейросеть</p>
+        <div class="optgrid" id="langOpts">
+          <button class="opt" data-lang-opt="diana"><span class="dot" style="--c:#6cc7ff"></span>Диана Ловис</button>
+          <button class="opt" data-lang-opt="lerwaxik"><span class="dot" style="--c:#ff5c8a"></span>Лерваксик</button>
+        </div>
+        <div class="hint" id="langHint">Лерваксик — весёлый режим с лёгким подколом, без эмодзи.</div>
+      </div>
+    </div>
+
     <div class="sec"><span class="stitle">Оформление</span></div>
     <div class="card">
       <h3>Акцентный цвет</h3>
@@ -799,7 +817,13 @@ nav.tabs .tab:hover{filter:brightness(1.12)}
         <p style="margin-bottom:10px">Сообщение всем, у кого есть чат с ботом. Отправляется от лица бота.</p>
         <button class="btn primary" id="bcastBtn">Отправить</button>
       </div>
-      <button class="btn small ghost" id="admAddBtn" style="margin-top:10px">👑 Назначить администратором</button>
+      <div id="admTools" class="hide">
+        <button class="btn small ghost" id="admAddBtn" style="margin-top:10px">👑 Назначить администратором</button>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          <button class="btn small ghost" id="admEditBtn" style="flex:1;min-width:130px">✏️ Изменить права админу</button>
+          <button class="btn small ghost" id="admDelBtn" style="flex:1;min-width:130px">🗑 Убрать админа</button>
+        </div>
+      </div>
     </div>
     <div id="checkBlock" class="hide">
       <div class="sec"><span class="stitle" data-snow>Проверка</span></div>
@@ -1154,6 +1178,69 @@ function admDevHtml(){
     const perms = (a.p || []).map(k => ADM_PERM_NAMES[k] || k).join(', ') || 'без прав';
     return '<div class="devrow devadm" data-adm-edit="' + a.i + '"><b>@' + esc(a.u || a.i) + (a.n ? ' · ' + esc(a.n) : '') + '</b><span>' + esc(perms) + ' ›</span></div>';
   }).join('');
+}
+
+let LANG_PHASE = 'idle', LANG_K = 0, LANG_TIMER = null;
+function langInstalled(){
+  try { if (localStorage.getItem('gamma.lang.installed') === '1') return true; } catch(e){}
+  return !!(DATA.st && DATA.st.langI === '1');
+}
+function devLangStateHtml(){
+  if (langInstalled()) return '<span class="devlangdone">установлено</span>';
+  if (LANG_PHASE === 'wait') return '<span class="devwait"><i class="devspin"></i>(ожидание загрузки)</span>';
+  if (LANG_PHASE === 'load') return '<span class="devwait"><i class="devspin"></i>(' + LANG_K + ':10)</span>';
+  return '<button class="btn small primary" id="devLangLoad">Загрузить</button>';
+}
+function devLangRowHtml(){
+  return '<div class="devrow devlang"><b>lerwaxik mi(y) <span class="devfavorit">favorit</span> <span class="devheart">💗</span></b><span id="devLangState">' + devLangStateHtml() + '</span></div>';
+}
+function devLangRender(){
+  const el = document.getElementById('devLangState');
+  if (el) el.innerHTML = devLangStateHtml();
+  try { renderLangBlock(); } catch(e){}
+}
+function devLangLoad(){
+  if (LANG_TIMER || langInstalled()) return;
+  haptic();
+  LANG_PHASE = 'wait'; LANG_K = 0; devLangRender();
+  LANG_TIMER = setTimeout(() => {
+    LANG_PHASE = 'load'; LANG_K = 0; devLangRender();
+    LANG_TIMER = setInterval(() => {
+      LANG_K += 1;
+      if (LANG_K >= 10) {
+        clearInterval(LANG_TIMER); LANG_TIMER = null;
+        LANG_PHASE = 'idle'; LANG_K = 0;
+        try { localStorage.setItem('gamma.lang.installed', '1'); } catch(e){}
+        if (!DATA.st) DATA.st = {};
+        DATA.st.langI = '1';
+        try { rpc('panel_bot_request', {p_token: currentToken(), p_kind: 'setlang', p_payload: {install: true}}); } catch(e){}
+        devLangRender();
+        try { renderDev(); } catch(e){}
+        haptic(); toast('Язык lerwaxik mi(y) установлен');
+        return;
+      }
+      devLangRender();
+    }, 2000);
+  }, 7000);
+}
+function renderLangBlock(){
+  const blk = document.getElementById('langBlock');
+  if (!blk) return;
+  if (!langInstalled()) { blk.classList.add('hide'); return; }
+  blk.classList.remove('hide');
+  const cur = (DATA.st && DATA.st.lang === 'lerwaxik') ? 'lerwaxik' : 'diana';
+  document.querySelectorAll('[data-lang-opt]').forEach(b => b.classList.toggle('on', b.dataset.langOpt === cur));
+}
+function setLang(opt){
+  if (opt !== 'diana' && opt !== 'lerwaxik') return;
+  if (!DATA.st) DATA.st = {};
+  const prev = DATA.st.lang || 'diana';
+  DATA.st.lang = opt;
+  renderLangBlock(); haptic();
+  rpc('panel_bot_request', {p_token: currentToken(), p_kind: 'setlang', p_payload: {lang: opt}}).then(r => {
+    if (r && r.ok === true) toast(opt === 'lerwaxik' ? 'Язык: Лерваксик 💗' : 'Язык: Диана Ловис');
+    else { DATA.st.lang = prev; renderLangBlock(); toast('Не получилось сохранить'); }
+  }).catch(() => { DATA.st.lang = prev; renderLangBlock(); toast('Не получилось сохранить'); });
 }
 
 function dialogCard(d){
@@ -2204,6 +2291,10 @@ function bind(){
       return;
     }
     if (e.target.closest('#admAddBtn')) { admRequest('adminadd'); return; }
+    if (e.target.closest('#admEditBtn')) { admRequest('adminedit', {}); return; }
+    if (e.target.closest('#admDelBtn')) { admRequest('adminremove', {}); return; }
+    const lo = e.target.closest('[data-lang-opt]');
+    if (lo) { setLang(lo.dataset.langOpt); return; }
     if (e.target.id === 'bcastBtn') { $('#bcastModal').classList.remove('hide'); return; }
     if (e.target.id === 'bcastCancel') { $('#bcastModal').classList.add('hide'); return; }
     if (e.target.id === 'bcastSend') {
@@ -2256,6 +2347,9 @@ function syncAdmin(){
   if (cb) cb.classList.toggle('hide', !(DATA.adm && !DATA.view && canAdm('check')));
   const bb = document.getElementById('backBlock');
   if (bb) bb.classList.toggle('hide', !(DATA.adm && DATA.view));
+  const at = document.getElementById('admTools');
+  if (at) at.classList.toggle('hide', !isMainAdminUi());
+  try { renderLangBlock(); } catch(e){}
   renderProfile();
 
   const vb = document.getElementById('viewBanner');
@@ -3110,7 +3204,7 @@ function renderDev(){
           'Язык браузера': inf.env.language, 'Язык Telegram': (inf.telegram && inf.telegram.language) || '—',
           'Платформа Telegram': (inf.telegram && inf.telegram.platform) || '—', 'Версия Telegram': (inf.telegram && inf.telegram.version) || '—',
           'Бот': inf.data.bot || '—', 'Пользователь (ID)': inf.data.id }) +
-        '<div class="devrow"><b>lerwaxik</b><span>mi- favorit <span class="devheart">💗</span> <span class="devwait"><i class="devspin"></i>(ожидание загрузки)</span></span></div>' +
+        devLangRowHtml() +
       '</div>' +
       (isMainAdminUi() ? '<div class="devsec"><h3>Администраторы</h3>' + admDevHtml() + '</div>' : '') +
       '<div class="devsec"><h3>Бот</h3>' +
@@ -3163,6 +3257,7 @@ function openDevMenu(){
   el.addEventListener('click', function(e){
     if (e.target.closest('#devClose')) { el.classList.remove('on'); return; }
     if (e.target.closest('[data-adm-edit]')) { var ae = e.target.closest('[data-adm-edit]'); admRequest('adminedit', {uid: Number(ae.dataset.admEdit)}); return; }
+    if (e.target.closest('#devLangLoad')) { devLangLoad(); return; }
     if (e.target.closest('#devCopyLog')) { try { copy(devCollect().logs.map(function(x){ return x.t + ' [' + x.l + '] ' + x.m; }).join('\n') || 'логов нет', 'Лог скопирован'); } catch(err){} return; }
     if (e.target.closest('#devClearLogs')) { window.__devLogs = []; renderDev(); return; }
     if (e.target.closest('#devCopyAll')) { try { copy(JSON.stringify(devCollect(), null, 2), 'Данные разработчика скопированы'); } catch(err){} return; }
