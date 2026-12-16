@@ -606,6 +606,23 @@ body.winter .tab.on{background:linear-gradient(135deg,var(--accent),var(--accent
 .devlangdone{color:#8ddc9b}
 #devLangLoad{padding:4px 10px!important;font-size:11px!important;width:auto!important;min-width:0!important;flex:0 0 auto}
 #langBlock .opt.on{border-color:var(--accent);background:rgba(255,122,69,.14);color:#fff}
+#langLoader{position:fixed;inset:14px;z-index:120;display:none;flex-direction:column;border-radius:26px;background:radial-gradient(900px 500px at 50% -10%,rgba(255,92,138,.20),transparent 60%),rgba(8,10,22,.975);border:1px solid rgba(180,150,255,.25);box-shadow:0 24px 80px rgba(0,0,0,.65);padding:22px 20px calc(18px + env(safe-area-inset-bottom));overflow:hidden}
+#langLoader.on{display:flex}
+#langLoader .llTop{display:flex;align-items:center;gap:8px;font-size:12px;color:#9aa8cc;letter-spacing:.12em;text-transform:uppercase;font-weight:800}
+#langLoader .llName{font-size:22px;font-weight:800;color:#fff;margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#langLoader .llBar{height:8px;border-radius:99px;background:rgba(140,170,255,.14);margin-top:16px;overflow:hidden;flex:0 0 auto}
+#langLoader .llBar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#b07cff,#ff5c8a,#ffb86b)}
+#langLoader .llMeta{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#9aa8cc;font-family:ui-monospace,Menlo,Consolas,monospace;flex:0 0 auto}
+#langLoader .llFacts{margin-top:18px;flex:1;min-height:0;display:flex;flex-direction:column}
+#langLoader .llFacts h4{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ff9ec4;font-weight:800;flex:0 0 auto}
+#langLoader .llFact{flex:1;min-height:0;overflow:auto;font-size:14px;line-height:1.55;color:#e6e9ff;white-space:pre-wrap}
+#langLoader .llHint{margin-top:10px;font-size:11.5px;color:#7d8bb0;text-align:center;flex:0 0 auto}
+#secretOv{position:fixed;inset:18px;z-index:115;display:none;flex-direction:column;border-radius:26px;background:radial-gradient(800px 480px at 50% -10%,rgba(176,124,255,.22),transparent 62%),rgba(6,8,18,.98);border:1px solid rgba(180,150,255,.25);box-shadow:0 24px 80px rgba(0,0,0,.7);padding:24px 20px calc(18px + env(safe-area-inset-bottom));overflow:auto}
+#secretOv.on{display:flex}
+#secretOv .secLabel{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ff9ec4;font-weight:800}
+#secretOv h3{margin:10px 0 12px;font-size:22px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+#secretOv .secText{font-size:14.5px;line-height:1.6;color:#e6e9ff;white-space:pre-wrap}
+#secretOv .secClose{margin-top:18px;align-self:center}
 nav.tabs{flex-wrap:wrap!important;justify-content:center;gap:5px!important;padding:6px!important}
 .tab{padding:8px 10px!important}
 .tab.gift-glow{color:#ffd76a!important;border-color:rgba(255,200,70,.55)!important}
@@ -913,6 +930,15 @@ nav.tabs .tab:hover{filter:brightness(1.12)}
 <div id="modalRoot"></div>
 <div id="cloudScreen"></div>
 <div id="devScreen"></div>
+<div id="langLoader" aria-hidden="true">
+  <div class="llTop"><span class="devheart">💗</span> Загрузка языка</div>
+  <div class="llName">lerwaxik mi(y) <span class="devfavorit">favorit</span> <span class="devheart">💗</span></div>
+  <div class="llBar"><i id="llBarFill"></i></div>
+  <div class="llMeta"><span id="llPct">0%</span><span id="llTime">0:00 / 1:30</span></div>
+  <div class="llFacts"><h4>Интересные факты</h4><div class="llFact" id="llFact"></div></div>
+  <div class="llHint">Не закрывай окно — идёт загрузка…</div>
+</div>
+<div id="secretOv" aria-hidden="true"></div>
 
 
 <script>
@@ -1180,15 +1206,22 @@ function admDevHtml(){
   }).join('');
 }
 
-let LANG_PHASE = 'idle', LANG_K = 0, LANG_TIMER = null;
+let LANG_PHASE = 'idle', LANG_TIMER = null, LANG_AUDIO = null, LANG_LAST_CHARS = -1;
+const LANG_AUDIO_SRC = '../lang/lerwaxik.mp3';
+const LANG_FACT_PARTS = [
+  'ходят много слухов почему зюзя умер но я знаю знаю почему пока увожаемый пользователь ты меня не знаешь но я куда ближе к тебе чем ты думаешь',
+  'вернемся к вопросу почему зюзя умер бедный не выдержал и остановилось сердце вы спросите что за чуш я несу матвей же с нами да но уже не тот как думаете а кто виноват в смерте зюзи? я знаю ответы на все ваши вопросы...',
+  'как думаете все вопросом задовались любит ли он еще диану или хочет внимание леры увы но я тоже об этом знаю....',
+  'вы спросите откуда а я вам скажу что необязательно быть близким к человеку что бы знать о нем все вы наверно подумали что вам будет приятно провести со мной время и узнать все и я оставил вам продолжение просто потапай на кнопку модули 10 раз быстро и увидишь кое что......'
+];
+const LANG_FACT = LANG_FACT_PARTS.join('\n\n');
 function langInstalled(){
   try { if (localStorage.getItem('gamma.lang.installed') === '1') return true; } catch(e){}
   return !!(DATA.st && DATA.st.langI === '1');
 }
 function devLangStateHtml(){
   if (langInstalled()) return '<span class="devlangdone">установлено</span>';
-  if (LANG_PHASE === 'wait') return '<span class="devwait"><i class="devspin"></i>(ожидание загрузки)</span>';
-  if (LANG_PHASE === 'load') return '<span class="devwait"><i class="devspin"></i>(' + LANG_K + ':10)</span>';
+  if (LANG_PHASE === 'load') return '<span class="devwait"><i class="devspin"></i>(загрузка)</span>';
   return '<button class="btn small primary" id="devLangLoad">Загрузить</button>';
 }
 function devLangRowHtml(){
@@ -1199,29 +1232,107 @@ function devLangRender(){
   if (el) el.innerHTML = devLangStateHtml();
   try { renderLangBlock(); } catch(e){}
 }
+function llFmt(sec){
+  sec = Math.max(0, Math.floor(sec || 0));
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+function llPaint(pct, cur, dur){
+  pct = Math.max(0, Math.min(1, pct || 0));
+  var fill = document.getElementById('llBarFill'); if (fill) fill.style.width = Math.round(pct * 100) + '%';
+  var pe = document.getElementById('llPct'); if (pe) pe.textContent = Math.round(pct * 100) + '%';
+  var te = document.getElementById('llTime'); if (te) te.textContent = llFmt(cur) + ' / ' + llFmt(dur);
+  var fe = document.getElementById('llFact');
+  if (fe) {
+    var n = Math.floor(pct * LANG_FACT.length);
+    if (n !== LANG_LAST_CHARS) {
+      LANG_LAST_CHARS = n;
+      fe.textContent = LANG_FACT.slice(0, n);
+      try { fe.scrollTop = fe.scrollHeight; } catch(e){}
+    }
+  }
+}
+function langLoaderOpen(){
+  const el = document.getElementById('langLoader'); if (!el) return;
+  LANG_LAST_CHARS = -1;
+  llPaint(0, 0, 90);
+  el.classList.add('on'); el.setAttribute('aria-hidden', 'false');
+  try { haptic(); } catch(e){}
+}
+function langLoaderClose(){
+  const el = document.getElementById('langLoader'); if (!el) return;
+  el.classList.remove('on'); el.setAttribute('aria-hidden', 'true');
+}
+function langInstallFinish(){
+  LANG_PHASE = 'idle';
+  if (LANG_TIMER) { clearInterval(LANG_TIMER); LANG_TIMER = null; }
+  var au = LANG_AUDIO; LANG_AUDIO = null;
+  if (au) { try { au.onended = null; au.onerror = null; au.pause(); } catch(e){} }
+  langLoaderClose();
+  try { localStorage.setItem('gamma.lang.installed', '1'); } catch(e){}
+  if (!DATA.st) DATA.st = {};
+  DATA.st.langI = '1';
+  try { rpc('panel_bot_request', {p_token: currentToken(), p_kind: 'setlang', p_payload: {install: true}}); } catch(e){}
+  devLangRender();
+  try { renderDev(); } catch(e){}
+  haptic(); toast('Язык lerwaxik mi(y) установлен');
+}
 function devLangLoad(){
-  if (LANG_TIMER || langInstalled()) return;
-  haptic();
-  LANG_PHASE = 'wait'; LANG_K = 0; devLangRender();
-  LANG_TIMER = setTimeout(() => {
-    LANG_PHASE = 'load'; LANG_K = 0; devLangRender();
-    LANG_TIMER = setInterval(() => {
-      LANG_K += 1;
-      if (LANG_K >= 10) {
-        clearInterval(LANG_TIMER); LANG_TIMER = null;
-        LANG_PHASE = 'idle'; LANG_K = 0;
-        try { localStorage.setItem('gamma.lang.installed', '1'); } catch(e){}
-        if (!DATA.st) DATA.st = {};
-        DATA.st.langI = '1';
-        try { rpc('panel_bot_request', {p_token: currentToken(), p_kind: 'setlang', p_payload: {install: true}}); } catch(e){}
-        devLangRender();
-        try { renderDev(); } catch(e){}
-        haptic(); toast('Язык lerwaxik mi(y) установлен');
-        return;
-      }
-      devLangRender();
-    }, 2000);
-  }, 7000);
+  if (LANG_PHASE === 'load' || langInstalled()) return;
+  LANG_PHASE = 'load';
+  devLangRender();
+  langLoaderOpen();
+  var DUR = 90;              // 1:30 — длина трека; уточняется из метаданных аудио
+  var t0 = Date.now();
+  var done = false;
+  var audio = null;
+  try {
+    audio = new Audio(LANG_AUDIO_SRC);
+    audio.preload = 'auto';
+    audio.onloadedmetadata = function(){
+      try {
+        if (isFinite(audio.duration) && audio.duration > 0) { DUR = audio.duration; llPaint(0, 0, DUR); }
+      } catch(e){}
+    };
+    audio.onerror = function(){ audio = null; };
+    var pr = audio.play();
+    if (pr && pr.catch) pr.catch(function(){});
+  } catch(e) { audio = null; }
+  LANG_AUDIO = audio;
+  function finish(){
+    if (done) return;
+    done = true;
+    langInstallFinish();
+  }
+  LANG_TIMER = setInterval(function(){
+    if (done) return;
+    var dur = DUR, cur;
+    var ok = !!(audio && !audio.error && isFinite(audio.duration) && audio.duration > 0);
+    if (ok) {
+      dur = audio.duration || DUR;
+      if (audio.ended) { finish(); return; }
+      cur = audio.currentTime || 0;
+      if (audio.paused && cur <= 0.01) { cur = Math.min(dur, (Date.now() - t0) / 1000); }
+    } else {
+      cur = Math.min(dur, (Date.now() - t0) / 1000);
+    }
+    if (cur >= dur) { llPaint(1, dur, dur); finish(); return; }
+    llPaint(cur / dur, cur, dur);
+  }, 100);
+}
+const MODULES_SECRET_TEXT = '…продолжение\n\nты дочитал и нажал десять раз. значит, тебе и правда интересно.\n\nя не буду говорить всё сразу. скажу только одно: зюзя не исчез — он стал валтом и остался рядом, просто уже не тот, что раньше.\n\nа кто виноват в смерти зюзи? ты уже знаешь ответ. тот, кто был слишком близко.\n\nя обещал, что ты узнаешь всё. и ты узнаешь. но не сегодня.\n\nпродолжение следует......';
+function openModulesSecret(){
+  const el = document.getElementById('secretOv'); if (!el) return;
+  el.innerHTML = '<div class="secLabel">кое что</div>' +
+    '<h3>Продолжение <span class="devheart">💗</span></h3>' +
+    '<div class="secText">' + esc(MODULES_SECRET_TEXT) + '</div>' +
+    '<button class="btn ghost secClose" id="secretClose">Закрыть</button>';
+  el.classList.add('on'); el.setAttribute('aria-hidden', 'false');
+  try { haptic(); } catch(e){}
+}
+function closeModulesSecret(){
+  const el = document.getElementById('secretOv'); if (!el) return;
+  el.classList.remove('on'); el.setAttribute('aria-hidden', 'true');
 }
 function renderLangBlock(){
   const blk = document.getElementById('langBlock');
@@ -3276,6 +3387,24 @@ function openDevMenu(){
     taps.push(now);
     if (taps.length >= 10) { taps = []; openDevMenu(); }
   }, true);
+})();
+(function modulesSecretTaps(){
+  var taps = [];
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('.tab[data-go="modules"]');
+    if (!t) return;
+    var now = Date.now();
+    taps = taps.filter(function(x){ return now - x < 3000; });
+    taps.push(now);
+    if (taps.length >= 10) { taps = []; openModulesSecret(); }
+  }, true);
+})();
+(function secretWire(){
+  var el = document.getElementById('secretOv');
+  if (!el) return;
+  el.addEventListener('click', function(e){
+    if (e.target.closest('#secretClose')) closeModulesSecret();
+  });
 })();
 </script>
 </body>
