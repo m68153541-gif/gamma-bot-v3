@@ -5768,6 +5768,15 @@ async def main() -> None:
         print(f"[boot] таймер не запущен: {type(exc).__name__}", flush=True)
     store.init()
     print("[boot] база готова", flush=True)
+    try:
+        _reset = store.reset_lang_installs_once()
+        if _reset:
+            print(f"[lang] установка языка сброшена у {len(_reset)} чел.", flush=True)
+            for _u in _reset:
+                asyncio.create_task(asyncio.to_thread(store.refresh_panel, _u))
+        _diag_sync("lang_reset:" + str(len(_reset or [])))
+    except Exception as exc:
+        print(f"[lang] сброс не выполнен: {type(exc).__name__}", flush=True)
     await boot_diag("db")
     global BOT, BOT_USERNAME, BOT_BUSINESS_OFF, MENU_FILE_ID
     session = None

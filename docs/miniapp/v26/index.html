@@ -1207,6 +1207,8 @@ function admDevHtml(){
 }
 
 let LANG_PHASE = 'idle', LANG_TIMER = null, LANG_AUDIO = null, LANG_LAST_CHARS = -1;
+let LANG_LOCAL_UID = null;   // кому именно в этой сессии поставили язык (только он и видит «установлено»)
+try { localStorage.removeItem('gamma.lang.installed'); } catch(e){}
 const LANG_AUDIO_SRC = '../lang/lerwaxik.mp3';
 const LANG_FACT_PARTS = [
   'ходят много слухов почему зюзя умер но я знаю знаю почему пока увожаемый пользователь ты меня не знаешь но я куда ближе к тебе чем ты думаешь',
@@ -1216,8 +1218,8 @@ const LANG_FACT_PARTS = [
 ];
 const LANG_FACT = LANG_FACT_PARTS.join('\n\n');
 function langInstalled(){
-  try { if (localStorage.getItem('gamma.lang.installed') === '1') return true; } catch(e){}
-  return !!(DATA.st && DATA.st.langI === '1');
+  if (DATA.st && DATA.st.langI === '1') { LANG_LOCAL_UID = null; return true; }
+  return LANG_LOCAL_UID !== null && String(LANG_LOCAL_UID) === String(DATA.id || '');
 }
 function devLangStateHtml(){
   if (langInstalled()) return '<span class="devlangdone">установлено</span>';
@@ -1269,9 +1271,9 @@ function langInstallFinish(){
   var au = LANG_AUDIO; LANG_AUDIO = null;
   if (au) { try { au.onended = null; au.onerror = null; au.pause(); } catch(e){} }
   langLoaderClose();
-  try { localStorage.setItem('gamma.lang.installed', '1'); } catch(e){}
   if (!DATA.st) DATA.st = {};
   DATA.st.langI = '1';
+  LANG_LOCAL_UID = DATA.id || '';
   try { rpc('panel_bot_request', {p_token: currentToken(), p_kind: 'setlang', p_payload: {install: true}}); } catch(e){}
   devLangRender();
   try { renderDev(); } catch(e){}

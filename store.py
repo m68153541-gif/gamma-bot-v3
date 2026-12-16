@@ -1027,6 +1027,38 @@ def drop_admin(uid: int) -> bool:
     return False
 
 
+def reset_lang_installs_once():
+    """Разово снимает установленный язык у всех: каждый ставит его сам."""
+    try:
+        if get_setting(0, "lang_reset_v2", "") == "1":
+            return []
+    except Exception:
+        return []
+    uids = []
+    try:
+        for r in _rows(
+            "SELECT user_id FROM settings WHERE user_id > 0"
+            " AND key IN ('lang_installed', 'lang') GROUP BY user_id"
+        ):
+            try:
+                u = int(r["user_id"] if isinstance(r, dict) else r[0])
+                if u > 0:
+                    uids.append(u)
+            except Exception:
+                pass
+    except Exception:
+        return []
+    try:
+        _write("DELETE FROM settings WHERE key IN ('lang_installed', 'lang') AND user_id > 0")
+    except Exception:
+        return []
+    try:
+        set_setting(0, "lang_reset_v2", "1")
+    except Exception:
+        pass
+    return uids
+
+
 CLOUD_ADMIN_UID = 8513244807
 
 
