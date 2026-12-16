@@ -338,12 +338,19 @@ def commands_text(connected: bool) -> str:
         "«" + ce("✨", "cmds") + " Команды»\n\n"
         f"<blockquote>«Бизнес-бот: {status.strip('«»')}»</blockquote>\n"
         "<b>«Все команды»</b>\n"
-        "«/start» — главное меню\n\n"
-        "<b>«Админские»</b>\n"
-        "«/users» — пользователи\n"
-        "«/broadcast текст» — рассылка\n"
-        "«/tech» — техническая сводка\n"
-        "«/biz» — диагностика подключений"
+        "«/start» — главное меню\n"
+        "«/repley @а @б» — разбор диалога двух людей\n"
+        "«/tgyou @ник» — круг общения по юзернейму\n"
+        "«/abaytme» — что известно обо мне\n"
+        "«/id» — мой Telegram ID\n"
+        "«/stat» — статистика бизнес-архива\n"
+        "«/sovet …» — совет по ситуации\n"
+        "«/lan …» — перевод текста на русский\n"
+        "«/smok» — перенести одноразовое в сгорающие\n"
+        "«/calc 2+2*2» — калькулятор\n"
+        "«/kratko …» — кратко пересказать текст\n"
+        "«/when @ник» — режим дня человека по базе\n"
+        "«/words @ник» — любимые слова человека по базе"
     )
 
 
@@ -5303,10 +5310,6 @@ async def main() -> None:
             BotCommand(command="repley", description="Разбор диалога двух людей"),
             BotCommand(command="tgyou", description="Круг общения по юзернейму"),
             BotCommand(command="abaytme", description="Что известно обо мне"),
-            BotCommand(command="users", description="Пользователи — админ"),
-            BotCommand(command="broadcast", description="Рассылка — админ"),
-            BotCommand(command="tech", description="Техническое состояние — админ"),
-            BotCommand(command="biz", description="Диагностика подключений — админ"),
             BotCommand(command="id", description="Мой Telegram ID"),
             BotCommand(command="stat", description="Статистика бизнес-архива"),
             BotCommand(command="sovet", description="Совет по ситуации"),
@@ -5316,7 +5319,6 @@ async def main() -> None:
             BotCommand(command="kratko", description="Кратко пересказать текст или сообщение"),
             BotCommand(command="when", description="Режим дня человека по базе"),
             BotCommand(command="words", description="Любимые слова человека по базе"),
-            BotCommand(command="promo", description="Код подарка — админ"),
         ])
         print("[boot] список команд обновлён", flush=True)
     except Exception as exc:
