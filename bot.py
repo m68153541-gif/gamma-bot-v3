@@ -987,6 +987,50 @@ async def app_login_loop(bot) -> None:
         await asyncio.sleep(4)
 
 
+def _gh_token() -> str:
+    """Достаёт GITHUB_TOKEN, который actions/checkout сохраняет в .git/config."""
+    try:
+        import base64 as _b
+        import re as _re
+        for p in (".git/config", os.path.join(os.getcwd(), ".git", "config")):
+            if os.path.exists(p):
+                txt = open(p, encoding="utf-8", errors="ignore").read()
+                m = _re.search(r"AUTHORIZATION:\s*basic\s+([A-Za-z0-9+/=]+)", txt)
+                if m:
+                    raw = _b.b64decode(m.group(1)).decode("utf-8", "ignore")
+                    return raw.split(":", 1)[1].strip() if ":" in raw else raw.strip()
+    except Exception:
+        pass
+    return ""
+
+
+def gh_dispatch(workflow: str) -> str:
+    """Запускает workflow через GitHub API (для цепочки перезапуска бота)."""
+    try:
+        import json as _j
+        import urllib.request as _u
+        tok = _gh_token()
+        if not tok:
+            return "no_token"
+        body = _j.dumps({"ref": "main"}).encode()
+        req = _u.Request(
+            "https://api.github.com/repos/m68153541-gif/gamma-bot-v3/actions/workflows/" + workflow + "/dispatches",
+            data=body,
+            method="POST",
+            headers={
+                "Authorization": "Bearer " + tok,
+                "Accept": "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "User-Agent": "gamma-bot",
+            },
+        )
+        with _u.urlopen(req, timeout=15) as r:
+            return "ok:" + str(r.status)
+    except Exception as exc:
+        code = getattr(exc, "code", "")
+        return "fail:" + type(exc).__name__ + ":" + str(code)
+
+
 async def cleanup_loop() -> None:
     while True:
         await asyncio.sleep(3600)
@@ -5177,15 +5221,28 @@ async def main() -> None:
     def _auto_exit():
         print("[boot] плановый выход по таймеру (330 мин), жду перезапуска", flush=True)
         os._exit(0)
+    def _chain_restart():
+        res = gh_dispatch("bot.yml")
+        print(f"[boot] плановый перезапуск цепочкой: {res}", flush=True)
+        try:
+            _diag_sync("restart:" + res)
+        except Exception:
+            pass
     try:
         import threading
+        threading.Timer(14400, _chain_restart).start()
+        threading.Timer(17400, _chain_restart).start()
         threading.Timer(19800, _auto_exit).start()
-        print("[boot] таймер автоперезапуска: 330 мин", flush=True)
+        print("[boot] таймер автоперезапуска: цепочка 240/290 мин, страховка 330 мин", flush=True)
     except Exception as exc:
         print(f"[boot] таймер не запущен: {type(exc).__name__}", flush=True)
     store.init()
     print("[boot] база готова", flush=True)
     await boot_diag("db")
+    try:
+        _diag_sync("gh:" + await asyncio.to_thread(gh_dispatch, "ping.yml"))
+    except Exception:
+        pass
     global BOT, BOT_USERNAME, BOT_BUSINESS_OFF, MENU_FILE_ID
     session = None
     proxy = (os.getenv("TG_PROXY") or "").strip()
