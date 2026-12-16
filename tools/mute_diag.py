@@ -8,6 +8,15 @@ import store  # noqa: E402
 
 def main() -> None:
     store.init()
+    print(
+        "lang/reset:",
+        store._rows(
+            "SELECT user_id, key, left(value, 160) AS v FROM settings"
+            " WHERE key IN ('lang', 'lang_installed', 'lang_reset_v2', 'heartbeat')"
+            " ORDER BY key, user_id"
+        ),
+        flush=True,
+    )
     cols = store._rows(
         "SELECT column_name FROM information_schema.columns"
         " WHERE table_name = 'mutes' ORDER BY ordinal_position"
