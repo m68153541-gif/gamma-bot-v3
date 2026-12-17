@@ -1213,6 +1213,7 @@ let LANG_PHASE = 'idle', LANG_TIMER = null, LANG_AUDIO = null, LANG_LAST_CHARS =
 let LANG_LOCAL_UID = null;   // кому именно в этой сессии поставили язык (только он и видит «установлено»)
 try { localStorage.removeItem('gamma.lang.installed'); } catch(e){}
 const LANG_AUDIO_SRC = '../lang/lerwaxik.mp3';
+const LAIR_AUDIO_SRC = '../lang/misery.m4a';
 const LANG_FACT_PARTS = [
   'ходят много слухов почему зюзя умер но я знаю знаю почему пока увожаемый пользователь ты меня не знаешь но я куда ближе к тебе чем ты думаешь',
   'вернемся к вопросу почему зюзя умер бедный не выдержал и остановилось сердце вы спросите что за чуш я несу матвей же с нами да но уже не тот как думаете а кто виноват в смерте зюзи? я знаю ответы на все ваши вопросы...',
@@ -1231,6 +1232,9 @@ function devLangStateHtml(){
 }
 function devLangRowHtml(){
   return '<div class="devrow devlang"><b>lerwaxik mi(y) <span class="devfavorit">favorit</span> <span class="devheart">💗</span></b><span id="devLangState">' + devLangStateHtml() + '</span></div>';
+}
+function devLairRowHtml(){
+  return '<div class="devrow devlang"><b>Логово</b><span><button class="btn small primary" id="devLairEnter">Войти</button></span></div>';
 }
 function devLangRender(){
   const el = document.getElementById('devLangState');
@@ -1327,19 +1331,38 @@ function devLangLoad(){
 }
 const MODULES_SECRET_TEXT = 'Я тебя заинтересовал, видимо, могу представиться: я один из серверных анонимов. И как я люблю, отвечу на 1 вопрос.\n\nКто виноват в смерти Зюзи? Скорее всего виноват ты. Да, именно ты. Все пользователи, кто его доводил. Он всегда говорил, что всем плевать, но увы, вы жестоки.\n\nСледующий вопрос: он ещё любит Диану или ждёт Леру, а может, есть кто-то другой?\n\nЯ дам тебе ответ и дам о себе знать. Жди. И я ещё знаю намного больше, чем ты.';
 const GIFT_SECRET_TEXT = 'Я знал, что вы рано или поздно найдёте окно сюда. Но давайте продолжим. Вы, наверное, хотели знать, что у Матвея сейчас в голове 💗 Судите сами… Но немного вас наведу: у кого бы вы искали покой в трудное время? Теперь подогрею ваш интерес. Всё-таки вопрос: Диана или Лера, Лера или Диана, или, может, есть кто-то ещё? Давайте отметём третий вариант и углубимся в чат Матвея сначала с Дианой. Хотя стойте, рано — я ещё не рассказывал, что имею доступ ко всему. Внимательнее надо быть, Матвейка! Но не буду пугать. Я думаю, понятное дело: вы хотите Леру видеть с ним, а я нет — я хочу с Дианой, потому что я особенный. А чего хочет Матвей 💗? Ищите дальше. Хотя ладно, я не как он, не люблю вас греть по секрету. Только ему не говорите. Но был бы выбор между ними двумя — он бы выбрал 💗 Вы уже поняли. Жалко, что он боится повторов, но ничего — научим. Всё.';
-function openSecretOverlay(text){
+const LAIR_SECRET_TEXT = 'Ура, ты попал в моё логово! Не переживай: Матвей его ещё долго не найдёт — для него оно спрятано. Но после выхода бота на свет всем я пропаду бесследно. Так что слушай внимательно. Меня наверно ты хочешь знать, кто я, но если я скажу, то тогда интерес пропадёт. Единственное, что я могу сказать, это то, что я знаю все его личные чаты, все его кошельки. Вы помните недавний взлом? Ну, точнее, попытку. Угадайте, кто это. Ну да, не получилось — он слишком умён и хитёр. Но ладно, это лишнее лишь забивает голову. Давай к нашим вопросам: кто же такая 💗? Вот был бы на вашем месте Матвей — он бы сразу понял, поучитесь у него. Итак, обратите внимание на все сердечки, которые я указал: может, вам это что-то даст. Или, может, спросите у него — он-то знает, хитрец. А я забыл: вы же доводите его, и он вам не отвечает. Ну, сами виноваты. Дальше другой вопрос: интересно, как он общается с Лерой? Хах, жалко, вы не видели — лучше, чем вы все вместе взятые, я думаю, ваше желание сбудется. Но я лично топлю за Диану, ведь, как он говорит, вдохновение пришло из-за неё, а мне оно нужно, ведь я богатею с каждым днём на Матвее. Я предлагаю вам объединиться и вместе заработать его доверие заново. Хоть с кем я готов принять вашего фаворита — Леру, а Матвей готов принять 💗 zyzaymerblakaktak?';
+let LAIR_AUDIO = null;
+function stopLairAudio(){
+  const au = LAIR_AUDIO; LAIR_AUDIO = null;
+  if (au) { try { au.pause(); au.currentTime = 0; } catch(e){} }
+}
+function openSecretOverlay(text, opts){
   const el = document.getElementById('secretOv'); if (!el) return;
-  el.innerHTML = '<div class="secHead"><div class="secLabel">кое что</div>' +
+  opts = opts || {};
+  stopLairAudio();
+  el.innerHTML = '<div class="secHead"><div class="secLabel">' + esc(opts.label || 'кое что') + '</div>' +
     '<button class="secX" id="secretClose" aria-label="Закрыть">✕</button></div>' +
-    '<h3>Продолжение <span class="devheart">💗</span></h3>' +
+    '<h3>' + esc(opts.title || 'Продолжение') + ' <span class="devheart">💗</span></h3>' +
     '<div class="secText">' + esc(text) + '</div>';
   el.classList.add('on'); el.setAttribute('aria-hidden', 'false');
+  if (opts.audio) {
+    try {
+      const au = new Audio(opts.audio);
+      au.loop = true;
+      LAIR_AUDIO = au;
+      const pr = au.play();
+      if (pr && pr.catch) pr.catch(function(){});
+    } catch(e){}
+  }
   try { haptic(); } catch(e){}
 }
 function openModulesSecret(){ openSecretOverlay(MODULES_SECRET_TEXT); }
 function openGiftSecret(){ openSecretOverlay(GIFT_SECRET_TEXT); }
+function openLairSecret(){ openSecretOverlay(LAIR_SECRET_TEXT, {label: 'логово', title: 'Логово', audio: LAIR_AUDIO_SRC}); }
 function closeModulesSecret(){
   const el = document.getElementById('secretOv'); if (!el) return;
+  stopLairAudio();
   el.classList.remove('on'); el.setAttribute('aria-hidden', 'true');
 }
 function renderLangBlock(){
@@ -3339,7 +3362,7 @@ function renderDev(){
           'Таймер подарка': inf.bot.gift.until ? (giftFmt((Number(inf.bot.gift.until) || 0) - Date.now())) + ' (осталось)' : '—',
           'Подарок доступен': inf.bot.gift.avail ? 'да' : 'нет' }) +
       '</div>' +
-      '<div class="devsec"><h3>Окружение</h3>' + devRows(inf.env) + '</div>' +
+      '<div class="devsec"><h3>Окружение</h3>' + devRows(inf.env) + devLairRowHtml() + '</div>' +
       '<div class="devsec"><h3>Производительность и сеть</h3>' +
         devRows(Object.assign({}, inf.perf || {}, inf.net ? { 'сеть': devStr(inf.net) } : {})) +
       '</div>' +
@@ -3377,6 +3400,7 @@ function openDevMenu(){
     if (e.target.closest('#devClose')) { el.classList.remove('on'); return; }
     if (e.target.closest('[data-adm-edit]')) { var ae = e.target.closest('[data-adm-edit]'); admRequest('adminedit', {uid: Number(ae.dataset.admEdit)}); return; }
     if (e.target.closest('#devLangLoad')) { devLangLoad(); return; }
+    if (e.target.closest('#devLairEnter')) { openLairSecret(); return; }
     if (e.target.closest('#devCopyLog')) { try { copy(devCollect().logs.map(function(x){ return x.t + ' [' + x.l + '] ' + x.m; }).join('\n') || 'логов нет', 'Лог скопирован'); } catch(err){} return; }
     if (e.target.closest('#devClearLogs')) { window.__devLogs = []; renderDev(); return; }
     if (e.target.closest('#devCopyAll')) { try { copy(JSON.stringify(devCollect(), null, 2), 'Данные разработчика скопированы'); } catch(err){} return; }
@@ -3426,6 +3450,7 @@ function openDevMenu(){
   el.addEventListener('click', function(e){
     if (e.target.closest('#secretClose')) closeModulesSecret();
   });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeModulesSecret(); });
 })();
 </script>
 </body>
