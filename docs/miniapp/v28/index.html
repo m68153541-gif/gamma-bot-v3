@@ -4120,7 +4120,9 @@ button:focus-visible,.btn:focus-visible,select:focus-visible,textarea:focus-visi
 .show-chip.bump{animation:gfxBump .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes gfxBump{0%{transform:scale(.82)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
 .show-tape{flex:1 1 auto;min-width:0;height:100%;display:flex;align-items:center;gap:7px;overflow:hidden;position:relative;z-index:1;
-  mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+  padding:0 50%;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior:contain;
+  mask-image:linear-gradient(90deg,transparent,#000 26%,#000 74%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 26%,#000 74%,transparent)}
+.show-tape::-webkit-scrollbar{display:none}
 .show-item{flex:0 0 auto;display:flex;align-items:center;gap:4px;font:800 9.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
   letter-spacing:.1em;color:transparent;-webkit-text-fill-color:transparent;white-space:nowrap;opacity:0;transform:translateY(6px) scale(.96);
   transition:opacity .3s ease,transform .35s cubic-bezier(.2,.9,.2,1)}
@@ -4151,7 +4153,25 @@ button:focus-visible,.btn:focus-visible,select:focus-visible,textarea:focus-visi
 .show-coin.fly{transition:transform .42s cubic-bezier(.3,.9,.25,1),opacity .42s ease}
 .show-coin.in{animation:gfxCoinIn .34s cubic-bezier(.2,1.5,.4,1)}
 @keyframes gfxCoinIn{0%{transform:translateY(-6px) scale(.6);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
-</style>
+/* ===== v28: архив — как в Telegram, чёткий список ===== */
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+[data-page="archive"] #archList{display:flex;flex-direction:column;background:var(--glass);border:1px solid var(--glass-line);border-radius:20px;overflow:hidden;box-shadow:0 22px 50px -34px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.10)}
+[data-page="archive"] #archList .dlg{margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:10px 12px!important;gap:12px!important;transform:none!important;position:relative;min-height:66px;animation:none!important;transition:background .18s ease}
+[data-page="archive"] #archList .dlg:hover{background:rgba(255,255,255,.045)!important;box-shadow:none!important;border:0!important;transform:none!important}
+[data-page="archive"] #archList .dlg:active{background:rgba(255,255,255,.08)!important;transform:none!important}
+[data-page="archive"] #archList .dlg + .dlg::before{content:"";display:block;position:absolute;left:66px;right:0;top:0;height:1px;background:var(--glass-line);opacity:.75}
+[data-page="archive"] #archList .dlg .av{width:50px!important;height:50px!important;border-radius:50%!important;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 6px 14px -8px rgba(0,0,0,.8)!important}
+[data-page="archive"] #archList .dlg .av.hasimg{box-shadow:0 0 0 2px var(--accent-soft),0 6px 14px -8px rgba(0,0,0,.8)!important}
+[data-page="archive"] #archList .dlg .av .avL{font-size:19px;font-weight:700;letter-spacing:.3px}
+[data-page="archive"] #archList .dlg .nm{font-size:14.5px;font-weight:700;letter-spacing:-.1px;color:var(--text);line-height:1.2;gap:5px}
+[data-page="archive"] #archList .dlg .pv{font-size:13px;color:var(--text);opacity:.6;margin-top:3px;line-height:1.3}
+[data-page="archive"] #archList .dlg .tm{order:0!important;width:auto!important;margin-left:auto!important;align-self:flex-start!important;padding-top:2px;color:var(--dim)!important;font:600 11px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;letter-spacing:0;white-space:nowrap}
+[data-page="archive"] #archList .badge{font-size:9px;padding:1px 6px;letter-spacing:.02em}
+[data-page="archive"] #archList .empty{border:0!important;border-radius:0!important;background:transparent!important}
+/* компактный вид — плотнее, как в телеге */
+body.compact [data-page="archive"] #archList .dlg{padding:7px 12px!important;min-height:52px}
+body.compact [data-page="archive"] #archList .dlg .av{width:40px!important;height:40px!important}
+body.compact [data-page="archive"] #archList .dlg + .dlg::before{left:56px}</style>
 <button id="gfxTop" aria-label="Наверх"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
 <script id="gfxRealJs">
 (function(){
@@ -4333,8 +4353,8 @@ button:focus-visible,.btn:focus-visible,select:focus-visible,textarea:focus-visi
       items[i].classList.add('on');
       var tape = document.getElementById('showTape');
       if (tape) {
-        var tr = tape.getBoundingClientRect(), ir = item.getBoundingClientRect();
-        var want = ir.left - tr.left - 6;
+        /* сцена всегда по центру ленты */
+        var want = item.offsetLeft + item.offsetWidth / 2 - tape.clientWidth / 2;
         try { tape.scrollTo({ left: Math.max(0, want), behavior: 'smooth' }); } catch(e){ tape.scrollLeft = Math.max(0, want); }
       }
     }
