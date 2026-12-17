@@ -774,12 +774,75 @@ nav.tabs .tab{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
 <div id="gfxGrain" aria-hidden="true"></div>
 <div class="snowfall" id="snowfall"></div>
 <header class="appbar">
-  <span class="mark">A</span>
-  <span class="bname">A-Gamma<i>панель</i></span>
-  <div class="baract">
-    <button class="icobtn" id="btnRefresh" title="Обновить">⟳</button>
-    <button class="icobtn" id="btnClose" title="Закрыть">✕</button>
-  </div>
+<span class="mark">A</span>
+<span class="bname">A-Gamma<i>панель</i></span>
+<div class="gfx-show" id="gfxShow" aria-hidden="true">
+  <svg class="show-scene s1" viewBox="0 0 210 40">
+    <g class="face">
+      <ellipse cx="14" cy="19" rx="15" ry="12" fill="url(#gfxSkin)" stroke="rgba(255,255,255,.16)" stroke-width=".6"/>
+      <ellipse class="eyeL" cx="8" cy="19" rx="3.4" ry="3" fill="#08111c"/>
+      <ellipse class="eyeR" cx="20" cy="19" rx="3.4" ry="3" fill="#08111c"/>
+      <circle cx="9.2" cy="17.9" r="1" fill="#fff" opacity=".9"/><circle cx="21.2" cy="17.9" r="1" fill="#fff" opacity=".9"/>
+      <path class="browL" d="M4 12.5 Q8 10.5 12 12" stroke="rgba(255,255,255,.7)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+      <path class="browR" d="M16 12 Q20 10.5 24 12" stroke="rgba(255,255,255,.7)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+      <path class="lid" d="M3 15 Q14 6 25 15" stroke="#b9722f" stroke-width="2" fill="none" stroke-linecap="round" opacity=".85"/>
+      <path d="M9 26 Q14 29 19 26" stroke="rgba(255,255,255,.45)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    </g>
+    <text class="tag" x="42" y="25" font-size="10.5" font-weight="800" letter-spacing="2.4">СМОТРИТ</text>
+    <rect class="tagline" x="42" y="31" width="88" height="1.6" rx="1" fill="url(#gfxGlow)"/>
+  </svg>
+
+  <svg class="show-scene s2" viewBox="0 0 210 40">
+    <g class="hand">
+      <rect x="6" y="8" width="15" height="26" rx="6.5" fill="url(#gfxSkin)" stroke="rgba(255,255,255,.16)" stroke-width=".6"/>
+      <rect class="finger" x="5" y="2" width="5" height="20" rx="2.5" fill="url(#gfxSkin)"/>
+    </g>
+    <path class="arrow" d="M30 20 H52" stroke="url(#gfxGlow)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path class="arrowhead" d="M48 14 L55 20 L48 26" stroke="url(#gfxGlow)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text class="tag" x="64" y="25" font-size="10.5" font-weight="800" letter-spacing="2.4">ФАКТ</text>
+  </svg>
+
+  <svg class="show-scene s3" viewBox="0 0 210 40">
+    <g class="hearts">
+      <path d="M8 34 C8 34 1 28.5 1 23.2 A5.2 5.2 0 0 1 8 20 A5.2 5.2 0 0 1 15 23.2 C15 28.5 8 34 8 34Z" fill="#ff5c8a" stroke="rgba(255,255,255,.35)" stroke-width=".6"/>
+      <path d="M24 34 C24 34 17 28.5 17 23.2 A5.2 5.2 0 0 1 24 20 A5.2 5.2 0 0 1 31 23.2 C31 28.5 24 34 24 34Z" fill="#ff7a45" stroke="rgba(255,255,255,.35)" stroke-width=".6"/>
+      <path d="M16 22 C16 22 9.5 16.5 9.5 11.2 A5.2 5.2 0 0 1 16 8 A5.2 5.2 0 0 1 22.5 11.2 C22.5 16.5 16 22 16 22Z" fill="#ffd76a" stroke="rgba(255,255,255,.35)" stroke-width=".6"/>
+      <path d="M12 22 l-3 9 M20 22 l3 9" stroke="rgba(255,255,255,.5)" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+    <text class="tag" x="48" y="25" font-size="9.5" font-weight="800" letter-spacing="2">СЕРДЦЕ</text>
+  </svg>
+
+  <svg class="show-scene s4" viewBox="0 0 210 40">
+    <g class="hands">
+      <rect x="4" y="10" width="13" height="24" rx="6" fill="url(#gfxSkin)" stroke="rgba(255,255,255,.16)" stroke-width=".6"/>
+      <rect x="4" y="3" width="5" height="16" rx="2.5" fill="url(#gfxSkin)"/>
+    </g>
+    <g class="hands r">
+      <rect x="193" y="10" width="13" height="24" rx="6" fill="url(#gfxSkin)" stroke="rgba(255,255,255,.16)" stroke-width=".6"/>
+      <rect x="201" y="3" width="5" height="16" rx="2.5" fill="url(#gfxSkin)"/>
+    </g>
+    <g class="sign">
+      <rect x="24" y="9" width="162" height="24" rx="5" fill="rgba(8,11,20,.82)" stroke="rgba(255,122,69,.55)" stroke-width=".8"/>
+      <rect class="signGlow" x="24" y="9" width="162" height="24" rx="5" fill="none" stroke="url(#gfxGlow)" stroke-width="1" opacity=".8"/>
+      <text x="105" y="25.5" text-anchor="middle" font-size="12" font-weight="900" letter-spacing="1.4" fill="#fff">ЛЕРВАКСИК</text>
+      <path class="miniheart" d="M172 18 c1.7-2.6 5.2-.4 0 3.2 c-5.2-3.6-1.7-5.8 0-3.2z" fill="#ff5c8a"/>
+    </g>
+  </svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="gfxSkin" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffd2a1"/><stop offset="1" stop-color="#e08a4a"/>
+      </linearGradient>
+      <linearGradient id="gfxGlow" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#ff7a45"/><stop offset=".5" stop-color="#6cc7ff"/><stop offset="1" stop-color="#ff5c8a"/>
+      </linearGradient>
+    </defs>
+  </svg>
+</div>
+<div class="baract">
+<button class="icobtn" id="btnRefresh" title="Обновить">⟳</button>
+<button class="icobtn" id="btnClose" title="Закрыть">✕</button>
+</div>
 </header>
 <nav class="tabs">
   <button class="tab on" data-go="archive"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8 10h8M8 14h5"/></svg></span><span class="l">Архив</span></button>
@@ -4032,6 +4095,51 @@ button:focus-visible,.btn:focus-visible,select:focus-visible,textarea:focus-visi
   html.gfx-loading body>*:not(#gfxSplash){opacity:1!important;pointer-events:auto!important}
   html.gfx-loading,html.gfx-loading body{overflow:auto!important}
 }
+/* ===== шапка: электронное табло с 4 сценами (по 5 с) ===== */
+.baract{margin-left:auto}
+.gfx-show{flex:1 1 auto;min-width:0;height:40px;margin:0 2px;position:relative;overflow:hidden;display:flex;align-items:center;
+  border-radius:14px;border:1px solid var(--glass-line);
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.18)),rgba(6,10,22,.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 26px rgba(108,199,255,.1),0 8px 20px -14px #000}
+.gfx-show::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 3px);mix-blend-mode:overlay;opacity:.8}
+.gfx-show::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
+  background:radial-gradient(120% 100% at 50% 0%,transparent 55%,rgba(0,0,0,.35));}
+.show-scene{position:absolute;left:0;top:0;height:100%;width:100%;opacity:0;transform:translateX(12px) scale(.96);
+  transition:opacity .45s ease,transform .55s cubic-bezier(.2,.9,.2,1);pointer-events:none}
+.show-scene.on{opacity:1;transform:none}
+.show-scene .tag{fill:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;text-shadow:0 0 8px rgba(108,199,255,.6);animation:gfxFlick 3.2s steps(1) infinite}
+@keyframes gfxFlick{0%,92%,100%{opacity:1}94%{opacity:.35}96%{opacity:.9}}
+.show-scene .tagline{animation:gfxGlowLine 2.4s ease-in-out infinite}
+@keyframes gfxGlowLine{0%,100%{opacity:.5}50%{opacity:1}}
+.show-scene .face{animation:gfxBob 2.6s ease-in-out infinite}
+@keyframes gfxBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-1.5px) rotate(-2deg)}}
+.show-scene .eyeL,.show-scene .eyeR{transform-box:fill-box;transform-origin:center;animation:gfxBlink 3.1s ease-in-out infinite}
+.show-scene .eyeR{animation-delay:.06s}
+@keyframes gfxBlink{0%,40%,44%,100%{transform:scaleY(1)}42%{transform:scaleY(.08)}}
+.show-scene .lid{animation:gfxLid 4.6s ease-in-out infinite}
+@keyframes gfxLid{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.show-scene .browL,.show-scene .browR{animation:gfxBrow 3.1s ease-in-out infinite}
+@keyframes gfxBrow{0%,40%,44%,100%{transform:translateY(0)}42%{transform:translateY(1.2px)}}
+.show-scene .hand{animation:gfxPoint 1.5s ease-in-out infinite}
+@keyframes gfxPoint{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+.show-scene .finger{animation:gfxFinger 1.5s ease-in-out infinite}
+@keyframes gfxFinger{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}
+.show-scene .arrow{stroke-dasharray:14 9;animation:gfxArrow 1s linear infinite}
+@keyframes gfxArrow{to{stroke-dashoffset:-46}}
+.show-scene .arrowhead{animation:gfxArrowHead 1s ease-in-out infinite}
+@keyframes gfxArrowHead{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
+.show-scene .hearts{animation:gfxHeartBeat 1.05s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes gfxHeartBeat{0%,100%{transform:scale(1)}14%{transform:scale(1.12)}28%{transform:scale(.97)}48%{transform:scale(1.07)}}
+.show-scene .hands{animation:gfxLift 1.6s ease-in-out infinite}
+.show-scene .hands.r{animation-delay:-.3s}
+@keyframes gfxLift{0%,100%{transform:translateY(1px)}50%{transform:translateY(-2px)}}
+.show-scene .sign{animation:gfxSign 3.6s ease-in-out infinite}
+@keyframes gfxSign{0%,100%{transform:translateY(0) rotate(-1.4deg)}50%{transform:translateY(-1.2px) rotate(1deg)}}
+.show-scene .miniheart{animation:gfxMini 1.05s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes gfxMini{0%,100%{transform:scale(1)}20%{transform:scale(1.35)}40%{transform:scale(1)}60%{transform:scale(1.22)}}
+@media (max-width:430px){.gfx-show .tag{font-size:9.5px;letter-spacing:1.6px}.gfx-show{height:36px}}
+@media (prefers-reduced-motion: reduce){.show-scene,.show-scene *{animation:none!important}}
 </style>
 <button id="gfxTop" aria-label="Наверх"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
 <script id="gfxRealJs">
@@ -4158,6 +4266,31 @@ button:focus-visible,.btn:focus-visible,select:focus-visible,textarea:focus-visi
   }
   window.gfxClearLoader = clearLoader;
   setTimeout(clearLoader, 4500);
+
+  /* --- электронное табло в шапке: 4 сцены, смена каждые 5 секунд --- */
+  (function(){
+    var show = document.getElementById('gfxShow');
+    if (!show) return;
+    var scenes = show.querySelectorAll('.show-scene');
+    if (!scenes.length) return;
+    var idx = 0;
+    function paint(i){
+      for (var k = 0; k < scenes.length; k++) scenes[k].classList.toggle('on', k === i);
+    }
+    paint(0);
+    if (reduced) return;
+    var timer = setInterval(function(){
+      idx = (idx + 1) % scenes.length;
+      paint(idx);
+    }, 5000);
+    document.addEventListener('visibilitychange', function(){
+      if (document.hidden) { clearInterval(timer); }
+      else {
+        clearInterval(timer);
+        timer = setInterval(function(){ idx = (idx + 1) % scenes.length; paint(idx); }, 5000);
+      }
+    });
+  })();
 })();
 </script>
 </body>
