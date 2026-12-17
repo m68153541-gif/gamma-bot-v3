@@ -609,7 +609,13 @@ body.winter .tab.on{background:linear-gradient(135deg,var(--accent),var(--accent
 #langLoader{position:fixed;inset:14px;z-index:120;display:none;flex-direction:column;border-radius:26px;background:radial-gradient(900px 500px at 50% -10%,rgba(255,92,138,.20),transparent 60%),rgba(8,10,22,.975);border:1px solid rgba(180,150,255,.25);box-shadow:0 24px 80px rgba(0,0,0,.65);padding:22px 20px calc(18px + env(safe-area-inset-bottom));overflow:hidden}
 #langLoader.on{display:flex}
 #langLoader .llTop{display:flex;align-items:center;gap:8px;font-size:12px;color:#9aa8cc;letter-spacing:.12em;text-transform:uppercase;font-weight:800}
-#langLoader .llName{font-size:22px;font-weight:800;color:#fff;margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#langLoader .llName{font-size:20px;font-weight:800;color:#fff;margin-top:10px;height:52px;line-height:26px;position:relative;display:flex;flex-direction:column;align-items:flex-start;overflow:hidden;flex:0 0 auto}
+#langLoader .llNameItem{display:flex;align-items:center;gap:8px;white-space:nowrap;height:26px;transform:translateY(0);transition:transform .5s cubic-bezier(.2,.9,.2,1),opacity .5s ease;opacity:1}
+#langLoader .llNameItem:nth-child(2){opacity:0;transform:translateY(8px)}
+#langLoader .llName.swap2 .llNameItem:nth-child(1){transform:translateY(-26px);opacity:0}
+#langLoader .llName.swap2 .llNameItem:nth-child(2){transform:translateY(0);opacity:1}
+#langLoader .llN1 .devheart{color:#ff5c8a}
+#langLoader .llN2 .devheart{color:#6cc7ff}
 #langLoader .llBar{height:8px;border-radius:99px;background:rgba(140,170,255,.14);margin-top:16px;overflow:hidden;flex:0 0 auto}
 #langLoader .llBar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#b07cff,#ff5c8a,#ffb86b)}
 #langLoader .llMeta{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#9aa8cc;font-family:ui-monospace,Menlo,Consolas,monospace;flex:0 0 auto}
@@ -777,69 +783,22 @@ nav.tabs .tab{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
 <span class="mark">A</span>
 <span class="bname">A-Gamma<i>панель</i></span>
 <div class="gfx-show" id="gfxShow" aria-hidden="true">
-  <svg class="show-scene s1" viewBox="0 0 210 40">
-    <g class="face">
-      <ellipse cx="14" cy="19" rx="15" ry="12" fill="url(#gfxSkin)" stroke="rgba(255,255,255,.16)" stroke-width=".6"/>
-      <ellipse class="eyeL" cx="8" cy="19" rx="3.4" ry="3" fill="#08111c"/>
-      <ellipse class="eyeR" cx="20" cy="19" rx="3.4" ry="3" fill="#08111c"/>
-      <circle cx="9.2" cy="17.9" r="1" fill="#fff" opacity=".9"/><circle cx="21.2" cy="17.9" r="1" fill="#fff" opacity=".9"/>
-      <path class="browL" d="M4 12.5 Q8 10.5 12 12" stroke="rgba(255,255,255,.7)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-      <path class="browR" d="M16 12 Q20 10.5 24 12" stroke="rgba(255,255,255,.7)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-      <path class="lid" d="M3 15 Q14 6 25 15" stroke="#b9722f" stroke-width="2" fill="none" stroke-linecap="round" opacity=".85"/>
-      <path d="M9 26 Q14 29 19 26" stroke="rgba(255,255,255,.45)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-    </g>
-    <text class="tag" x="42" y="25" font-size="10.5" font-weight="800" letter-spacing="2.4">СМОТРИТ</text>
-    <rect class="tagline" x="42" y="31" width="88" height="1.6" rx="1" fill="url(#gfxGlow)"/>
-  </svg>
-
-  <svg class="show-scene s2" viewBox="0 0 210 40">
-    <g class="hand">
-      <rect x="6" y="8" width="15" height="26" rx="6.5" fill="url(#gfxSkin)" stroke="rgba(255,255,255,.16)" stroke-width=".6"/>
-      <rect class="finger" x="5" y="2" width="5" height="20" rx="2.5" fill="url(#gfxSkin)"/>
-    </g>
-    <path class="arrow" d="M30 20 H52" stroke="url(#gfxGlow)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-    <path class="arrowhead" d="M48 14 L55 20 L48 26" stroke="url(#gfxGlow)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    <text class="tag" x="64" y="25" font-size="10.5" font-weight="800" letter-spacing="2.4">ФАКТ</text>
-  </svg>
-
-  <svg class="show-scene s3" viewBox="0 0 210 40">
-    <g class="hearts">
-      <path d="M8 34 C8 34 1 28.5 1 23.2 A5.2 5.2 0 0 1 8 20 A5.2 5.2 0 0 1 15 23.2 C15 28.5 8 34 8 34Z" fill="#ff5c8a" stroke="rgba(255,255,255,.35)" stroke-width=".6"/>
-      <path d="M24 34 C24 34 17 28.5 17 23.2 A5.2 5.2 0 0 1 24 20 A5.2 5.2 0 0 1 31 23.2 C31 28.5 24 34 24 34Z" fill="#ff7a45" stroke="rgba(255,255,255,.35)" stroke-width=".6"/>
-      <path d="M16 22 C16 22 9.5 16.5 9.5 11.2 A5.2 5.2 0 0 1 16 8 A5.2 5.2 0 0 1 22.5 11.2 C22.5 16.5 16 22 16 22Z" fill="#ffd76a" stroke="rgba(255,255,255,.35)" stroke-width=".6"/>
-      <path d="M12 22 l-3 9 M20 22 l3 9" stroke="rgba(255,255,255,.5)" stroke-width="2.4" stroke-linecap="round"/>
-    </g>
-    <text class="tag" x="48" y="25" font-size="9.5" font-weight="800" letter-spacing="2">СЕРДЦЕ</text>
-  </svg>
-
-  <svg class="show-scene s4" viewBox="0 0 210 40">
-    <g class="hands">
-      <rect x="4" y="10" width="13" height="24" rx="6" fill="url(#gfxSkin)" stroke="rgba(255,255,255,.16)" stroke-width=".6"/>
-      <rect x="4" y="3" width="5" height="16" rx="2.5" fill="url(#gfxSkin)"/>
-    </g>
-    <g class="hands r">
-      <rect x="193" y="10" width="13" height="24" rx="6" fill="url(#gfxSkin)" stroke="rgba(255,255,255,.16)" stroke-width=".6"/>
-      <rect x="201" y="3" width="5" height="16" rx="2.5" fill="url(#gfxSkin)"/>
-    </g>
-    <g class="sign">
-      <rect x="24" y="9" width="162" height="24" rx="5" fill="rgba(8,11,20,.82)" stroke="rgba(255,122,69,.55)" stroke-width=".8"/>
-      <rect class="signGlow" x="24" y="9" width="162" height="24" rx="5" fill="none" stroke="url(#gfxGlow)" stroke-width="1" opacity=".8"/>
-      <text x="105" y="25.5" text-anchor="middle" font-size="12" font-weight="900" letter-spacing="1.4" fill="#fff">ЛЕРВАКСИК</text>
-      <path class="miniheart" d="M172 18 c1.7-2.6 5.2-.4 0 3.2 c-5.2-3.6-1.7-5.8 0-3.2z" fill="#ff5c8a"/>
-    </g>
-  </svg>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <defs>
-      <linearGradient id="gfxSkin" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#ffd2a1"/><stop offset="1" stop-color="#e08a4a"/>
-      </linearGradient>
-      <linearGradient id="gfxGlow" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#ff7a45"/><stop offset=".5" stop-color="#6cc7ff"/><stop offset="1" stop-color="#ff5c8a"/>
-      </linearGradient>
-    </defs>
-  </svg>
-</div>
-<div class="baract">
+  <div class="show-chip" id="showChip"></div>
+  <div class="show-tape" id="showTape">
+    <div class="show-item" data-tag="СМОТРИТ"><svg viewBox="0 0 24 24" class="ic"><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z"/><circle class="pupil" cx="12" cy="12" r="2.8"/></svg><span>СМОТРИТ</span></div>
+    <i class="show-seq">◆</i>
+    <div class="show-item" data-tag="ФАКТ"><svg viewBox="0 0 24 24" class="ic"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0 0V4.5a1.5 1.5 0 0 1 3 0V10m0 0V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.9-2.6L6 14.3a1.6 1.6 0 0 1 2.2-2.2L9 13"/></svg><span>ФАКТ</span></div>
+    <i class="show-seq">◆</i>
+    <div class="show-item" data-tag="СЕРДЦЕ"><svg viewBox="0 0 24 24" class="ic"><path d="M12 20s-7-4.4-7-9.7A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.3C19 15.6 12 20 12 20z"/></svg><span>СЕРДЦЕ</span></div>
+    <i class="show-seq">◆</i>
+    <div class="show-item lang"><svg viewBox="0 0 24 24" class="ic"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>ЛЕРВАКСИК</span><svg viewBox="0 0 24 24" class="ic mini"><path d="M12 20s-7-4.4-7-9.7A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.3C19 15.6 12 20 12 20z"/></svg></div>
+    <i class="show-seq">◆</i>
+    <div class="show-item lang diana"><svg viewBox="0 0 24 24" class="ic"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>DIANA LOVIS</span><svg viewBox="0 0 24 24" class="ic mini"><path d="M12 20s-7-4.4-7-9.7A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.3C19 15.6 12 20 12 20z"/></svg></div>
+    <i class="show-seq">◆</i>
+    <div class="show-item"><svg viewBox="0 0 24 24" class="ic"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg><span>БЫСТРО</span></div>
+    <i class="show-seq">◆</i>
+  </div>
+</div><div class="baract">
 <button class="icobtn" id="btnRefresh" title="Обновить">⟳</button>
 <button class="icobtn" id="btnClose" title="Закрыть">✕</button>
 </div>
@@ -1108,7 +1067,7 @@ nav.tabs .tab{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
 <div id="devScreen"></div>
 <div id="langLoader" aria-hidden="true">
   <div class="llTop"><span class="devheart">💗</span> Загрузка языка</div>
-  <div class="llName">lerwaxik mi(y) <span class="devfavorit">favorit</span> <span class="devheart">💗</span></div>
+  <div class="llName" id="llName"><span class="llNameItem llN1">lerwaxik mi(y) <span class="devfavorit">favorit</span> <span class="devheart">💗</span></span><span class="llNameItem llN2">Diana Lovis <span class="devheart">💙</span></span></div>
   <div class="llBar"><i id="llBarFill"></i></div>
   <div class="llMeta"><span id="llPct">0%</span><span id="llTime">0:00 / 1:30</span></div>
   <div class="llFacts"><h4>Интересные факты</h4><div class="llFact" id="llFact"></div></div>
@@ -1452,11 +1411,26 @@ function llPaint(pct, cur, dur){
     }
   }
 }
+/* --- переключение названий языка в окне загрузки --- */
+var LL_NAME_SWAP = null;
+function llNameWire(){
+  var nm = document.getElementById('llName');
+  if (!nm || nm._wired) return;
+  nm._wired = true;
+  if (LL_NAME_SWAP) { clearInterval(LL_NAME_SWAP); LL_NAME_SWAP = null; }
+  nm.classList.remove('swap2');
+  LL_NAME_SWAP = setInterval(function(){
+    var el = document.getElementById('langLoader');
+    if (!el || !el.classList.contains('on')) return;
+    nm.classList.toggle('swap2');
+  }, 2600);
+}
 function langLoaderOpen(){
   const el = document.getElementById('langLoader'); if (!el) return;
   LANG_LAST_CHARS = -1;
   llPaint(0, 0, 90);
   el.classList.add('on'); el.setAttribute('aria-hidden', 'false');
+  try { llNameWire(); } catch(e){}
   try { haptic(); } catch(e){}
 }
 function langLoaderClose(){
@@ -1537,6 +1511,7 @@ function openSecretOverlay(text, opts){
     '<h3>' + esc(opts.title || 'Продолжение') + ' <span class="devheart">💗</span></h3>' +
     '<div class="secText">' + esc(text) + '</div>';
   el.classList.add('on'); el.setAttribute('aria-hidden', 'false');
+  try { llNameWire(); } catch(e){}
   if (opts.audio) {
     try {
       const au = new Audio(opts.audio);
@@ -3767,6 +3742,8 @@ function openDevMenu(){
 /* плавное появление карточек при прокрутке */
 .gfx-rv{opacity:0;transition:opacity .55s ease}
 .gfx-rv.in{opacity:1}
+.gfx-rv2{opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .55s cubic-bezier(.2,.9,.2,1)}
+.gfx-rv2.in{opacity:1;transform:none}
 
 /* узор-вспышка у чата */
 section[data-page="chat"]{background-image:radial-gradient(60% 45% at 85% 0%,rgba(108,199,255,.22),transparent 70%),radial-gradient(55% 45% at 10% 100%,rgba(255,94,138,.18),transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.08' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='24' cy='28' r='9'/%3E%3Cpath d='M62 18l6 8-8 6'/%3E%3Cpath d='M96 40c6-6 14 2 8 8l-8 8-8-8c-6-6 2-14 8-8z'/%3E%3Cpath d='M28 92l14 6-14 6z'/%3E%3Ccircle cx='78' cy='86' r='6'/%3E%3Cpath d='M112 96l10 10M122 96l-10 10'/%3E%3Cpath d='M44 126c8-10 20 0 12 8'/%3E%3Cpath d='M96 128l8 6-8 6'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(160deg,#14294a 0%,#0d1930 48%,#0a1224 100%)!important}
@@ -3776,7 +3753,7 @@ section[data-page="chat"]{background-image:radial-gradient(60% 45% at 85% 0%,rgb
   #gfxSpot{display:none}
   .wrap::before,.me::after,.btn.primary::before,.empty .big,.empty .big::after,.bar>i::after,.bar i::after,.mark,.bname,.ptitle h1,.tab.on,.subchip.on,.btn.primary,.sw.on{animation:none!important}
   .modcard.installed::before{animation:none!important}
-  .gfx-rv{opacity:1!important;transition:none!important}
+  .gfx-rv,.gfx-rv2{opacity:1!important;transition:none!important;transform:none!important}
 }
 </style>
 <canvas id="gfxFx" aria-hidden="true"></canvas>
@@ -3804,8 +3781,28 @@ section[data-page="chat"]{background-image:radial-gradient(60% 45% at 85% 0%,rgb
   if (sp) {
     document.documentElement.classList.add('gfx-loading');
     if (reduced) { hideSplash(); }
-    else { setTimeout(hideSplash, 1300); sp.addEventListener('click', hideSplash); }
+    else { setTimeout(hideSplash, 1550); sp.addEventListener('click', hideSplash); }
   }
+  /* --- короткий энергичный джингл при загрузке --- */
+  (function(){
+    if (!sp) return;
+    var cfgSound = true;
+    try { var cf = JSON.parse(localStorage.getItem('agamma.panel.v4.cfg') || '{}'); if (cf && cf.sound === false) cfgSound = false; } catch(e){}
+    if (!cfgSound) return;
+    var au = null, armed = false, stopped = false;
+    function stopAll(){ stopped = true; if (au) { try { au.pause(); au.currentTime = 0; } catch(e){} } window.removeEventListener('pointerdown', kick, true); window.removeEventListener('keydown', kick, true); window.removeEventListener('touchstart', kick, true); }
+    function kick(){ if (armed && !stopped) { armed = false; try { au.currentTime = 0; var p = au.play(); if (p && p.catch) p.catch(function(){}); } catch(e){} } window.removeEventListener('pointerdown', kick, true); window.removeEventListener('keydown', kick, true); window.removeEventListener('touchstart', kick, true); }
+    try {
+      au = new Audio('splash.wav');
+      au.preload = 'auto';
+      au.volume = 0.9;
+      au.addEventListener('ended', function(){ try { au.pause(); } catch(e){} });
+      var pr = au.play();
+      if (pr && pr.catch) pr.catch(function(){ armed = true; window.addEventListener('pointerdown', kick, true); window.addEventListener('keydown', kick, true); window.addEventListener('touchstart', kick, true); });
+    } catch(e){}
+    setTimeout(function(){ if (!stopped) { try { if (au && au.paused) { /* не удалось запустить без жеста — тихо */ } } catch(e){} } }, 200);
+    window.__gfxStopSplashSound = stopAll;
+  })();
   /* --- прогресс прокрутки --- */
   var sb = document.getElementById('gfxScroll'), tick = false;
   function onScroll(){
@@ -4005,6 +4002,14 @@ section[data-page="chat"]{background-image:radial-gradient(60% 45% at 85% 0%,rgb
 </script>
 <style id="gfxRealCss">
 /* ================= v28: реалистичность + фичи + улучшения ================= */
+/* --- переключатели темы: мгновенная вспышка-отклик --- */
+body.theme-flash::after{content:"";position:fixed;inset:0;z-index:180;pointer-events:none;background:var(--accent-soft);animation:gfxFlash .45s ease-out}
+@keyframes gfxFlash{from{opacity:.9}to{opacity:0}}
+.btn:active,.icobtn:active,.chip:active,.tab:active{transform:scale(.96)}
+.btn,.icobtn{transition:transform .16s cubic-bezier(.2,.9,.2,1),box-shadow .25s ease,filter .25s ease,background .25s ease,color .25s ease}
+.chip.on,.subchip.on{animation:gfxChipPop .32s cubic-bezier(.2,1.5,.4,1)}
+@keyframes gfxChipPop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+.sw{transition:background .22s ease}
 /* прелоадер запускает ввод */
 html.gfx-loading{overflow:hidden}
 html.gfx-loading body{overflow:hidden}
@@ -4095,51 +4100,57 @@ button:focus-visible,.btn:focus-visible,select:focus-visible,textarea:focus-visi
   html.gfx-loading body>*:not(#gfxSplash){opacity:1!important;pointer-events:auto!important}
   html.gfx-loading,html.gfx-loading body{overflow:auto!important}
 }
-/* ===== шапка: электронное табло с 4 сценами (по 5 с) ===== */
-.baract{margin-left:auto}
-.gfx-show{flex:1 1 auto;min-width:0;height:40px;margin:0 2px;position:relative;overflow:hidden;display:flex;align-items:center;
-  border-radius:14px;border:1px solid var(--glass-line);
+/* ===== шапка: узкое табло-лента (Lucide-иконки) + окошко сцены ===== */
+.appbar .bname{flex:0 0 auto;white-space:nowrap}
+.appbar .mark{flex:0 0 auto}
+.appbar .baract{flex:0 0 auto;margin-left:0}
+.gfx-show{flex:1 1 0;min-width:0;max-width:100%;height:34px;margin:0 2px;position:relative;display:flex;align-items:center;gap:7px;
+  border-radius:12px;border:1px solid var(--glass-line);padding:0 6px;overflow:hidden;
   background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.18)),rgba(6,10,22,.5);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 26px rgba(108,199,255,.1),0 8px 20px -14px #000}
-.gfx-show::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
-  background:repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 3px);mix-blend-mode:overlay;opacity:.8}
-.gfx-show::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
-  background:radial-gradient(120% 100% at 50% 0%,transparent 55%,rgba(0,0,0,.35));}
-.show-scene{position:absolute;left:0;top:0;height:100%;width:100%;opacity:0;transform:translateX(12px) scale(.96);
-  transition:opacity .45s ease,transform .55s cubic-bezier(.2,.9,.2,1);pointer-events:none}
-.show-scene.on{opacity:1;transform:none}
-.show-scene .tag{fill:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;text-shadow:0 0 8px rgba(108,199,255,.6);animation:gfxFlick 3.2s steps(1) infinite}
-@keyframes gfxFlick{0%,92%,100%{opacity:1}94%{opacity:.35}96%{opacity:.9}}
-.show-scene .tagline{animation:gfxGlowLine 2.4s ease-in-out infinite}
-@keyframes gfxGlowLine{0%,100%{opacity:.5}50%{opacity:1}}
-.show-scene .face{animation:gfxBob 2.6s ease-in-out infinite}
-@keyframes gfxBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-1.5px) rotate(-2deg)}}
-.show-scene .eyeL,.show-scene .eyeR{transform-box:fill-box;transform-origin:center;animation:gfxBlink 3.1s ease-in-out infinite}
-.show-scene .eyeR{animation-delay:.06s}
-@keyframes gfxBlink{0%,40%,44%,100%{transform:scaleY(1)}42%{transform:scaleY(.08)}}
-.show-scene .lid{animation:gfxLid 4.6s ease-in-out infinite}
-@keyframes gfxLid{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
-.show-scene .browL,.show-scene .browR{animation:gfxBrow 3.1s ease-in-out infinite}
-@keyframes gfxBrow{0%,40%,44%,100%{transform:translateY(0)}42%{transform:translateY(1.2px)}}
-.show-scene .hand{animation:gfxPoint 1.5s ease-in-out infinite}
-@keyframes gfxPoint{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
-.show-scene .finger{animation:gfxFinger 1.5s ease-in-out infinite}
-@keyframes gfxFinger{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}
-.show-scene .arrow{stroke-dasharray:14 9;animation:gfxArrow 1s linear infinite}
-@keyframes gfxArrow{to{stroke-dashoffset:-46}}
-.show-scene .arrowhead{animation:gfxArrowHead 1s ease-in-out infinite}
-@keyframes gfxArrowHead{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
-.show-scene .hearts{animation:gfxHeartBeat 1.05s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes gfxHeartBeat{0%,100%{transform:scale(1)}14%{transform:scale(1.12)}28%{transform:scale(.97)}48%{transform:scale(1.07)}}
-.show-scene .hands{animation:gfxLift 1.6s ease-in-out infinite}
-.show-scene .hands.r{animation-delay:-.3s}
-@keyframes gfxLift{0%,100%{transform:translateY(1px)}50%{transform:translateY(-2px)}}
-.show-scene .sign{animation:gfxSign 3.6s ease-in-out infinite}
-@keyframes gfxSign{0%,100%{transform:translateY(0) rotate(-1.4deg)}50%{transform:translateY(-1.2px) rotate(1deg)}}
-.show-scene .miniheart{animation:gfxMini 1.05s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes gfxMini{0%,100%{transform:scale(1)}20%{transform:scale(1.35)}40%{transform:scale(1)}60%{transform:scale(1.22)}}
-@media (max-width:430px){.gfx-show .tag{font-size:9.5px;letter-spacing:1.6px}.gfx-show{height:36px}}
-@media (prefers-reduced-motion: reduce){.show-scene,.show-scene *{animation:none!important}}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 24px rgba(108,199,255,.1),0 8px 20px -14px #000}
+.gfx-show::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;border-radius:inherit;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px);mix-blend-mode:overlay;opacity:.7}
+.show-chip{flex:0 0 auto;width:24px;height:24px;border-radius:8px;position:relative;z-index:2;
+  display:grid;place-items:center;color:var(--accent);
+  background:linear-gradient(140deg,var(--accent-soft),rgba(255,255,255,.04));border:1px solid var(--glass-line);
+  box-shadow:0 6px 14px -8px var(--accent)}
+.show-chip .ic{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.show-chip .pupil{fill:currentColor;stroke:none;transform-box:fill-box;transform-origin:center;animation:gfxPupil 5s ease-in-out infinite}
+@keyframes gfxPupil{0%,100%{transform:translate(0,0)}22%{transform:translate(1.3px,-.6px)}44%{transform:translate(-1.2px,.3px)}66%{transform:translate(.6px,1.1px)}}
+.show-chip.bump{animation:gfxBump .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes gfxBump{0%{transform:scale(.82)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+.show-tape{flex:1 1 auto;min-width:0;height:100%;display:flex;align-items:center;gap:7px;overflow:hidden;position:relative;z-index:1;
+  mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.show-item{flex:0 0 auto;display:flex;align-items:center;gap:4px;font:800 9.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  letter-spacing:.1em;color:transparent;-webkit-text-fill-color:transparent;white-space:nowrap;opacity:0;transform:translateY(6px) scale(.96);
+  transition:opacity .3s ease,transform .35s cubic-bezier(.2,.9,.2,1)}
+.show-item .ic{width:13px;height:13px;fill:none;stroke:var(--accent2,#6cc7ff);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto;opacity:.9}
+.show-item .ic.mini{width:11px;height:11px;stroke:var(--accent);fill:var(--accent);stroke-width:0;animation:gfxHeart 1.05s ease-in-out infinite}
+@keyframes gfxHeart{0%,100%{transform:scale(1)}20%{transform:scale(1.35)}40%{transform:scale(1)}60%{transform:scale(1.22)}}
+.show-item span{background:linear-gradient(180deg,#fff,#b9c8ff);-webkit-background-clip:text;background-clip:text}
+.show-item.on{opacity:1;transform:none}
+.show-item.lang.on span{background:linear-gradient(180deg,#fff,#ffc2e0);-webkit-background-clip:text;background-clip:text}
+.show-item.diana.on span{background:linear-gradient(180deg,#fff,#bfe3ff);-webkit-background-clip:text;background-clip:text}
+.show-seq{font-style:normal;font-size:6px;color:var(--dim);opacity:.5}
+@media (max-width:420px){
+  .appbar{gap:7px;padding:8px 8px 8px 9px}
+  .appbar .bname{font-size:13px}
+  .appbar .bname i{font-size:8px;letter-spacing:.16em}
+  .appbar .icobtn{width:32px!important;height:32px!important;font-size:13px}
+  .gfx-show{height:32px;gap:5px;padding:0 5px}
+  .show-chip{width:22px;height:22px}
+  .show-item{font-size:9px;letter-spacing:.08em}
+}
+
+/* монета для перехода (FLIP) */
+.show-coin{position:fixed;z-index:150;border-radius:10px;display:grid;place-items:center;color:var(--accent);pointer-events:none;
+  background:linear-gradient(140deg,var(--accent-soft),rgba(255,255,255,.06));border:1px solid var(--glass-line);
+  box-shadow:0 10px 24px -10px var(--accent),inset 0 1px 0 rgba(255,255,255,.25);will-change:transform,opacity}
+.show-coin svg{width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.show-coin .pupil{fill:currentColor;stroke:none}
+.show-coin.fly{transition:transform .42s cubic-bezier(.3,.9,.25,1),opacity .42s ease}
+.show-coin.in{animation:gfxCoinIn .34s cubic-bezier(.2,1.5,.4,1)}
+@keyframes gfxCoinIn{0%{transform:translateY(-6px) scale(.6);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
 </style>
 <button id="gfxTop" aria-label="Наверх"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
 <script id="gfxRealJs">
@@ -4257,6 +4268,31 @@ button:focus-visible,.btn:focus-visible,select:focus-visible,textarea:focus-visi
     try { if (state && state.cfg && state.cfg.sound) beep(); } catch(e2){}
   });
 
+    /* --- появление элементов при прокрутке (блоки настроек) --- */
+  if (!reduced && 'IntersectionObserver' in window) {
+    var io2 = new IntersectionObserver(function(es){
+      es.forEach(function(en){ if (en.isIntersecting) { en.target.classList.add('in'); io2.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -4% 0px', threshold: 0.02 });
+    function w2(el){
+      if (!el || !el.matches || el.classList.contains('gfx-rv2')) return;
+      if (el.matches('.card, .prompt')) { el.classList.add('gfx-rv2'); io2.observe(el); }
+    }
+    var wr2 = document.querySelector('.wrap');
+    if (wr2) {
+      wr2.querySelectorAll('.card, .prompt').forEach(w2);
+      new MutationObserver(function(ms){
+        ms.forEach(function(m){
+          if (!m.addedNodes) return;
+          m.addedNodes.forEach(function(n){
+            if (n.nodeType !== 1) return;
+            w2(n);
+            if (n.querySelectorAll) n.querySelectorAll('.card, .prompt').forEach(w2);
+          });
+        });
+      }).observe(wr2, { childList: true, subtree: true });
+    }
+  }
+
   /* --- корректная очистка прелоадера, если он задержался --- */
   function clearLoader(){
     var sp = document.getElementById('gfxSplash');
@@ -4267,27 +4303,85 @@ button:focus-visible,.btn:focus-visible,select:focus-visible,textarea:focus-visi
   window.gfxClearLoader = clearLoader;
   setTimeout(clearLoader, 4500);
 
-  /* --- электронное табло в шапке: 4 сцены, смена каждые 5 секунд --- */
+  /* --- табло в шапке: лента сцен, 5 с на сцену, монета-переход --- */
   (function(){
     var show = document.getElementById('gfxShow');
     if (!show) return;
-    var scenes = show.querySelectorAll('.show-scene');
-    if (!scenes.length) return;
-    var idx = 0;
-    function paint(i){
-      for (var k = 0; k < scenes.length; k++) scenes[k].classList.toggle('on', k === i);
+    var chip = document.getElementById('showChip');
+    var items = [].slice.call(show.querySelectorAll('.show-item'));
+    if (!items.length) return;
+    var idx = -1, cur = null, target = null, flying = false;
+    function iconOf(item){ var s = item.querySelector('svg.ic:not(.mini)'); return s ? s.outerHTML : ''; }
+    function makeCoin(item){
+      var c = document.createElement('div');
+      c.className = 'show-coin in';
+      c.innerHTML = iconOf(item);
+      return c;
     }
-    paint(0);
-    if (reduced) return;
-    var timer = setInterval(function(){
-      idx = (idx + 1) % scenes.length;
-      paint(idx);
-    }, 5000);
+    function setChip(item){
+      if (!chip) return;
+      chip.innerHTML = iconOf(item);
+      chip.className = 'show-chip bump';
+      void chip.offsetWidth;
+      setTimeout(function(){ chip.classList.remove('bump'); }, 460);
+    }
+    function showItem(item, i){
+      if (cur === item) return;
+      if (cur) cur.classList.remove('on');
+      cur = item;
+      idx = i;
+      items[i].classList.add('on');
+      var tape = document.getElementById('showTape');
+      if (tape) {
+        var tr = tape.getBoundingClientRect(), ir = item.getBoundingClientRect();
+        var want = ir.left - tr.left - 6;
+        try { tape.scrollTo({ left: Math.max(0, want), behavior: 'smooth' }); } catch(e){ tape.scrollLeft = Math.max(0, want); }
+      }
+    }
+    function goTo(i){
+      var item = items[i];
+      if (!cur) { setChip(item); showItem(item, i); return; }
+      if (flying) return;
+      flying = true;
+      var cr = chip ? chip.getBoundingClientRect() : null;
+      var ir = item.getBoundingClientRect();
+      var coin = makeCoin(item);
+      var size = cr ? cr.width : 30;
+      coin.style.width = size + 'px'; coin.style.height = size + 'px';
+      coin.style.left = (cr ? cr.left : ir.left) + 'px';
+      coin.style.top = (cr ? cr.top : ir.top) + 'px';
+      coin.style.transform = 'translate(0px,0px) scale(1)';
+      coin.style.opacity = '1';
+      document.body.appendChild(coin);
+      requestAnimationFrame(function(){
+        var dx = ir.left - (cr ? cr.left : ir.left) + 2;
+        var dy = ir.top - (cr ? cr.top : ir.top);
+        coin.classList.remove('in');
+        coin.classList.add('fly');
+        coin.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.5)';
+        coin.style.opacity = '0';
+      });
+      var done = false;
+      function land(){
+        if (done) return; done = true;
+        if (coin.parentNode) coin.parentNode.removeChild(coin);
+        setChip(item);
+        showItem(item, i);
+        flying = false;
+      }
+      coin.addEventListener('transitionend', land, {once:true});
+      setTimeout(land, 620);
+    }
+    var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    setChip(items[0]);
+    showItem(items[0], 0);
+    if (reduced) { setChip(items[0]); return; }
+    var timer = setInterval(function(){ goTo((idx + 1) % items.length); }, 5000);
     document.addEventListener('visibilitychange', function(){
       if (document.hidden) { clearInterval(timer); }
       else {
         clearInterval(timer);
-        timer = setInterval(function(){ idx = (idx + 1) % scenes.length; paint(idx); }, 5000);
+        timer = setInterval(function(){ goTo((idx + 1) % items.length); }, 5000);
       }
     });
   })();
