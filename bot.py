@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import io
+import json
 import os
 import random
 import secrets
@@ -229,6 +230,7 @@ MODULES = {
     "friend100": ("Friend 100", "15 вопросов на дружбу: оба отвечают кнопками, в конце проценты и совет.", "/friend100"),
     "vizit": ("Визуал", "Рисует слово крупными блоками в рамке.", "/vizit люблю"),
     "loving": ("Любовное письмо", "Красивое признание в любви до 150 символов.", "/loving"),
+    "spy": ("Слежка", "Уведомляет, когда выбранный человек кому-то пишет: ник собеседника и сообщение.", "/spy @ник"),
 }
 
 
@@ -243,7 +245,7 @@ def save_modules(uid: int, mods) -> None:
 
 
 def module_instruction(uid: int) -> str:
-    mods = installed_modules(uid)
+    mods = [m for m in installed_modules(uid) if m != "spy"]
     if not mods:
         return ""
     return "Дополнительно: " + " ".join(MODULES[m][1] for m in mods)
@@ -2725,6 +2727,157 @@ async def cmd_tgyou(message: Message) -> None:
         return
     SPY_WAIT[message.from_user.id] = "one"
     await message.answer("«Пришли один юзернейм: @ник»")
+
+
+# ---------------- модуль «Слежка» ----------------
+
+SPY_WATCHES: dict = {}
+SPY_SEEN: dict = {}
+
+
+def spy_norm_name(raw: str) -> str:
+    return (raw or "").strip().lstrip("@").lower()
+
+
+def spy_load_watches() -> None:
+    m: dict = {}
+    try:
+        rows = store._rows("SELECT user_id, value FROM settings WHERE key = 'spy_watch' AND user_id > 0")
+    except Exception:
+        rows = []
+    for r in rows or []:
+        try:
+            names = json.loads(r.get("value") or "[]")
+        except Exception:
+            names = []
+        if not isinstance(names, list):
+            continue
+        uid = int(r.get("user_id") or 0)
+        if not uid:
+            continue
+        for n in names:
+            n = spy_norm_name(str(n or ""))
+            if n:
+                m.setdefault(n, set()).add(uid)
+    SPY_WATCHES.clear()
+    SPY_WATCHES.update(m)
+
+
+def spy_user_targets(uid: int) -> list:
+    try:
+        raw = store.get_setting(int(uid), "spy_watch", "") or "[]"
+        arr = json.loads(raw)
+    except Exception:
+        arr = []
+    out = []
+    if isinstance(arr, list):
+        for n in arr:
+            n = spy_norm_name(str(n or ""))
+            if n and n not in out:
+                out.append(n)
+    return out
+
+
+def spy_save_targets(uid: int, names) -> list:
+    out = []
+    for n in names:
+        n = spy_norm_name(str(n or ""))
+        if n and n not in out:
+            out.append(n)
+    try:
+        store.set_setting(int(uid), "spy_watch", json.dumps(out, ensure_ascii=False))
+    except Exception:
+        pass
+    spy_load_watches()
+    return out
+
+
+def spy_off_kb():
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="Отключить слежку", callback_data="spyoff")
+    ]])
+
+
+async def spy_notify(bot, message, owner, owner_id, from_me, peer_username, peer_name, text) -> None:
+    if not SPY_WATCHES:
+        return
+    if from_me:
+        author = spy_norm_name(owner or "")
+        target = spy_norm_name(peer_username or "")
+        label = ("@" + target) if target else (peer_name or str(message.chat.id))
+    else:
+        snd = message.from_user
+        author = spy_norm_name((snd.username if snd else "") or "")
+        target = spy_norm_name(owner or "")
+        label = ("@" + target) if target else "собеседнику"
+    if not author:
+        return
+    uids = list(SPY_WATCHES.get(author) or [])
+    if not uids:
+        return
+    key = (int(message.chat.id), int(message.message_id))
+    now = time.monotonic()
+    old = SPY_SEEN.get(key)
+    if old and now - old < 60:
+        return
+    SPY_SEEN[key] = now
+    if len(SPY_SEEN) > 500:
+        for k in list(SPY_SEEN)[:100]:
+            SPY_SEEN.pop(k, None)
+    snippet = (text or "").strip()[:500]
+    note = "👁 Слежка: @" + author + " пишет " + label + ("\n\n" + snippet if snippet else "")
+    for uid in uids:
+        try:
+            if "spy" not in await asyncio.to_thread(installed_modules, int(uid)):
+                continue
+            await bot.send_message(int(uid), note, reply_markup=spy_off_kb())
+        except Exception:
+            pass
+
+
+@dp.message(Command("spy"))
+async def cmd_spy(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if "spy" not in installed_modules(uid):
+        await message.answer("🧩 Модуль не установлен. Открой Панельку → Модули → Установить.")
+        return
+    arg = (_cmd_arg(message) or "").strip()
+    if not arg:
+        await message.answer("Пришли юзернейм: /spy @ник")
+        return
+    names = []
+    for part in arg.split():
+        n = spy_norm_name(part)
+        if re.fullmatch(r"[A-Za-z0-9_]{3,64}", n or "") and n not in names:
+            names.append(n)
+    if not names:
+        await message.answer("Пришли юзернейм латиницей: /spy @ник")
+        return
+    cur = await asyncio.to_thread(spy_user_targets, uid)
+    for n in names:
+        if n not in cur:
+            cur.append(n)
+    cur = await asyncio.to_thread(spy_save_targets, uid, cur)
+    await message.answer(
+        "👁 Слежка включена: " + ", ".join("@" + n for n in cur) + "\n"
+        "Когда этот человек кому-то напишет, пришлю уведомление с ником собеседника и текстом.",
+        reply_markup=spy_off_kb(),
+    )
+
+
+@dp.callback_query(F.data == "spyoff")
+async def cb_spy_off(cq: CallbackQuery) -> None:
+    uid = cq.from_user.id if cq.from_user else 0
+    if not uid:
+        await cq.answer()
+        return
+    await asyncio.to_thread(spy_save_targets, uid, [])
+    try:
+        if cq.message:
+            await cq.message.edit_text("👁 Слежка отключена.")
+    except Exception:
+        pass
+    await cq.answer("Слежка отключена")
 
 
 @dp.message(Command("abaytme"))
@@ -5361,6 +5514,12 @@ async def _handle_business_message(message: Message) -> None:
         chat = message.chat
         peer_username = getattr(chat, "username", "") or ""
         peer_name = getattr(chat, "full_name", "") or ""
+    try:
+        asyncio.create_task(spy_notify(
+            message.bot, message, owner, owner_id, from_me, peer_username, peer_name, text
+        ))
+    except Exception:
+        pass
     muted = None
     try:
         muted = store.mute_for(owner_id, cid, message.chat.id)
@@ -5824,6 +5983,10 @@ async def main() -> None:
         _diag_sync("lang_reset:" + str(len(_reset or [])))
     except Exception as exc:
         print(f"[lang] сброс не выполнен: {type(exc).__name__}", flush=True)
+    try:
+        await asyncio.to_thread(spy_load_watches)
+    except Exception:
+        pass
     await boot_diag("db")
     global BOT, BOT_USERNAME, BOT_BUSINESS_OFF, MENU_FILE_ID
     session = None
