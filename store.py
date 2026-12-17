@@ -1,4 +1,4 @@
-﻿"""store.py — слой базы (Neon Postgres). Без ключей в коде: только DATABASE_URL из окружения."""
+"""store.py — слой базы (Neon Postgres). Без ключей в коде: только DATABASE_URL из окружения."""
 
 import base64
 import json
