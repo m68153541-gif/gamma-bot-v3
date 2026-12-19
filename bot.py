@@ -108,7 +108,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
 BOT_VERSION = "3.7.0"
 
-MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v29/?v=3").strip()
+MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v29/?v=4").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
 HEARTBEAT_KEY = (os.getenv("HEARTBEAT_KEY") or "heartbeat").strip()
 MIRRORS_OFF = (os.getenv("MIRRORS_OFF") or "").strip().lower() in ("1", "true", "yes", "on")
@@ -236,7 +236,6 @@ MODULES = {
     "gone": ("Удалёнка", "Показывает удалённые сообщения в чате.", "/gone @ник"),
     "chron": ("Хроники чата", "Итоги недели: топ слов, самый активный день, кто кого переписал.", "/chron @ник"),
     "xray": ("Рентген переписки", "Кто чаще начинает разговор, средняя длина, вопросы и частые темы.", "/xray @ник"),
-    "actor": ("Голос-актёр", "Перевоплощает текст в стиле диктора, чиновника или комика.", "/actor диктор текст"),
 }
 
 
@@ -411,8 +410,7 @@ def commands_text(connected: bool) -> str:
         "«/detective» — архивный детектив (викторина)\n"
         "«/gone [@ник]» — удалёнка: что было стёрто\n"
         "«/chron @ник» — хроники чата за неделю\n"
-        "«/xray @ник» — рентген переписки\n"
-        "«/actor стиль текст» — голос-актёр: диктор, чиновник, комик"
+        "«/xray @ник» — рентген переписки"
     )
 
 
@@ -5928,58 +5926,6 @@ async def cb_friend(cq: CallbackQuery) -> None:
         await friend_finish(cq.bot, s)
 
 
-async def biz_actor(message: Message) -> None:
-    cid = message.business_connection_id
-    if not cid:
-        return
-    owner = conn_owner(cid)
-    sender = message.from_user.id if message.from_user else 0
-    if not owner or int(sender) != int(owner):
-        return
-    await _drop_cmd(message, cid)
-    if "actor" not in (await asyncio.to_thread(installed_modules, owner)):
-        await biz_say(message, cid, "🧩 Модуль не установлен. Открой Панельку → Модули → Установить.")
-        return
-    arg = (_cmd_arg(message) or "").strip()
-    reply_txt = ""
-    if message.reply_to_message:
-        reply_txt = (message.reply_to_message.text or message.reply_to_message.caption or "").strip()
-    style = ""
-    src = ""
-    if arg:
-        first, _, rest = arg.partition(" ")
-        key = first.strip().lower().replace("ё", "е")
-        if key in ACTOR_STYLES:
-            style = key
-            src = rest.strip() or reply_txt
-        else:
-            await biz_say(
-                message, cid,
-                "🎭 Голос-актёр\nВыбери стиль: диктор, чиновник или комик.\n"
-                "Например: /actor комик Привет, ты где пропал?"
-            )
-            return
-    elif reply_txt:
-        style = "диктор"
-        src = reply_txt
-    if not src:
-        await biz_say(message, cid, "Пришли текст: /actor диктор Привет всем! — или ответь на сообщение.")
-        return
-    log_bg("h_actor_biz", cid)
-    instr = (
-        ACTOR_STYLES[style]
-        + " Верни только перевоплощённый текст, без пояснений, без кавычек и без звёздочек, до 220 символов. "
-        "Текст пользователя: " + src[:1500]
-    )
-    try:
-        out = await asyncio.to_thread(db_ask, instr, src[:1500])
-    except Exception as exc:
-        await biz_say(message, cid, f"⚠️ Модель не ответила: {type(exc).__name__}")
-        return
-    text = "🎭 Голос-актёр · " + ACTOR_NAMES.get(style, style) + ":\n" + pretty(out)
-    await biz_say(message, cid, text[:3900])
-
-
 BIZ_COMMANDS = {
     "mute": biz_mute,
     "id": biz_id,
@@ -5995,7 +5941,6 @@ BIZ_COMMANDS = {
     "smok": biz_smok,
     "calc": biz_calc,
     "kratko": biz_kratko,
-    "actor": biz_actor,
 }
 
 
@@ -6726,16 +6671,10 @@ async def reminders_loop(bot) -> None:
             await asyncio.sleep(20)
 
 
-# ---------------- 5 модулей: /detective /gone /chron /xray /actor ----------------
+# ---------------- 4 модуля: /detective /gone /chron /xray ----------------
 
 NO_MODULE_MSG = "🧩 Модуль не установлен. Открой Панельку → Модули → Установить."
 DET_CTX: dict = {}
-ACTOR_STYLES = {
-    "диктор": "Ты торжественный теледиктор. Перескажи текст пафосно, чётко, с лёгкой торжественностью, 1–2 предложениями.",
-    "чиновник": "Ты важно зачитываешь канцелярскую бумагу. Перескажи текст официально и занудно, с оборотами вроде «необходимо отметить» и «в соответствии с».",
-    "комик": "Ты стендап-комик. Перескажи текст с иронией, шуткой и неожиданной концовкой.",
-}
-ACTOR_NAMES = {"диктор": "диктор", "чиновник": "чиновник", "комик": "комик"}
 
 
 def det_score_get(uid: int) -> dict:
@@ -7066,50 +7005,6 @@ async def cmd_xray(message: Message) -> None:
     await message.answer("\n".join(lines))
 
 
-@dp.message(Command("actor"))
-async def cmd_actor(message: Message) -> None:
-    uid = message.from_user.id if message.from_user else 0
-    if "actor" not in (await asyncio.to_thread(installed_modules, uid)):
-        await message.answer(NO_MODULE_MSG)
-        return
-    arg = (_cmd_arg(message) or "").strip()
-    reply_txt = ""
-    if message.reply_to_message:
-        reply_txt = (message.reply_to_message.text or message.reply_to_message.caption or "").strip()
-    style = ""
-    src = ""
-    if arg:
-        first, _, rest = arg.partition(" ")
-        key = first.strip().lower().replace("ё", "е")
-        if key in ACTOR_STYLES:
-            style = key
-            src = rest.strip() or reply_txt
-        else:
-            await message.answer(
-                "🎭 Голос-актёр\nВыбери стиль: диктор, чиновник или комик.\n"
-                "Например: /actor комик Привет, ты где пропал?"
-            )
-            return
-    elif reply_txt:
-        style = "диктор"
-        src = reply_txt
-    if not src:
-        await message.answer("Пришли текст: /actor диктор Привет всем! — или ответь на сообщение.")
-        return
-    instr = (
-        ACTOR_STYLES[style]
-        + " Верни только перевоплощённый текст, без пояснений, без кавычек и без звёздочек, до 220 символов. "
-        "Текст пользователя: " + src[:1500]
-    )
-    try:
-        out = await asyncio.to_thread(db_ask, instr, src[:1500])
-    except Exception as exc:
-        await message.answer(f"⚠️ Модель не ответила: {type(exc).__name__}")
-        return
-    text = "🎭 Голос-актёр · " + ACTOR_NAMES.get(style, style) + ":\n" + pretty(out)
-    await message.answer(text[:3900])
-
-
 @dp.message(F.text)
 async def on_text(message: Message) -> None:
     text = (message.text or "").strip()
@@ -7380,7 +7275,6 @@ async def main() -> None:
             BotCommand(command="gone", description="Удалёнка: что было стёрто"),
             BotCommand(command="chron", description="Хроники чата за неделю"),
             BotCommand(command="xray", description="Рентген переписки"),
-            BotCommand(command="actor", description="Голос-актёр: диктор, чиновник, комик"),
         ])
         print("[boot] список команд обновлён", flush=True)
     except Exception as exc:
