@@ -9,6 +9,7 @@ import random
 import secrets
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import List
 
 
@@ -125,7 +126,7 @@ if not GEMINI_API_KEY:
 
 client = genai.Client(
     api_key=GEMINI_API_KEY,
-    http_options=types.HttpOptions(timeout=30000),
+    http_options=types.HttpOptions(timeout=12000),
 )
 
 dp = Dispatcher()
@@ -848,7 +849,7 @@ async def send_menu(message: Message, note: str = "") -> None:
                 caption=caption[:1024],
                 parse_mode="HTML",
                 reply_markup=keyboard,
-            ), timeout=10)
+            ), timeout=8)
         else:
             photo = MENU_IMAGE
             try:
@@ -864,7 +865,7 @@ async def send_menu(message: Message, note: str = "") -> None:
                 caption=caption[:1024],
                 parse_mode="HTML",
                 reply_markup=keyboard,
-            ), timeout=10)
+            ), timeout=8)
             try:
                 if getattr(sent, "photo", None):
                     MENU_FILE_ID = sent.photo[-1].file_id
@@ -882,7 +883,7 @@ async def send_menu(message: Message, note: str = "") -> None:
         print(f"[menu] фото не ушло: {type(exc).__name__}: {exc}", flush=True)
     try:
         sent = await asyncio.wait_for(
-            message.answer(caption, parse_mode="HTML", reply_markup=keyboard), timeout=15
+            message.answer(caption, parse_mode="HTML", reply_markup=keyboard), timeout=10
         )
     except Exception as exc:
         print(f"[menu] текст не ушёл: {type(exc).__name__}: {exc}", flush=True)
@@ -962,14 +963,16 @@ async def maybe_auto_reply(message: Message) -> None:
     AUTO_LAST[message.chat.id] = now
 
     if afk_on and not ai_on:
-        reply = afk_text(int(owner_id))
+        reply = await asyncio.to_thread(afk_text, int(owner_id))
     else:
         fmt_hint = {
             "short": "Ответь максимально коротко, одно-два предложения.",
             "formal": "Ответь официально, без смайликов.",
         }.get(st.get("format", "text"), "")
-        extra = " ".join(x for x in (module_instruction(int(owner_id)), fmt_hint, st.get("prompt", "")) if x)
-        lang_extra = language_prompt_for(owner_id) if owner_id else ""
+        extra = await asyncio.to_thread(
+            lambda: " ".join(x for x in (module_instruction(int(owner_id)), fmt_hint, st.get("prompt", "")) if x)
+        )
+        lang_extra = await asyncio.to_thread(language_prompt_for, owner_id) if owner_id else ""
         instruction = SYSTEM_PROMPT + ("\n" + extra if extra else "") + ("\n\n" + lang_extra if lang_extra else "")
         try:
             reply = await asyncio.to_thread(
@@ -1236,8 +1239,10 @@ async def answer_with_model(message: Message, text: str) -> None:
         for role, value in history
         if value
     ]
-    instruction = AGGRO_PROMPT if mode == "aggro" else system_prompt_for(uid)
-    instruction += "\nСейчас " + yek_now_label() + " по Екатеринбургу (UTC+5). Если спрашивают время или дату, отвечай этим."
+    def _ask_sync():
+        instruction = AGGRO_PROMPT if mode == "aggro" else system_prompt_for(uid)
+        instruction += "\nСейчас " + yek_now_label() + " по Екатеринбургу (UTC+5). Если спрашивают время или дату, отвечай этим."
+        return ask_model([types.Part.from_text(text=text)], past, instruction)
 
     try:
         await asyncio.wait_for(
@@ -1250,7 +1255,7 @@ async def answer_with_model(message: Message, text: str) -> None:
     except Exception:
         pass
     try:
-        reply = await asyncio.to_thread(ask_model, [types.Part.from_text(text=text)], past, instruction)
+        reply = await asyncio.to_thread(_ask_sync)
         try:
             log_bg("ask_ok", str(uid))
         except Exception:
@@ -1474,15 +1479,15 @@ async def cmd_start_action(message: Message) -> None:
     elif arg.startswith("moff_"):
         mid = arg[5:]
         if mid in MODULES:
-            save_modules(uid, [m for m in installed_modules(uid) if m != mid])
+            await asyncio.to_thread(save_modules, uid, [m for m in await asyncio.to_thread(installed_modules, uid) if m != mid])
             note = f"«🧩 Модуль {MODULES[mid][0]} удалён»"
     elif arg.startswith("mod_"):
         mid = arg[4:]
         if mid in MODULES:
-            mods = installed_modules(uid)
+            mods = (await asyncio.to_thread(installed_modules, uid))
             if mid not in mods:
                 mods.append(mid)
-            save_modules(uid, mods)
+            await asyncio.to_thread(save_modules, uid, mods)
             note = f"«🧩 Модуль {MODULES[mid][0]} установлен»"
     elif arg.startswith("media_"):
         await send_media_by_id(message, arg[6:])
@@ -2916,7 +2921,7 @@ async def spy_notify(bot, message, owner, owner_id, from_me, peer_username, peer
 @dp.message(Command("spy"))
 async def cmd_spy(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
-    if "spy" not in installed_modules(uid):
+    if "spy" not in (await asyncio.to_thread(installed_modules, uid)):
         await message.answer("🧩 Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     arg = (_cmd_arg(message) or "").strip()
@@ -3311,7 +3316,7 @@ async def cmd_top(message: Message) -> None:
         return
     target = nicks[0]
     try:
-        store.log_event("h_top", str(uid) + ":" + target[:40])
+        log_bg("h_top", str(uid) + ":" + target[:40])
     except Exception:
         pass
     rep = await asyncio.to_thread(top_report, target, 0)
@@ -3871,18 +3876,18 @@ async def recheck_connection(cid: str) -> None:
         return
     try:
         conn = await bot.get_business_connection(business_connection_id=cid)
-        store.log_event("recheck_" + ("on" if conn.is_enabled else "off")
+        log_bg("recheck_" + ("on" if conn.is_enabled else "off")
                         + "_reply_" + ("1" if getattr(conn, "can_reply", False) else "0"), cid)
         print(f"[recheck] {cid} enabled={conn.is_enabled} can_reply={conn.can_reply}", flush=True)
     except Exception as exc:
-        store.log_event("recheck_error", cid)
+        log_bg("recheck_error", cid)
         print(f"[recheck] {cid} ошибка: {type(exc).__name__}", flush=True)
 
 
 async def _save_connection_event(connection) -> None:
     print(f"[business] connection {connection.id} user={connection.user.id} @{connection.user.username} enabled={connection.is_enabled}", flush=True)
     try:
-        store.log_event("conn_" + ("on" if connection.is_enabled else "off")
+        log_bg("conn_" + ("on" if connection.is_enabled else "off")
                         + "_reply_" + ("1" if getattr(connection, "can_reply", False) else "0"),
                         connection.id)
     except Exception:
@@ -3910,7 +3915,7 @@ async def _save_connection_event(connection) -> None:
             print(f"[business] сохранение не удалось (попытка {attempt + 1}): "
                   f"{type(exc).__name__}: {str(exc)[:160]}", flush=True)
             try:
-                store.log_event("conn_save_error_" + type(exc).__name__, connection.id)
+                log_bg("conn_save_error_" + type(exc).__name__, connection.id)
             except Exception:
                 pass
             try:
@@ -3920,7 +3925,7 @@ async def _save_connection_event(connection) -> None:
             await asyncio.sleep(0.5)
     if saved:
         try:
-            store.log_event("conn_saved", connection.id)
+            log_bg("conn_saved", connection.id)
         except Exception:
             pass
         try:
@@ -3965,7 +3970,7 @@ async def media_download_save(bot, mid: int, file_id: str, mime: str) -> bool:
         f = await bot.get_file(file_id)
     except Exception as exc:
         try:
-            store.log_event("media_get_" + type(exc).__name__, str(mid))
+            log_bg("media_get_" + type(exc).__name__, str(mid))
         except Exception:
             pass
         return False
@@ -3974,7 +3979,7 @@ async def media_download_save(bot, mid: int, file_id: str, mime: str) -> bool:
         await bot.download_file(f.file_path, destination=buf)
     except Exception as exc:
         try:
-            store.log_event("media_dl_" + type(exc).__name__, str(mid))
+            log_bg("media_dl_" + type(exc).__name__, str(mid))
         except Exception:
             pass
         return False
@@ -3987,7 +3992,7 @@ async def media_download_save(bot, mid: int, file_id: str, mime: str) -> bool:
         )
     except Exception as exc:
         try:
-            store.log_event("media_save_" + type(exc).__name__, str(mid))
+            log_bg("media_save_" + type(exc).__name__, str(mid))
         except Exception:
             pass
         return False
@@ -4047,7 +4052,7 @@ async def backfill_media(bot) -> None:
             print(f"[backfill] сохранено {ok}, ошибок {fail}", flush=True)
         print(f"[backfill] готово: ok={ok}, fail={fail}", flush=True)
         try:
-            store.log_event("media_backfill", f"ok={ok} fail={fail}")
+            log_bg("media_backfill", f"ok={ok} fail={fail}")
         except Exception:
             pass
     finally:
@@ -4075,7 +4080,7 @@ async def resave_media(bot) -> None:
             await asyncio.sleep(0.2)
         print(f"[resave] готово: ok={ok}, fail={fail}", flush=True)
         try:
-            store.log_event("media_resave", f"ok={ok} fail={fail}")
+            log_bg("media_resave", f"ok={ok} fail={fail}")
         except Exception:
             pass
         store.set_setting(0, "media_resave_v2", "1")
@@ -4101,7 +4106,7 @@ async def biz_delete(message: Message, cid: str, ids) -> bool:
             ok = False
             print(f"[del] не удалилось {mid}: {type(exc).__name__}", flush=True)
             try:
-                store.log_event("del_fail_" + type(exc).__name__, cid)
+                log_bg("del_fail_" + type(exc).__name__, cid)
             except Exception:
                 pass
     return ok
@@ -4110,7 +4115,7 @@ async def biz_delete(message: Message, cid: str, ids) -> bool:
 async def _drop_cmd(message: Message, cid: str) -> None:
     if not await biz_delete(message, cid, [message.message_id]):
         try:
-            store.log_event("drop_fail", cid)
+            log_bg("drop_fail", cid)
         except Exception:
             pass
 
@@ -4122,14 +4127,14 @@ async def biz_say(message: Message, cid: str, text: str, kb=None) -> bool:
             message.chat.id, text, business_connection_id=cid, parse_mode="HTML", reply_markup=kb
         )
         try:
-            store.log_event("say_ok", cid)
+            log_bg("say_ok", cid)
         except Exception:
             pass
         return True
     except Exception as exc:
         print(f"[cmd] ответ не отправлен: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
         try:
-            store.log_event("say_fail_" + type(exc).__name__, cid)
+            log_bg("say_fail_" + type(exc).__name__, cid)
         except Exception:
             pass
         return False
@@ -4154,7 +4159,7 @@ MUTE_ONLY_OWNER = "Всё для тебя, но сегодня ты в игно�
 
 @dp.business_message(Command("mute"))
 async def biz_mute(message: Message) -> None:
-    store.log_event("h_mute", "")
+    log_bg("h_mute", "")
     cid = message.business_connection_id
     if not cid:
         return
@@ -4172,7 +4177,7 @@ async def biz_mute(message: Message) -> None:
         done = True
     except Exception as exc:
         try:
-            store.log_event("mute_fail_" + type(exc).__name__, cid)
+            log_bg("mute_fail_" + type(exc).__name__, cid)
         except Exception:
             pass
     await _drop_cmd(message, cid)
@@ -4227,7 +4232,7 @@ async def cb_biz_unmute(cq: CallbackQuery) -> None:
 
 @dp.business_message(Command("id"))
 async def biz_id(message: Message) -> None:
-    store.log_event("h_id", "")
+    log_bg("h_id", "")
     cid = message.business_connection_id
     if not cid:
         return
@@ -4239,7 +4244,7 @@ async def biz_id(message: Message) -> None:
 
 @dp.business_message(Command("lan"))
 async def biz_lan(message: Message) -> None:
-    store.log_event("h_lan", "")
+    log_bg("h_lan", "")
     cid = message.business_connection_id
     if not cid:
         return
@@ -4264,7 +4269,7 @@ async def biz_lan(message: Message) -> None:
 
 @dp.business_message(Command("online"))
 async def biz_online(message: Message) -> None:
-    store.log_event("h_online", "")
+    log_bg("h_online", "")
     cid = message.business_connection_id
     if not cid:
         return
@@ -4277,7 +4282,7 @@ async def biz_online(message: Message) -> None:
         except Exception as exc:
             print(f"[online] точку не отправить: {type(exc).__name__}", flush=True)
             try:
-                store.log_event("online_fail_" + type(exc).__name__, cid)
+                log_bg("online_fail_" + type(exc).__name__, cid)
             except Exception:
                 pass
             return
@@ -4287,7 +4292,7 @@ async def biz_online(message: Message) -> None:
 
 @dp.business_message(Command("stat"))
 async def biz_stat(message: Message) -> None:
-    store.log_event("h_stat", "")
+    log_bg("h_stat", "")
     cid = message.business_connection_id
     if not cid:
         return
@@ -4395,7 +4400,7 @@ async def chat500_send(answer, uid: int, args: str) -> None:
 @dp.message(Command("chat500"))
 async def cmd_chat500(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
-    if "chat500" not in installed_modules(uid):
+    if "chat500" not in (await asyncio.to_thread(installed_modules, uid)):
         await message.answer("«🧩 Модуль не установлен. Открой Панельку → Модули → Установить.»")
         return
     await _drop_or_noop(message)
@@ -4412,7 +4417,7 @@ async def biz_chat500(message: Message) -> None:
     if not owner or int(sender) != int(owner):
         return
     await _drop_cmd(message, cid)
-    if "chat500" not in installed_modules(owner):
+    if "chat500" not in (await asyncio.to_thread(installed_modules, owner)):
         await biz_say(message, cid, "🧩 Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     async def answer(text: str) -> None:
@@ -4515,7 +4520,7 @@ def mistik_names(uid: int, args: str):
 @dp.message(Command("mistik"))
 async def cmd_mistik(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
-    if "mistik" not in installed_modules(uid):
+    if "mistik" not in (await asyncio.to_thread(installed_modules, uid)):
         await message.answer("Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     a, b = mistik_names(uid, _cmd_arg(message))
@@ -4539,7 +4544,7 @@ async def biz_mistik(message: Message) -> None:
     if not owner or int(sender) != int(owner):
         return
     await _drop_cmd(message, cid)
-    if "mistik" not in installed_modules(owner):
+    if "mistik" not in (await asyncio.to_thread(installed_modules, owner)):
         await biz_say(message, cid, "Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     info = {}
@@ -4687,7 +4692,7 @@ def vizit_art(text: str) -> str:
 @dp.message(Command("vizit"))
 async def cmd_vizit(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
-    if "vizit" not in installed_modules(uid):
+    if "vizit" not in (await asyncio.to_thread(installed_modules, uid)):
         await message.answer("\U0001F9E9 Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     raw = _cmd_arg(message)
@@ -4695,7 +4700,7 @@ async def cmd_vizit(message: Message) -> None:
         await message.answer("Пришли слово или фразу: /vizit люблю")
         return
     try:
-        store.log_event("h_vizit", str(uid))
+        log_bg("h_vizit", str(uid))
     except Exception:
         pass
     art = vizit_art(raw)
@@ -4715,7 +4720,7 @@ async def biz_vizit(message: Message) -> None:
     if not owner or int(sender) != int(owner):
         return
     await _drop_cmd(message, cid)
-    if "vizit" not in installed_modules(owner):
+    if "vizit" not in (await asyncio.to_thread(installed_modules, owner)):
         await biz_say(message, cid, "\U0001F9E9 Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     raw = _cmd_arg(message)
@@ -4727,7 +4732,7 @@ async def biz_vizit(message: Message) -> None:
         await biz_say(message, cid, "Пришли слово или фразу: /vizit люблю")
         return
     try:
-        store.log_event("h_vizit_biz", cid)
+        log_bg("h_vizit_biz", cid)
     except Exception:
         pass
     await biz_say(message, cid, art)
@@ -4769,10 +4774,10 @@ async def biz_smok(message: Message) -> None:
     try:
         store.mark_burn(cid, message.chat.id, int(mid))
         ok = True
-        store.log_event("smok_ok", cid)
+        log_bg("smok_ok", cid)
     except Exception as exc:
         try:
-            store.log_event("smok_fail_" + type(exc).__name__, cid)
+            log_bg("smok_fail_" + type(exc).__name__, cid)
         except Exception:
             pass
     try:
@@ -4816,7 +4821,7 @@ async def loving_send(uid: int) -> str:
             raise RuntimeError("пусто")
     except Exception:
         try:
-            store.log_event("loving_fail", str(uid))
+            log_bg("loving_fail", str(uid))
         except Exception:
             pass
         return ""
@@ -4826,10 +4831,10 @@ async def loving_send(uid: int) -> str:
 @dp.message(Command("loving"))
 async def cmd_loving(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
-    if "loving" not in installed_modules(uid):
+    if "loving" not in (await asyncio.to_thread(installed_modules, uid)):
         await message.answer("\U0001F9E9 Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
-    store.log_event("h_loving", str(uid))
+    log_bg("h_loving", str(uid))
     text = await loving_send(uid)
     if not text:
         await message.answer("Не получилось написать признание, попробуй ещё раз.")
@@ -4847,11 +4852,11 @@ async def biz_loving(message: Message) -> None:
     if not owner or int(sender) != int(owner):
         return
     await _drop_cmd(message, cid)
-    if "loving" not in installed_modules(owner):
+    if "loving" not in (await asyncio.to_thread(installed_modules, owner)):
         await biz_say(message, cid, "\U0001F9E9 Модуль не установлен. Открой Панельку → Модули → Установить.")
         return
     try:
-        store.log_event("h_loving_biz", cid)
+        log_bg("h_loving_biz", cid)
     except Exception:
         pass
     text = await loving_send(owner)
@@ -4956,7 +4961,7 @@ async def biz_calc(message: Message) -> None:
         await biz_say(message, cid, "Напиши пример: /calc 2+2*2")
         return
     try:
-        store.log_event("h_calc_biz", cid)
+        log_bg("h_calc_biz", cid)
     except Exception:
         pass
     try:
@@ -5012,7 +5017,7 @@ async def biz_kratko(message: Message) -> None:
         await biz_say(message, cid, "↩️ Ответь командой /kratko на сообщение, которое нужно сократить.")
         return
     try:
-        store.log_event("h_kratko_biz", cid)
+        log_bg("h_kratko_biz", cid)
     except Exception:
         pass
     try:
@@ -5033,7 +5038,7 @@ async def cmd_boll(message: Message) -> None:
         await message.answer("Напиши вопрос: /boll почему небо синее")
         return
     try:
-        store.log_event("h_boll", str(uid))
+        log_bg("h_boll", str(uid))
     except Exception:
         pass
     try:
@@ -5061,7 +5066,7 @@ async def biz_boll(message: Message) -> None:
         await biz_say(message, cid, "Напиши вопрос: /boll почему небо синее")
         return
     try:
-        store.log_event("h_boll_biz", cid)
+        log_bg("h_boll_biz", cid)
     except Exception:
         pass
     try:
@@ -5278,7 +5283,7 @@ async def cmd_trans(message: Message) -> None:
         return
     # диалоги, где цель сама владелец подключения, не берём: имени владельца в all_dialogs нет
     try:
-        store.log_event("h_trans", str(uid) + ":" + target[:40])
+        log_bg("h_trans", str(uid) + ":" + target[:40])
     except Exception:
         pass
     blocks = []
@@ -5315,7 +5320,7 @@ async def cmd_last(message: Message) -> None:
         await message.answer("Пришли юзернейм: /last @ник")
         return
     try:
-        store.log_event("h_last", str(uid) + ":" + target[:40])
+        log_bg("h_last", str(uid) + ":" + target[:40])
     except Exception:
         pass
     rep = await asyncio.to_thread(last_report, target)
@@ -5441,7 +5446,7 @@ async def cmd_when(message: Message) -> None:
         await message.answer("Пришли юзернейм: /when @ник")
         return
     try:
-        store.log_event("h_when", str(uid) + ":" + target[:40])
+        log_bg("h_when", str(uid) + ":" + target[:40])
     except Exception:
         pass
     rep = await asyncio.to_thread(when_report, target)
@@ -5484,7 +5489,7 @@ async def cmd_words(message: Message) -> None:
         await message.answer("Пришли юзернейм: /words @ник")
         return
     try:
-        store.log_event("h_words", str(uid) + ":" + target[:40])
+        log_bg("h_words", str(uid) + ":" + target[:40])
     except Exception:
         pass
     top = await asyncio.to_thread(words_report, target)
@@ -5507,7 +5512,7 @@ async def cb_mistik(cq: CallbackQuery) -> None:
         await cq.answer("Гадание устарело, пришли /mistik заново", show_alert=True)
         return
     uid = cq.from_user.id if cq.from_user else 0
-    if "mistik" not in installed_modules(uid):
+    if "mistik" not in (await asyncio.to_thread(installed_modules, uid)):
         await cq.answer("Модуль не установлен", show_alert=True)
         return
     text = mistik_text(mode, ctx)
@@ -5527,7 +5532,7 @@ async def _drop_or_noop(message: Message) -> None:
 
 @dp.business_message(Command("sovet"))
 async def biz_sovet(message: Message) -> None:
-    store.log_event("h_sovet", "")
+    log_bg("h_sovet", "")
     cid = message.business_connection_id
     if not cid:
         return
@@ -5674,7 +5679,7 @@ async def biz_heart100(message: Message) -> None:
         owner = uid
     peer = int(message.chat.id)
     await _drop_cmd(message, cid)
-    if "heart100" not in installed_modules(uid):
+    if "heart100" not in (await asyncio.to_thread(installed_modules, uid)):
         await biz_say(message, cid, "Модуль не установлен: включите Heart 100 во вкладке «Модули».")
         return
     if peer == int(owner):
@@ -5845,7 +5850,7 @@ async def biz_friend100(message: Message) -> None:
         owner = uid
     peer = int(message.chat.id)
     await _drop_cmd(message, cid)
-    if "friend100" not in installed_modules(uid):
+    if "friend100" not in (await asyncio.to_thread(installed_modules, uid)):
         await biz_say(message, cid, "Модуль не установлен: включите Friend 100 во вкладке «Модули».")
         return
     if peer == int(owner):
@@ -5950,7 +5955,7 @@ async def on_business_message(message: Message) -> None:
         print(f"[business] КРАШ: {type(exc).__name__}: {str(exc)[:200]}", flush=True)
         traceback.print_exc()
         try:
-            store.log_event("biz_error_" + type(exc).__name__, str(message.business_connection_id or "")[:60])
+            log_bg("biz_error_" + type(exc).__name__, str(message.business_connection_id or "")[:60])
         except Exception:
             pass
 
@@ -6016,7 +6021,7 @@ async def _handle_business_message(message: Message) -> None:
         pass
     muted = None
     try:
-        muted = store.mute_for(owner_id, cid, message.chat.id)
+        muted = await asyncio.to_thread(store.mute_for, owner_id, cid, message.chat.id)
     except Exception:
         muted = None
     peer_msg = bool(sender) and int(sender.id) == int(message.chat.id)
@@ -6024,7 +6029,7 @@ async def _handle_business_message(message: Message) -> None:
         gone = await biz_delete(message, cid, [message.message_id])
         print(f"[mute] сообщение от {message.chat.id} удалено={gone}", flush=True)
         try:
-            store.log_event("mute_del_ok" if gone else "mute_del_fail", cid)
+            log_bg("mute_del_ok" if gone else "mute_del_fail", cid)
         except Exception:
             pass
         return
@@ -6756,7 +6761,7 @@ def det_store(uid: int, item: dict):
 @dp.message(Command("detective"))
 async def cmd_detective(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
-    if "detective" not in installed_modules(uid):
+    if "detective" not in (await asyncio.to_thread(installed_modules, uid)):
         await message.answer(NO_MODULE_MSG)
         return
     item = await asyncio.to_thread(det_build, uid)
@@ -6774,7 +6779,7 @@ async def cb_detective(cq: CallbackQuery) -> None:
     if not uid or len(parts) < 2:
         await cq.answer()
         return
-    if "detective" not in installed_modules(uid):
+    if "detective" not in (await asyncio.to_thread(installed_modules, uid)):
         await cq.answer("Модуль не установлен", show_alert=True)
         return
     if parts[1] == "new":
@@ -6843,7 +6848,7 @@ def gone_rows(uid: int, peer: str = "", limit: int = 20) -> list:
 @dp.message(Command("gone"))
 async def cmd_gone(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
-    if "gone" not in installed_modules(uid):
+    if "gone" not in (await asyncio.to_thread(installed_modules, uid)):
         await message.answer(NO_MODULE_MSG)
         return
     nicks = watch_parse_targets(_cmd_arg(message))
@@ -6884,7 +6889,7 @@ def _top_words(rows, limit: int = 5) -> list:
 @dp.message(Command("chron"))
 async def cmd_chron(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
-    if "chron" not in installed_modules(uid):
+    if "chron" not in (await asyncio.to_thread(installed_modules, uid)):
         await message.answer(NO_MODULE_MSG)
         return
     nicks = watch_parse_targets(_cmd_arg(message))
@@ -6937,7 +6942,7 @@ async def cmd_chron(message: Message) -> None:
 @dp.message(Command("xray"))
 async def cmd_xray(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
-    if "xray" not in installed_modules(uid):
+    if "xray" not in (await asyncio.to_thread(installed_modules, uid)):
         await message.answer(NO_MODULE_MSG)
         return
     nicks = watch_parse_targets(_cmd_arg(message))
@@ -7011,7 +7016,7 @@ async def cmd_xray(message: Message) -> None:
 @dp.message(Command("actor"))
 async def cmd_actor(message: Message) -> None:
     uid = message.from_user.id if message.from_user else 0
-    if "actor" not in installed_modules(uid):
+    if "actor" not in (await asyncio.to_thread(installed_modules, uid)):
         await message.answer(NO_MODULE_MSG)
         return
     arg = (_cmd_arg(message) or "").strip()
@@ -7194,6 +7199,12 @@ async def boot_diag(tag: str) -> None:
 
 async def main() -> None:
     print("[boot] старт процесса, версия " + BOT_VERSION, flush=True)
+    try:
+        asyncio.get_running_loop().set_default_executor(
+            ThreadPoolExecutor(max_workers=48, thread_name_prefix="mt")
+        )
+    except Exception:
+        pass
     await boot_diag("start")
     def _auto_exit():
         print("[boot] плановый выход по таймеру (330 мин), жду перезапуска", flush=True)

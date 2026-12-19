@@ -3,6 +3,7 @@
 import base64
 import json
 import os
+import queue
 import threading
 import time
 import zlib
@@ -13,52 +14,108 @@ from psycopg.rows import dict_row
 
 DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
 
-_lock = threading.Lock()
-_conn = None
+_POOL = None
+_POOL_GUARD = threading.Lock()
+_POOL_MAX = 8
+_POOL_SLOTS = threading.BoundedSemaphore(_POOL_MAX)
 
 
 def _use_db() -> bool:
     return bool(DATABASE_URL)
 
 
+def _open_conn():
+    return psycopg.connect(
+        DATABASE_URL,
+        row_factory=dict_row,
+        autocommit=True,
+        connect_timeout=10,
+        keepalives=1,
+        keepalives_idle=30,
+        keepalives_interval=10,
+        keepalives_count=5,
+        options="-c statement_timeout=20000",
+        application_name="gamma-bot",
+    )
+
+
 def connect():
-    global _conn
-    if _conn is None or getattr(_conn, "closed", False):
-        _conn = psycopg.connect(
-            DATABASE_URL,
-            row_factory=dict_row,
-            autocommit=True,
-            connect_timeout=10,
-            keepalives=1,
-            keepalives_idle=30,
-            keepalives_interval=10,
-            keepalives_count=5,
-            options="-c statement_timeout=20000",
-            application_name="gamma-bot",
-        )
-    return _conn
+    """Новое отдельное подключение (для скриптов и разовых задач)."""
+    return _open_conn()
+
+
+def _pool_queue():
+    global _POOL
+    if _POOL is None:
+        with _POOL_GUARD:
+            if _POOL is None:
+                _POOL = queue.LifoQueue()
+    return _POOL
+
+
+def _drop_conn(conn) -> None:
+    try:
+        conn.close()
+    except Exception:
+        pass
 
 
 def _reset_conn():
-    global _conn
+    """Закрывает простаивающие подключения пула; активные закроются при возврате."""
+    q = _POOL
+    if q is None:
+        return
+    while True:
+        try:
+            conn = q.get_nowait()
+        except queue.Empty:
+            break
+        _drop_conn(conn)
+
+
+def _acquire():
+    _POOL_SLOTS.acquire()
     try:
-        if _conn is not None:
-            _conn.close()
+        q = _pool_queue()
+        while True:
+            try:
+                conn = q.get_nowait()
+            except queue.Empty:
+                return _open_conn()
+            if getattr(conn, "closed", False) or getattr(conn, "broken", False):
+                _drop_conn(conn)
+                continue
+            return conn
     except Exception:
-        pass
-    _conn = None
+        _POOL_SLOTS.release()
+        raise
+
+
+def _release(conn, broken: bool = False) -> None:
+    try:
+        if broken or getattr(conn, "closed", False) or getattr(conn, "broken", False):
+            _drop_conn(conn)
+        else:
+            try:
+                _pool_queue().put_nowait(conn)
+            except Exception:
+                _drop_conn(conn)
+    finally:
+        _POOL_SLOTS.release()
 
 
 def _rows(sql, params=()):
-    with _lock:
-        conn = connect()
-        try:
-            with conn.cursor() as cur:
-                cur.execute(sql, params)
-                return cur.fetchall() or []
-        except Exception:
-            _reset_conn()
-            raise
+    conn = _acquire()
+    broken = False
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql, params)
+            return cur.fetchall() or []
+    except Exception:
+        broken = True
+        raise
+    finally:
+        _release(conn, broken)
 
 
 def _one(sql, params=()):
@@ -67,14 +124,16 @@ def _one(sql, params=()):
 
 
 def _write(sql, params=()):
-    with _lock:
-        conn = connect()
-        try:
-            with conn.cursor() as cur:
-                cur.execute(sql, params)
-        except Exception:
-            _reset_conn()
-            raise
+    conn = _acquire()
+    broken = False
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql, params)
+    except Exception:
+        broken = True
+        raise
+    finally:
+        _release(conn, broken)
     return True
 
 
