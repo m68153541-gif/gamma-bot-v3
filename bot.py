@@ -105,9 +105,9 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS or store.is_admin_uid(uid)
     except Exception:
         return int(uid or 0) in ADMIN_IDS
-BOT_VERSION = "3.6.1"
+BOT_VERSION = "3.7.0"
 
-MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v28/?v=1").strip()
+MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v29/?v=1").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
 HEARTBEAT_KEY = (os.getenv("HEARTBEAT_KEY") or "heartbeat").strip()
 MIRRORS_OFF = (os.getenv("MIRRORS_OFF") or "").strip().lower() in ("1", "true", "yes", "on")
@@ -231,6 +231,11 @@ MODULES = {
     "vizit": ("Визуал", "Рисует слово крупными блоками в рамке.", "/vizit люблю"),
     "loving": ("Любовное письмо", "Красивое признание в любви до 150 символов.", "/loving"),
     "spy": ("Слежка", "Уведомляет, когда выбранный человек кому-то пишет: ник собеседника и сообщение.", "/spy @ник"),
+    "detective": ("Архивный детектив", "Викторина по вашей переписке: кто написал фразу, очки и серии.", "/detective"),
+    "gone": ("Удалёнка", "Показывает удалённые сообщения в чате.", "/gone @ник"),
+    "chron": ("Хроники чата", "Итоги недели: топ слов, самый активный день, кто кого переписал.", "/chron @ник"),
+    "xray": ("Рентген переписки", "Кто чаще начинает разговор, средняя длина, вопросы и частые темы.", "/xray @ник"),
+    "actor": ("Голос-актёр", "Перевоплощает текст в стиле диктора, чиновника или комика.", "/actor диктор текст"),
 }
 
 
@@ -388,7 +393,25 @@ def commands_text(connected: bool) -> str:
         "«/calc 2+2*2» — калькулятор\n"
         "«/kratko …» — кратко пересказать текст\n"
         "«/when @ник» — режим дня человека по базе\n"
-        "«/words @ник» — любимые слова человека по базе"
+        "«/words @ник» — любимые слова человека по базе\n"
+        "<b>«Слежка»</b>\n"
+        "«/night @ник» — ночной дозор: кто пишет после полуночи\n"
+        "«/echo @ник» — эхо: уведомления и сводка, с кем общается\n"
+        "«/ghost @ник» — ловит удалённые сообщения\n"
+        "«/top @ник» — топ собеседников и часы активности\n"
+        "«/mood @ник» — барометр настроения раз в день\n"
+        "<b>«Полезное»</b>\n"
+        "«/digest» — сводка переписок за сутки\n"
+        "«/find слово [@ник]» — поиск по архиву\n"
+        "«/sum @ник» — пересказ последних сообщений\n"
+        "«/remind текст 18:00» — напоминание\n"
+        "«/later @ник» — напомнит вернуться к диалогу\n"
+        "<b>«Модули»</b>\n"
+        "«/detective» — архивный детектив (викторина)\n"
+        "«/gone [@ник]» — удалёнка: что было стёрто\n"
+        "«/chron @ник» — хроники чата за неделю\n"
+        "«/xray @ник» — рентген переписки\n"
+        "«/actor стиль текст» — голос-актёр: диктор, чиновник, комик"
     )
 
 
@@ -2833,6 +2856,10 @@ async def spy_notify(bot, message, owner, owner_id, from_me, peer_username, peer
             await bot.send_message(int(uid), note, reply_markup=spy_off_kb())
         except Exception:
             pass
+    try:
+        await watch_notify_modes(bot, author, label, snippet)
+    except Exception:
+        pass
 
 
 @dp.message(Command("spy"))
@@ -2878,6 +2905,422 @@ async def cb_spy_off(cq: CallbackQuery) -> None:
     except Exception:
         pass
     await cq.answer("Слежка отключена")
+
+
+# ---------------- 5 команд-слежек: /night /echo /ghost /top /mood ----------------
+
+WATCH_MODES = ("night", "echo", "ghost", "mood")
+WATCH_TITLES = {
+    "night": "🌙 Ночной дозор",
+    "echo": "🔁 Эхо",
+    "ghost": "👻 Исчезновение",
+    "mood": "🌡 Барометр настроения",
+}
+WATCH_BTN = {
+    "night": "Отключить ночной дозор",
+    "echo": "Отключить эхо",
+    "ghost": "Отключить исчезновение",
+    "mood": "Отключить барометр",
+}
+MSK_TZ = _tz(timedelta(hours=3))
+WATCH_MEM: dict = {}
+
+
+def watch_kb(mode: str):
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text=WATCH_BTN.get(mode, "Отключить"), callback_data="woff:" + mode)
+    ]])
+
+
+def _watch_name(raw) -> str:
+    s = str(raw or "").strip().lower()
+    if s in ("all", "*", "все"):
+        return "all"
+    return spy_norm_name(s)
+
+
+def watch_user_map(uid: int) -> dict:
+    out = {m: [] for m in WATCH_MODES}
+    try:
+        raw = store.get_setting(int(uid), "watch_modes", "") or "{}"
+        data = json.loads(raw)
+    except Exception:
+        data = {}
+    if isinstance(data, dict):
+        for m in WATCH_MODES:
+            arr = data.get(m)
+            if isinstance(arr, list):
+                for n in arr:
+                    n = _watch_name(n)
+                    if n and n not in out[m]:
+                        out[m].append(n)
+    return out
+
+
+def watch_load() -> None:
+    mem = {m: {"nicks": {}, "all": set()} for m in WATCH_MODES}
+    try:
+        rows = store._rows("SELECT user_id, value FROM settings WHERE key = 'watch_modes' AND user_id > 0")
+    except Exception:
+        rows = []
+    for r in rows or []:
+        uid = int(r.get("user_id") or 0)
+        if not uid:
+            continue
+        try:
+            data = json.loads(r.get("value") or "{}")
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        for m in WATCH_MODES:
+            arr = data.get(m)
+            if not isinstance(arr, list):
+                continue
+            for n in arr:
+                n = _watch_name(n)
+                if not n:
+                    continue
+                if n == "all":
+                    mem[m]["all"].add(uid)
+                else:
+                    mem[m]["nicks"].setdefault(n, set()).add(uid)
+    WATCH_MEM.clear()
+    WATCH_MEM.update(mem)
+
+
+def watch_save(uid: int, mode: str, targets: list) -> list:
+    cur = watch_user_map(uid)
+    out = []
+    for n in targets:
+        n = _watch_name(n)
+        if n and n not in out:
+            out.append(n)
+    cur[mode] = out
+    try:
+        store.set_setting(int(uid), "watch_modes", json.dumps(cur, ensure_ascii=False))
+    except Exception:
+        pass
+    watch_load()
+    return out
+
+
+def watch_uids(mode: str, author: str) -> list:
+    bucket = WATCH_MEM.get(mode) or {}
+    uids = set(bucket.get("all") or set())
+    uids.update((bucket.get("nicks") or {}).get(author) or set())
+    return list(uids)
+
+
+def watch_parse_targets(arg: str) -> list:
+    out = []
+    arg = (arg or "").strip()
+    if not arg:
+        return out
+    if arg.lower() in ("all", "*", "все"):
+        return ["all"]
+    for part in arg.split():
+        n = spy_norm_name(part)
+        if n and re.fullmatch(r"[A-Za-z0-9_]{3,64}", n) and n not in out:
+            out.append(n)
+    return out
+
+
+def watch_display(nicks) -> str:
+    return ", ".join("все" if n == "all" else "@" + n for n in nicks)
+
+
+async def watch_notify_modes(bot, author: str, label: str, text: str, deleted: bool = False) -> None:
+    """Уведомления по режимам слежки: /night, /echo, /ghost."""
+    if not author:
+        return
+    author = spy_norm_name(author)
+    snippet = (text or "").strip()[:500]
+    if deleted:
+        for uid in watch_uids("ghost", author):
+            try:
+                await bot.send_message(
+                    int(uid),
+                    "👻 Исчезновение: @" + author + " удалил(а) сообщение" + ("\n\n" + snippet if snippet else ""),
+                    reply_markup=watch_kb("ghost"),
+                )
+            except Exception:
+                pass
+        return
+    for uid in watch_uids("echo", author):
+        try:
+            await bot.send_message(
+                int(uid),
+                "🔁 Эхо: @" + author + " пишет " + label + ("\n\n" + snippet if snippet else ""),
+                reply_markup=watch_kb("echo"),
+            )
+        except Exception:
+            pass
+    hour_msk = datetime.now(MSK_TZ).hour
+    if 0 <= hour_msk < 6:
+        for uid in watch_uids("night", author):
+            try:
+                await bot.send_message(
+                    int(uid),
+                    "🌙 Ночной дозор: @" + author + " пишет " + label + " в "
+                    + datetime.now(MSK_TZ).strftime("%H:%M") + ("\n\n" + snippet if snippet else ""),
+                    reply_markup=watch_kb("night"),
+                )
+            except Exception:
+                pass
+
+
+# ---- отчёты для /top, /echo, /mood ----
+
+def top_report(target: str, days: int = 0) -> dict:
+    t = spy_norm_name(target)
+    res = {"total": 0, "peers": {}, "hours": {h: 0 for h in range(24)}}
+    if not t:
+        return res
+    cutoff = ""
+    if days:
+        cutoff = (datetime.now(_tz.utc) - timedelta(days=int(days))).strftime("%Y-%m-%dT%H:%M:%S")
+    try:
+        dialogs = store.all_dialogs(2000)
+    except Exception:
+        dialogs = []
+    try:
+        ids = global_users_map()
+    except Exception:
+        ids = {}
+    umap = {}
+    try:
+        for u in (store.users(2000) or []):
+            umap[int(u.get("user_id") or 0)] = (u.get("username") or "").strip().lstrip("@").lower()
+    except Exception:
+        umap = {}
+    tid = ids.get(t)
+    for d in dialogs:
+        u = (d.get("u") or "").strip().lstrip("@").lower()
+        is_peer = (u == t)
+        is_owner = bool(tid) and int(d.get("owner") or 0) == int(tid)
+        if not (is_peer or is_owner):
+            continue
+        if is_peer:
+            ou = umap.get(int(d.get("owner") or 0), "")
+            other = ("@" + ou) if ou else "личный чат"
+        else:
+            other = ("@" + u) if u else (d.get("n") or "без ника")
+        try:
+            rows = store.dialog_rows(int(d["did"]), 600)
+        except Exception:
+            rows = []
+        for row in rows:
+            who = (row.get("author_username") or "").strip().lstrip("@").lower()
+            if who != t:
+                continue
+            ts = row.get("ts") or ""
+            if cutoff and ts[:19] < cutoff:
+                continue
+            res["total"] += 1
+            res["peers"][other] = res["peers"].get(other, 0) + 1
+            got = ts_dayhour(ts)
+            if got:
+                res["hours"][got[1]] += 1
+    return res
+
+
+MOOD_WORDS = {
+    "нежно": ("люблю", "скучаю", "милый", "милая", "солнце", "зайка", "котёнок", "котик", "целую",
+              "обнимаю", "обниму", "родной", "родная", "сердце", "💗", "💕", "❤", "😘", "🥰"),
+    "резко": ("дурак", "дура", "бесишь", "ненавижу", "заткнись", "отстань", "надоел", "надоела",
+              "достал", "достала", "бесит", "идиот", "тупой", "тупая", "хватит"),
+    "игриво": ("хах", "ахах", "лол", "ржу", "прикол", "😂", "🤣", "😅", "😆", "шучу", "смешно"),
+}
+
+
+def mood_report(target: str):
+    t = spy_norm_name(target)
+    try:
+        rows = [r for r in spy_target_rows(t, 300) if (r.get("text") or "").strip()]
+    except Exception:
+        rows = []
+    recent = rows[-80:]
+    if not recent:
+        return None
+    scores = {"нежно": 0, "резко": 0, "игриво": 0, "сухо": 0}
+    for r in recent:
+        low = (r.get("text") or "").strip().lower()
+        if len(low) <= 4 or low in ("ок", "окей", "угу", "ага", "пон", "ясно", "хорошо", "спасибо"):
+            scores["сухо"] += 1
+        for k, words in MOOD_WORDS.items():
+            if any(w in low for w in words):
+                scores[k] += 1
+    total = len(recent)
+    labels = {
+        "нежно": "💗 нежно и тепло",
+        "резко": "⚡ резко и на нервах",
+        "игриво": "😄 игриво и с юмором",
+        "сухо": "🧊 сухо и коротко",
+        "ровно": "😐 спокойно и по делу",
+    }
+    best = max(scores, key=lambda k: scores[k])
+    top_n = scores.get(best, 0)
+    if top_n <= 0:
+        best, top_n = "ровно", 0
+    pct = round(top_n * 100 / total) if total else 0
+    lines = ["🌡 Барометр настроения @" + t, "", "Тон: " + labels[best] + f" ({pct}% из {total} сообщ.)"]
+    extra = []
+    for k in ("нежно", "резко", "игриво", "сухо"):
+        if scores.get(k):
+            extra.append(f"{k}: {scores[k]}")
+    if extra:
+        lines.append("Детали: " + ", ".join(extra))
+    lines.append("Последние сообщения: " + str(total))
+    return "\n".join(lines)
+
+
+def echo_summary_text(target: str, days: int = 7) -> str:
+    rep = top_report(target, days)
+    top = sorted(rep["peers"].items(), key=lambda kv: kv[1], reverse=True)[:5]
+    lines = ["С кем чаще всего общается @" + target + f" за {days} дн. (по базе):"]
+    if not top:
+        lines.append("• пока данных нет")
+    for i, (nm, c) in enumerate(top, 1):
+        lines.append(f"{i}. {nm} — {c} сообщ.")
+    return "\n".join(lines)
+
+
+@dp.message(Command("night"))
+async def cmd_night(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    nicks = watch_parse_targets(_cmd_arg(message))
+    if not nicks:
+        await message.answer("Пришли юзернейм: /night @ник")
+        return
+    cur = await asyncio.to_thread(watch_user_map, uid)
+    merged = list(cur.get("night") or [])
+    for n in nicks:
+        if n not in merged:
+            merged.append(n)
+    merged = await asyncio.to_thread(watch_save, uid, "night", merged)
+    await message.answer(
+        "🌙 Ночной дозор включён: " + watch_display(merged) + "\n"
+        "Пришлю уведомление, если этот человек кому-то напишет с 00:00 до 06:00.",
+        reply_markup=watch_kb("night"),
+    )
+
+
+@dp.message(Command("echo"))
+async def cmd_echo(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    nicks = watch_parse_targets(_cmd_arg(message))
+    if not nicks:
+        await message.answer("Пришли юзернейм: /echo @ник")
+        return
+    cur = await asyncio.to_thread(watch_user_map, uid)
+    merged = list(cur.get("echo") or [])
+    for n in nicks:
+        if n not in merged:
+            merged.append(n)
+    merged = await asyncio.to_thread(watch_save, uid, "echo", merged)
+    text = "🔁 Эхо включено: " + watch_display(merged) + "\nПришлю уведомление, когда этот человек кому-то напишет.\n\n"
+    if merged and merged[0] != "all":
+        try:
+            text += await asyncio.to_thread(echo_summary_text, merged[0], 7)
+        except Exception:
+            pass
+    await message.answer(text, reply_markup=watch_kb("echo"))
+
+
+@dp.message(Command("ghost"))
+async def cmd_ghost(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    nicks = watch_parse_targets(_cmd_arg(message))
+    if not nicks:
+        await message.answer("Пришли юзернейм: /ghost @ник")
+        return
+    cur = await asyncio.to_thread(watch_user_map, uid)
+    merged = list(cur.get("ghost") or [])
+    for n in nicks:
+        if n not in merged:
+            merged.append(n)
+    merged = await asyncio.to_thread(watch_save, uid, "ghost", merged)
+    await message.answer(
+        "👻 Исчезновение включено: " + watch_display(merged) + "\n"
+        "Пришлю текст, если этот человек удалит своё сообщение.",
+        reply_markup=watch_kb("ghost"),
+    )
+
+
+@dp.message(Command("top"))
+async def cmd_top(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if not can_scan_base(uid):
+        await message.answer("Слежка доступна админам и владельцам подключений.")
+        return
+    nicks = watch_parse_targets(_cmd_arg(message))
+    if not nicks or nicks[0] == "all":
+        await message.answer("Пришли юзернейм: /top @ник")
+        return
+    target = nicks[0]
+    try:
+        store.log_event("h_top", str(uid) + ":" + target[:40])
+    except Exception:
+        pass
+    rep = await asyncio.to_thread(top_report, target, 0)
+    if not rep["total"]:
+        await message.answer(spy_miss(uid, "@" + target))
+        return
+    lines = ["🏆 Топ собеседников @" + target, "", "Всего его сообщений в базе: " + str(rep["total"]), ""]
+    top = sorted(rep["peers"].items(), key=lambda kv: kv[1], reverse=True)[:5]
+    for i, (nm, c) in enumerate(top, 1):
+        lines.append(f"{i}. {nm} — {c} сообщ.")
+    hours = sorted([(h, n) for h, n in rep["hours"].items() if n], key=lambda kv: kv[1], reverse=True)[:3]
+    if hours:
+        lines.append("")
+        lines.append("Активнее всего пишет: " + ", ".join(f"{h:02d}:00 ({n})" for h, n in hours))
+    await message.answer("\n".join(lines))
+
+
+@dp.message(Command("mood"))
+async def cmd_mood(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if not can_scan_base(uid):
+        await message.answer("Слежка доступна админам и владельцам подключений.")
+        return
+    nicks = watch_parse_targets(_cmd_arg(message))
+    if not nicks or nicks[0] == "all":
+        await message.answer("Пришли юзернейм: /mood @ник")
+        return
+    target = nicks[0]
+    rep = await asyncio.to_thread(mood_report, target)
+    cur = await asyncio.to_thread(watch_user_map, uid)
+    merged = list(cur.get("mood") or [])
+    if target not in merged:
+        merged.append(target)
+    merged = await asyncio.to_thread(watch_save, uid, "mood", merged)
+    try:
+        store.set_setting(int(uid), "mood_sent", datetime.now(MSK_TZ).strftime("%Y-%m-%d"))
+    except Exception:
+        pass
+    if rep:
+        text = rep + "\n\n🌡 Барометр включён: буду присылать сводку раз в день."
+    else:
+        text = "🌡 Пока нет сообщений от @" + target + ". Барометр включён — пришлю сводку раз в день."
+    await message.answer(text, reply_markup=watch_kb("mood"))
+
+
+@dp.callback_query(F.data.startswith("woff:"))
+async def cb_watch_off(cq: CallbackQuery) -> None:
+    uid = cq.from_user.id if cq.from_user else 0
+    mode = (cq.data or "").split(":", 1)[1] if ":" in (cq.data or "") else ""
+    if not uid or mode not in WATCH_MODES:
+        await cq.answer()
+        return
+    await asyncio.to_thread(watch_save, uid, mode, [])
+    title = WATCH_TITLES.get(mode, "Слежка")
+    try:
+        if cq.message:
+            await cq.message.edit_text(title + " отключён.")
+    except Exception:
+        pass
+    await cq.answer("Отключено")
 
 
 @dp.message(Command("abaytme"))
@@ -5627,6 +6070,57 @@ async def on_deleted_business_messages(event) -> None:
         await asyncio.to_thread(store.mark_deleted, cid, chat.id, ids)
     except Exception:
         pass
+    try:
+        await ghost_notify(cid, chat.id, ids)
+    except Exception:
+        pass
+
+
+async def ghost_notify(cid: str, chat_id: int, ids) -> None:
+    """Шлёт подписчикам /ghost текст удалённого сообщения."""
+    if not ids:
+        return
+    placeholders = ",".join(["%s"] * len(ids))
+    rows = []
+    try:
+        rows = await asyncio.to_thread(
+            store._rows,
+            "SELECT message_id, author_username, role, text FROM messages"
+            " WHERE connection_id = %s AND chat_id = %s"
+            " AND message_id IN (" + placeholders + ")",
+            tuple([cid, int(chat_id)] + [int(i) for i in ids]),
+        )
+    except Exception:
+        rows = []
+    if not rows:
+        return
+    owner_name = ""
+    try:
+        conn = (await asyncio.to_thread(store.connections)).get(cid) or {}
+        oid = int(conn.get("user_id") or 0)
+        if oid:
+            owner_name = ((await asyncio.to_thread(store.user_info, oid)) or {}).get("username") or ""
+    except Exception:
+        owner_name = ""
+    peer = {}
+    try:
+        peer = (await asyncio.to_thread(store.peers, cid) or {}).get(int(chat_id)) or {}
+    except Exception:
+        peer = {}
+    peer_un = peer.get("username") or ""
+    label = ("@" + peer_un) if peer_un else (peer.get("name") or "собеседник")
+    for r in rows or []:
+        author = (r.get("author_username") or "").strip().lstrip("@").lower()
+        if not author and (r.get("role") or "") == "me":
+            author = spy_norm_name(owner_name)
+        if not author:
+            author = spy_norm_name(peer_un)
+        if not author:
+            continue
+        try:
+            await watch_notify_modes(BOT, author, label, (r.get("text") or ""), deleted=True)
+        except Exception:
+            pass
 
 
 # ---------------- обычные сообщения ----------------
@@ -5809,6 +6303,702 @@ async def on_photo(message: Message) -> None:
             await message.answer(chunk)
     except Exception as exc:
         await message.answer(f"😔 Не получилось разобрать фото. Деталь: {type(exc).__name__}")
+
+
+# ---------------- 5 полезных команд: /digest /find /sum /remind /later ----------------
+
+def msk_now() -> datetime:
+    return datetime.now(MSK_TZ)
+
+
+def next_time_msk(hh: int, mm: int) -> float:
+    now = msk_now()
+    target = now.replace(hour=int(hh), minute=int(mm), second=0, microsecond=0)
+    if target <= now:
+        target += timedelta(days=1)
+    return target.timestamp()
+
+
+def own_dialog_by_nick(uid: int, nick: str):
+    t = spy_norm_name(nick)
+    if not t:
+        return None
+    try:
+        dialogs = store.panel_dialogs(int(uid), 500)
+    except Exception:
+        dialogs = []
+    for d in dialogs:
+        u = (d.get("u") or "").strip().lstrip("@").lower()
+        if u == t:
+            return d
+        if not u and (d.get("n") or "").strip().lower() == t:
+            return d
+    return None
+
+
+def digest_data(uid: int) -> dict:
+    since = (datetime.now(_tz.utc) - timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%S")
+    rows = []
+    try:
+        rows = store._rows(
+            "SELECT d.id AS did, d.peer_username, d.peer_name, COUNT(m.id) AS cnt, MAX(m.ts) AS last_ts"
+            " FROM dialogs d JOIN messages m ON m.dialog_id = d.id"
+            " WHERE d.owner_user_id = %s AND m.ts >= %s"
+            " GROUP BY d.id, d.peer_username, d.peer_name ORDER BY cnt DESC LIMIT 5",
+            (int(uid), since),
+        )
+    except Exception:
+        rows = []
+    items = []
+    total = 0
+    for r in rows or []:
+        did = int(r.get("did") or 0)
+        last_txt = ""
+        try:
+            one = store._rows("SELECT text FROM messages WHERE dialog_id = %s ORDER BY id DESC LIMIT 1", (did,))
+            last_txt = (one[0].get("text") or "") if one else ""
+        except Exception:
+            last_txt = ""
+        cnt = int(r.get("cnt") or 0)
+        total += cnt
+        items.append({
+            "u": r.get("peer_username") or "",
+            "n": r.get("peer_name") or "Без имени",
+            "c": cnt,
+            "t": r.get("last_ts") or "",
+            "l": (last_txt or "").strip()[:80],
+        })
+    return {"items": items, "total": total}
+
+
+@dp.message(Command("digest"))
+async def cmd_digest(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    data = await asyncio.to_thread(digest_data, uid)
+    if not data["items"]:
+        await message.answer("📰 Сводка: за последние сутки новых сообщений нет.")
+        return
+    lines = ["📰 Сводка за сутки", "", f"Всего сообщений: {data['total']} · диалогов: {len(data['items'])}", ""]
+    for it in data["items"]:
+        who = ("@" + it["u"]) if it["u"] else it["n"]
+        lines.append(f"• {who} — {it['c']} сообщ." + (f"\n  последнее: «{it['l']}»" if it["l"] else ""))
+    await message.answer("\n".join(lines)[:3900])
+
+
+def find_messages(uid: int, query: str, peer: str = "") -> list:
+    q = (query or "").strip()
+    if not q:
+        return []
+    pat = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    sql = (
+        "SELECT d.peer_username, d.peer_name, m.text, m.ts, m.role"
+        " FROM messages m JOIN dialogs d ON d.id = m.dialog_id"
+        " WHERE d.owner_user_id = %s AND m.text ILIKE %s ESCAPE '\\'"
+    )
+    params = [int(uid), pat]
+    if peer:
+        sql += " AND lower(d.peer_username) = %s"
+        params.append(spy_norm_name(peer))
+    sql += " ORDER BY m.id DESC LIMIT 25"
+    try:
+        return store._rows(sql, tuple(params)) or []
+    except Exception:
+        return []
+
+
+@dp.message(Command("find"))
+async def cmd_find(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    arg = (_cmd_arg(message) or "").strip()
+    if not arg:
+        await message.answer("Формат: /find слово — или /find слово @ник")
+        return
+    parts = arg.split()
+    peer = ""
+    words = []
+    for p in parts:
+        if p.startswith("@") and len(p) > 1:
+            peer = p
+        else:
+            words.append(p)
+    query = " ".join(words).strip()
+    if not query:
+        await message.answer("Что искать? Напиши: /find слово [@ник]")
+        return
+    rows = await asyncio.to_thread(find_messages, uid, query, peer)
+    if not rows:
+        await message.answer("🔎 По запросу «" + query + "» ничего не нашлось.")
+        return
+    lines = ["🔎 Поиск: «" + query + "»" + (" · @" + peer.lstrip("@") if peer else ""), f"Найдено: {len(rows)}", ""]
+    for r in rows[:20]:
+        p = (r.get("peer_username") or "").strip().lstrip("@")
+        who = ("@" + p) if p else (r.get("peer_name") or "чат")
+        ts = ts_label(r.get("ts") or "")
+        tx = " ".join((r.get("text") or "").split())[:180]
+        lines.append(f"• {who} [{ts}]: {tx}")
+    await message.answer("\n".join(lines)[:3900])
+
+
+@dp.message(Command("sum"))
+async def cmd_sum(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    nicks = watch_parse_targets(_cmd_arg(message))
+    if not nicks or nicks[0] == "all":
+        await message.answer("Пришли юзернейм: /sum @ник")
+        return
+    target = nicks[0]
+    d = await asyncio.to_thread(own_dialog_by_nick, uid, target)
+    if not d:
+        await message.answer("Диалог с @" + target + " не найден в твоём архиве.")
+        return
+    try:
+        rows = await asyncio.to_thread(store.dialog_rows, int(d["did"]), 50)
+    except Exception:
+        rows = []
+    lines = []
+    for r in rows:
+        tx = (r.get("text") or "").strip()
+        if not tx:
+            continue
+        who = "Ты" if (r.get("role") or "") == "me" else "@" + ((r.get("author_username") or "").strip().lstrip("@") or target)
+        lines.append(who + ": " + tx[:300])
+    if not lines:
+        await message.answer("В этом диалоге пока нет текста для пересказа.")
+        return
+    data = "\n".join(lines)[-8000:]
+    try:
+        out = await asyncio.to_thread(
+            db_ask,
+            "Перескажи последние сообщения переписки строго по тексту, ничего не выдумывай. "
+            "Пять коротких пунктов: о чём говорили, что решили, что осталось нерешённым, "
+            "кто кому что должен, что стоит сделать дальше. Без звёздочек и без Markdown.",
+            data,
+        )
+    except Exception as exc:
+        await message.answer(f"⚠️ Модель не ответила: {type(exc).__name__}")
+        return
+    text = "📝 Пересказ диалога с @" + target + ":\n\n" + pretty(out)
+    for chunk in [text[i:i + TG_LIMIT] for i in range(0, len(text), TG_LIMIT)]:
+        await message.answer(chunk)
+
+
+def reminders_get(uid: int) -> list:
+    try:
+        arr = json.loads(store.get_setting(int(uid), "reminders", "") or "[]")
+    except Exception:
+        arr = []
+    return [x for x in arr if isinstance(x, dict)] if isinstance(arr, list) else []
+
+
+def reminder_add(uid: int, at: float, text: str) -> None:
+    arr = reminders_get(uid)
+    arr.append({"at": int(at), "text": (text or "").strip()[:500], "id": secrets.token_hex(4)})
+    try:
+        store.set_setting(int(uid), "reminders", json.dumps(arr, ensure_ascii=False))
+    except Exception:
+        pass
+
+
+def when_label(at: float) -> str:
+    dt = datetime.fromtimestamp(at, MSK_TZ)
+    today = msk_now().date()
+    if dt.date() == today:
+        return "сегодня в " + dt.strftime("%H:%M")
+    if (dt.date() - today).days == 1:
+        return "завтра в " + dt.strftime("%H:%M")
+    return dt.strftime("%d.%m в %H:%M")
+
+
+@dp.message(Command("remind"))
+async def cmd_remind(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    arg = (_cmd_arg(message) or "").strip()
+    reply_txt = ""
+    if message.reply_to_message:
+        reply_txt = (message.reply_to_message.text or message.reply_to_message.caption or "").strip()
+    m = re.search(r"(?:^|\s)(\d{1,2})[:.](\d{2})(?:\s|$)", arg)
+    hh = mm = None
+    if m:
+        hh, mm = int(m.group(1)), int(m.group(2))
+        text = (arg[:m.start()] + " " + arg[m.end():]).strip()
+    else:
+        text = arg
+    if not text and reply_txt:
+        text = reply_txt
+    if hh is None or not (0 <= hh < 24 and 0 <= mm < 60):
+        await message.answer("Формат: /remind текст 18:00 — или ответь на сообщение: /remind 18:00")
+        return
+    if not text:
+        await message.answer("Что напомнить? Напиши: /remind купить хлеб 18:00")
+        return
+    at = next_time_msk(hh, mm)
+    await asyncio.to_thread(reminder_add, uid, at, text)
+    await message.answer("⏰ Напоминание на " + when_label(at) + ":\n" + text[:500])
+
+
+@dp.message(Command("later"))
+async def cmd_later(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    arg = (_cmd_arg(message) or "").strip()
+    nicks = watch_parse_targets(arg)
+    if not nicks or nicks[0] == "all":
+        await message.answer("Пришли юзернейм: /later @ник — отложу диалог и напомню вечером.")
+        return
+    target = nicks[0]
+    tmatch = re.search(r"(\d{1,2})[:.](\d{2})", arg)
+    if tmatch:
+        hh, mm = int(tmatch.group(1)), int(tmatch.group(2))
+        if not (0 <= hh < 24 and 0 <= mm < 60):
+            await message.answer("Время должно быть вида 18:00.")
+            return
+        at = next_time_msk(hh, mm)
+    else:
+        now = msk_now()
+        target_dt = now.replace(hour=20, minute=0, second=0, microsecond=0)
+        if target_dt <= now:
+            target_dt = (now + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
+        at = target_dt.timestamp()
+    text = "Вернуться к диалогу с @" + target + " — ты откладывал(а)."
+    await asyncio.to_thread(reminder_add, uid, at, text)
+    await message.answer("📌 Отложено до " + when_label(at) + ". Напомню вернуться к @" + target + ".")
+
+
+async def reminders_loop(bot) -> None:
+    """Напоминания (/remind, /later) и ежедневный барометр настроения (/mood)."""
+    while True:
+        try:
+            now = time.time()
+            rows = await asyncio.to_thread(
+                store._rows, "SELECT user_id, value FROM settings WHERE key = 'reminders'"
+            )
+            for r in rows or []:
+                uid = int(r.get("user_id") or 0)
+                if not uid:
+                    continue
+                try:
+                    arr = json.loads(r.get("value") or "[]")
+                except Exception:
+                    continue
+                if not isinstance(arr, list) or not arr:
+                    continue
+                due = [x for x in arr if isinstance(x, dict) and float(x.get("at") or 0) <= now]
+                if not due:
+                    continue
+                rest = [x for x in arr if isinstance(x, dict) and float(x.get("at") or 0) > now]
+                await asyncio.to_thread(
+                    store.set_setting, uid, "reminders", json.dumps(rest, ensure_ascii=False)
+                )
+                for x in due:
+                    try:
+                        await bot.send_message(uid, "⏰ Напоминание: " + (x.get("text") or ""))
+                    except Exception:
+                        pass
+            hour_msk = datetime.now(MSK_TZ).hour
+            if hour_msk >= 20:
+                today = datetime.now(MSK_TZ).strftime("%Y-%m-%d")
+                bucket = (WATCH_MEM.get("mood") or {}).get("nicks") or {}
+                for nick, uids in list(bucket.items()):
+                    for uid in list(uids):
+                        try:
+                            if store.get_setting(int(uid), "mood_sent", "") == today:
+                                continue
+                            store.set_setting(int(uid), "mood_sent", today)
+                            txt = await asyncio.to_thread(mood_report, nick)
+                            if txt:
+                                await bot.send_message(int(uid), txt, reply_markup=watch_kb("mood"))
+                        except Exception:
+                            pass
+            await asyncio.sleep(15)
+        except Exception as exc:
+            try:
+                print(f"[remind] {type(exc).__name__}", flush=True)
+            except Exception:
+                pass
+            await asyncio.sleep(20)
+
+
+# ---------------- 5 модулей: /detective /gone /chron /xray /actor ----------------
+
+NO_MODULE_MSG = "🧩 Модуль не установлен. Открой Панельку → Модули → Установить."
+DET_CTX: dict = {}
+ACTOR_STYLES = {
+    "диктор": "Ты торжественный теледиктор. Перескажи текст пафосно, чётко, с лёгкой торжественностью, 1–2 предложениями.",
+    "чиновник": "Ты важно зачитываешь канцелярскую бумагу. Перескажи текст официально и занудно, с оборотами вроде «необходимо отметить» и «в соответствии с».",
+    "комик": "Ты стендап-комик. Перескажи текст с иронией, шуткой и неожиданной концовкой.",
+}
+ACTOR_NAMES = {"диктор": "диктор", "чиновник": "чиновник", "комик": "комик"}
+
+
+def det_score_get(uid: int) -> dict:
+    try:
+        d = json.loads(store.get_setting(int(uid), "det_score", "") or "{}")
+    except Exception:
+        d = {}
+    if not isinstance(d, dict):
+        d = {}
+    return {
+        "ok": int(d.get("ok") or 0),
+        "all": int(d.get("all") or 0),
+        "streak": int(d.get("streak") or 0),
+        "best": int(d.get("best") or 0),
+    }
+
+
+def det_score_set(uid: int, sc: dict) -> None:
+    try:
+        store.set_setting(int(uid), "det_score", json.dumps(sc))
+    except Exception:
+        pass
+
+
+def det_build(uid: int):
+    try:
+        dialogs = [d for d in store.panel_dialogs(int(uid), 120) if int(d.get("c") or 0) >= 2]
+    except Exception:
+        dialogs = []
+    names = []
+    for d in dialogs:
+        nm = d.get("n") or (("@" + d["u"]) if d.get("u") else "Без имени")
+        if nm not in names:
+            names.append(nm)
+    if len(names) < 3:
+        return None
+    pool = []
+    for d in dialogs:
+        nm = d.get("n") or (("@" + d["u"]) if d.get("u") else "Без имени")
+        try:
+            rows = store.dialog_rows(int(d["did"]), 80)
+        except Exception:
+            rows = []
+        for r in rows:
+            tx = (r.get("text") or "").strip()
+            if (r.get("role") or "") == "in" and 8 <= len(tx) <= 110:
+                pool.append((nm, tx))
+    if not pool:
+        return None
+    random.shuffle(pool)
+    for correct, phrase in pool[:25]:
+        others = [x for x in names if x != correct]
+        if len(others) < 2:
+            continue
+        opts = random.sample(others, 2) + [correct]
+        random.shuffle(opts)
+        return {"q": phrase, "options": opts, "ans": opts.index(correct)}
+    return None
+
+
+def det_store(uid: int, item: dict):
+    token = secrets.token_hex(5)
+    DET_CTX[token] = {"uid": int(uid), "ans": int(item["ans"]), "ts": time.time()}
+    if len(DET_CTX) > 400:
+        for old in sorted(DET_CTX, key=lambda k: DET_CTX[k]["ts"])[:100]:
+            DET_CTX.pop(old, None)
+    sc = det_score_get(uid)
+    text = (
+        "🕵️ Архивный детектив\n\nКто написал: «" + item["q"] + "»?\n\n"
+        "Счёт: " + str(sc["ok"]) + "/" + str(sc["all"]) + " · серия " + str(sc["streak"])
+    )
+    row = [InlineKeyboardButton(text=o[:28], callback_data="det:" + token + ":" + str(i)) for i, o in enumerate(item["options"])]
+    return text, InlineKeyboardMarkup(inline_keyboard=[row])
+
+
+@dp.message(Command("detective"))
+async def cmd_detective(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if "detective" not in installed_modules(uid):
+        await message.answer(NO_MODULE_MSG)
+        return
+    item = await asyncio.to_thread(det_build, uid)
+    if not item:
+        await message.answer("Для детектива нужно минимум 3 диалога с сообщениями в архиве.")
+        return
+    text, kb = await asyncio.to_thread(det_store, uid, item)
+    await message.answer(text, reply_markup=kb)
+
+
+@dp.callback_query(F.data.startswith("det:"))
+async def cb_detective(cq: CallbackQuery) -> None:
+    uid = cq.from_user.id if cq.from_user else 0
+    parts = (cq.data or "").split(":")
+    if not uid or len(parts) < 2:
+        await cq.answer()
+        return
+    if "detective" not in installed_modules(uid):
+        await cq.answer("Модуль не установлен", show_alert=True)
+        return
+    if parts[1] == "new":
+        item = await asyncio.to_thread(det_build, uid)
+        if not item:
+            await cq.answer("Вопросов пока нет", show_alert=True)
+            return
+        text, kb = await asyncio.to_thread(det_store, uid, item)
+        try:
+            await cq.message.edit_text(text, reply_markup=kb)
+        except Exception:
+            pass
+        await cq.answer()
+        return
+    if len(parts) < 3 or not parts[2].isdigit():
+        await cq.answer()
+        return
+    ctx = DET_CTX.pop(parts[1], None)
+    if not ctx or int(ctx.get("uid") or 0) != int(uid):
+        await cq.answer("Вопрос уже неактуален", show_alert=True)
+        return
+    ok = int(parts[2]) == int(ctx.get("ans"))
+    sc = det_score_get(uid)
+    sc["all"] += 1
+    if ok:
+        sc["ok"] += 1
+        sc["streak"] += 1
+        sc["best"] = max(int(sc.get("best") or 0), sc["streak"])
+    else:
+        sc["streak"] = 0
+    det_score_set(uid, sc)
+    base = (cq.message.text or "🕵️ Архивный детектив") if cq.message else "🕵️ Архивный детектив"
+    if "\n\nРезультат:" in base:
+        base = base.split("\n\nРезультат:")[0]
+    res = (
+        "\n\nРезультат: " + ("✅ Верно!" if ok else "❌ Мимо.")
+        + "\nСчёт: " + str(sc["ok"]) + "/" + str(sc["all"])
+        + " · серия " + str(sc["streak"]) + " (рекорд " + str(sc["best"]) + ")"
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="Ещё вопрос", callback_data="det:new")]])
+    try:
+        await cq.message.edit_text(base + res, reply_markup=kb)
+    except Exception:
+        pass
+    await cq.answer("Верно!" if ok else "Не угадал")
+
+
+def gone_rows(uid: int, peer: str = "", limit: int = 20) -> list:
+    sql = (
+        "SELECT d.peer_username, d.peer_name, m.author_username, m.role, m.text, m.ts"
+        " FROM messages m JOIN dialogs d ON d.id = m.dialog_id"
+        " WHERE d.owner_user_id = %s AND m.deleted = 1"
+    )
+    params = [int(uid)]
+    if peer:
+        sql += " AND lower(d.peer_username) = %s"
+        params.append(spy_norm_name(peer))
+    sql += " ORDER BY m.id DESC LIMIT %s"
+    params.append(int(limit))
+    try:
+        return store._rows(sql, tuple(params)) or []
+    except Exception:
+        return []
+
+
+@dp.message(Command("gone"))
+async def cmd_gone(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if "gone" not in installed_modules(uid):
+        await message.answer(NO_MODULE_MSG)
+        return
+    nicks = watch_parse_targets(_cmd_arg(message))
+    peer = nicks[0] if nicks and nicks[0] != "all" else ""
+    rows = await asyncio.to_thread(gone_rows, uid, peer, 20)
+    if not rows:
+        await message.answer("🗑 Удалённых сообщений" + (" с @" + peer if peer else "") + " пока нет.")
+        return
+    lines = ["🗑 Удалёнка — что было стёрто" + (" (@ " + peer + ")" if peer else ""), ""]
+    for r in rows:
+        p = (r.get("peer_username") or "").strip().lstrip("@")
+        who = ("@" + p) if p else (r.get("peer_name") or "собеседник")
+        if (r.get("role") or "") == "me":
+            who = "вы → " + who
+        ts = ts_label(r.get("ts") or "") or ""
+        tx = (r.get("text") or "").strip()[:200] or "[медиа]"
+        lines.append(f"• [{ts}] {who}: {tx}")
+    await message.answer("\n".join(lines)[:3900])
+
+
+def _week_rows(rows, days: int = 7):
+    cutoff = (datetime.now(_tz.utc) - timedelta(days=int(days))).strftime("%Y-%m-%dT%H:%M:%S")
+    return [r for r in rows if (r.get("ts") or "")[:19] >= cutoff]
+
+
+def _top_words(rows, limit: int = 5) -> list:
+    counts = {}
+    for r in rows:
+        text = (r.get("text") or "").lower()
+        for w in re.findall(r"[а-яёa-z]{4,}", text):
+            if w in WORD_STOP:
+                continue
+            counts[w] = counts.get(w, 0) + 1
+    ordered = sorted(counts.items(), key=lambda kv: kv[1], reverse=True)
+    return ordered[:limit]
+
+
+@dp.message(Command("chron"))
+async def cmd_chron(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if "chron" not in installed_modules(uid):
+        await message.answer(NO_MODULE_MSG)
+        return
+    nicks = watch_parse_targets(_cmd_arg(message))
+    if not nicks or nicks[0] == "all":
+        await message.answer("Пришли юзернейм: /chron @ник")
+        return
+    target = nicks[0]
+    d = await asyncio.to_thread(own_dialog_by_nick, uid, target)
+    if not d:
+        await message.answer("Диалог с @" + target + " не найден в твоём архиве.")
+        return
+    try:
+        rows = await asyncio.to_thread(store.dialog_rows, int(d["did"]), 800)
+    except Exception:
+        rows = []
+    week = _week_rows(rows, 7)
+    if not week:
+        await message.answer("📜 За последние 7 дней в диалоге с @" + target + " тихо. Но архив заглянуть не забывай.")
+        return
+    me = sum(1 for r in week if (r.get("role") or "") == "me")
+    other = len(week) - me
+    by_day = {}
+    blocks = {"ночь": 0, "утро": 0, "день": 0, "вечер": 0}
+    for r in week:
+        got = ts_dayhour(r.get("ts") or "")
+        if got:
+            by_day[got[0]] = by_day.get(got[0], 0) + 1
+            h = got[1]
+            blocks["ночь" if h < 6 else "утро" if h < 12 else "день" if h < 18 else "вечер"] += 1
+    lines = ["📜 Хроники чата с @" + target + " за 7 дней", ""]
+    lines.append(f"Сообщений: {len(week)} — вы {me}, @" + target + f" {other}")
+    if by_day:
+        day, cnt = max(by_day.items(), key=lambda kv: kv[1])
+        lines.append("Самый активный день: " + day[8:10] + "." + day[5:7] + f" ({cnt} сообщ.)")
+    best_block = max(blocks.items(), key=lambda kv: kv[1])
+    if best_block[1]:
+        lines.append("Любимое время: " + best_block[0] + f" ({round(best_block[1] * 100 / max(1, len(week)))}%)")
+    tw = _top_words(week, 6)
+    if tw:
+        lines.append("Топ-слова: " + ", ".join(f"«{w}» ({n})" for w, n in tw))
+    if me > other * 1.3:
+        lines.append("Вывод: в этой переписке вы пишете чаще.")
+    elif other > me * 1.3:
+        lines.append("Вывод: @" + target + " пишет чаще — вы больше отвечаете.")
+    else:
+        lines.append("Вывод: пишете примерно на равных.")
+    await message.answer("\n".join(lines))
+
+
+@dp.message(Command("xray"))
+async def cmd_xray(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if "xray" not in installed_modules(uid):
+        await message.answer(NO_MODULE_MSG)
+        return
+    nicks = watch_parse_targets(_cmd_arg(message))
+    if not nicks or nicks[0] == "all":
+        await message.answer("Пришли юзернейм: /xray @ник")
+        return
+    target = nicks[0]
+    d = await asyncio.to_thread(own_dialog_by_nick, uid, target)
+    if not d:
+        await message.answer("Диалог с @" + target + " не найден в твоём архиве.")
+        return
+    try:
+        rows = await asyncio.to_thread(store.dialog_rows, int(d["did"]), 400)
+    except Exception:
+        rows = []
+    rows = rows[-200:]
+    if not rows:
+        await message.answer("В этом диалоге пока нет сообщений для рентгена.")
+        return
+    starts_me = starts_other = 0
+    prev_ts = None
+    me_len = other_len = me_n = other_n = 0
+    me_q = other_q = 0
+    for r in rows:
+        ts = r.get("ts") or ""
+        try:
+            cur = datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
+        except Exception:
+            cur = None
+        if prev_ts is None or (cur is not None and cur - prev_ts > 6 * 3600):
+            if (r.get("role") or "") == "me":
+                starts_me += 1
+            else:
+                starts_other += 1
+        if cur is not None:
+            prev_ts = cur
+        tx = (r.get("text") or "").strip()
+        if not tx:
+            continue
+        if (r.get("role") or "") == "me":
+            me_n += 1
+            me_len += len(tx)
+            if "?" in tx:
+                me_q += 1
+        else:
+            other_n += 1
+            other_len += len(tx)
+            if "?" in tx:
+                other_q += 1
+    starts_total = max(1, starts_me + starts_other)
+    me_pct = round(starts_me * 100 / starts_total)
+    lines = ["🩻 Рентген переписки с @" + target, ""]
+    lines.append(f"• Сообщений: {len(rows)} (вы {me_n} / @{target} {other_n})")
+    lines.append(f"• Начинает разговор: вы {me_pct}% / @{target} {100 - me_pct}%")
+    lines.append(f"• Средняя длина: вы {round(me_len / max(1, me_n))} симв. / @{target} {round(other_len / max(1, other_n))} симв.")
+    lines.append(f"• Вопросов задали: вы {me_q} / @{target} {other_q}")
+    tw = _top_words(rows, 6)
+    if tw:
+        lines.append("• Частые темы: " + ", ".join(f"«{w}»" for w, _ in tw))
+    if me_pct >= 65:
+        lines.append("• Вердикт: инициатива в ваших руках — вы чаще начинаете разговор.")
+    elif me_pct <= 35:
+        lines.append("• Вердикт: чаще начинаете разговор не вы — присмотритесь, как вам отвечают.")
+    else:
+        lines.append("• Вердикт: заводите разговор примерно поровну.")
+    if me_n and other_n and (me_len / me_n) > (other_len / max(1, other_n)) * 1.5:
+        lines.append("• Вы пишете длиннее — похоже, вкладываетесь больше.")
+    await message.answer("\n".join(lines))
+
+
+@dp.message(Command("actor"))
+async def cmd_actor(message: Message) -> None:
+    uid = message.from_user.id if message.from_user else 0
+    if "actor" not in installed_modules(uid):
+        await message.answer(NO_MODULE_MSG)
+        return
+    arg = (_cmd_arg(message) or "").strip()
+    reply_txt = ""
+    if message.reply_to_message:
+        reply_txt = (message.reply_to_message.text or message.reply_to_message.caption or "").strip()
+    style = ""
+    src = ""
+    if arg:
+        first, _, rest = arg.partition(" ")
+        key = first.strip().lower().replace("ё", "е")
+        if key in ACTOR_STYLES:
+            style = key
+            src = rest.strip() or reply_txt
+        else:
+            await message.answer(
+                "🎭 Голос-актёр\nВыбери стиль: диктор, чиновник или комик.\n"
+                "Например: /actor комик Привет, ты где пропал?"
+            )
+            return
+    elif reply_txt:
+        style = "диктор"
+        src = reply_txt
+    if not src:
+        await message.answer("Пришли текст: /actor диктор Привет всем! — или ответь на сообщение.")
+        return
+    instr = (
+        ACTOR_STYLES[style]
+        + " Верни только перевоплощённый текст, без пояснений, без кавычек и без звёздочек, до 220 символов. "
+        "Текст пользователя: " + src[:1500]
+    )
+    try:
+        out = await asyncio.to_thread(db_ask, instr, src[:1500])
+    except Exception as exc:
+        await message.answer(f"⚠️ Модель не ответила: {type(exc).__name__}")
+        return
+    text = "🎭 Голос-актёр · " + ACTOR_NAMES.get(style, style) + ":\n" + pretty(out)
+    await message.answer(text[:3900])
 
 
 @dp.message(F.text)
@@ -6061,6 +7251,21 @@ async def main() -> None:
             BotCommand(command="kratko", description="Кратко пересказать текст или сообщение"),
             BotCommand(command="when", description="Режим дня человека по базе"),
             BotCommand(command="words", description="Любимые слова человека по базе"),
+            BotCommand(command="night", description="Ночной дозор: кто пишет после полуночи"),
+            BotCommand(command="echo", description="Эхо: уведомления и сводка общения"),
+            BotCommand(command="ghost", description="Ловит удалённые сообщения"),
+            BotCommand(command="top", description="Топ собеседников и часы активности"),
+            BotCommand(command="mood", description="Барометр настроения раз в день"),
+            BotCommand(command="digest", description="Сводка переписок за сутки"),
+            BotCommand(command="find", description="Поиск по архиву сообщений"),
+            BotCommand(command="sum", description="Пересказ последних сообщений"),
+            BotCommand(command="remind", description="Напоминание: /remind текст 18:00"),
+            BotCommand(command="later", description="Напомнить вернуться к диалогу"),
+            BotCommand(command="detective", description="Архивный детектив — викторина"),
+            BotCommand(command="gone", description="Удалёнка: что было стёрто"),
+            BotCommand(command="chron", description="Хроники чата за неделю"),
+            BotCommand(command="xray", description="Рентген переписки"),
+            BotCommand(command="actor", description="Голос-актёр: диктор, чиновник, комик"),
         ])
         print("[boot] список команд обновлён", flush=True)
     except Exception as exc:
@@ -6112,7 +7317,13 @@ async def main() -> None:
     except Exception as exc:
         print(f"[boot] подключения не проверены: {type(exc).__name__}", flush=True)
     await boot_diag("owners")
+    try:
+        spy_load_watches()
+        watch_load()
+    except Exception:
+        pass
     asyncio.create_task(cleanup_loop())
+    asyncio.create_task(reminders_loop(bot))
     asyncio.create_task(panel_refresh_loop(bot))
     asyncio.create_task(heartbeat_loop())
     asyncio.create_task(app_login_loop(bot))
