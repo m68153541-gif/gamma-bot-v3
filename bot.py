@@ -5928,6 +5928,58 @@ async def cb_friend(cq: CallbackQuery) -> None:
         await friend_finish(cq.bot, s)
 
 
+async def biz_actor(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    owner = conn_owner(cid)
+    sender = message.from_user.id if message.from_user else 0
+    if not owner or int(sender) != int(owner):
+        return
+    await _drop_cmd(message, cid)
+    if "actor" not in (await asyncio.to_thread(installed_modules, owner)):
+        await biz_say(message, cid, "🧩 Модуль не установлен. Открой Панельку → Модули → Установить.")
+        return
+    arg = (_cmd_arg(message) or "").strip()
+    reply_txt = ""
+    if message.reply_to_message:
+        reply_txt = (message.reply_to_message.text or message.reply_to_message.caption or "").strip()
+    style = ""
+    src = ""
+    if arg:
+        first, _, rest = arg.partition(" ")
+        key = first.strip().lower().replace("ё", "е")
+        if key in ACTOR_STYLES:
+            style = key
+            src = rest.strip() or reply_txt
+        else:
+            await biz_say(
+                message, cid,
+                "🎭 Голос-актёр\nВыбери стиль: диктор, чиновник или комик.\n"
+                "Например: /actor комик Привет, ты где пропал?"
+            )
+            return
+    elif reply_txt:
+        style = "диктор"
+        src = reply_txt
+    if not src:
+        await biz_say(message, cid, "Пришли текст: /actor диктор Привет всем! — или ответь на сообщение.")
+        return
+    log_bg("h_actor_biz", cid)
+    instr = (
+        ACTOR_STYLES[style]
+        + " Верни только перевоплощённый текст, без пояснений, без кавычек и без звёздочек, до 220 символов. "
+        "Текст пользователя: " + src[:1500]
+    )
+    try:
+        out = await asyncio.to_thread(db_ask, instr, src[:1500])
+    except Exception as exc:
+        await biz_say(message, cid, f"⚠️ Модель не ответила: {type(exc).__name__}")
+        return
+    text = "🎭 Голос-актёр · " + ACTOR_NAMES.get(style, style) + ":\n" + pretty(out)
+    await biz_say(message, cid, text[:3900])
+
+
 BIZ_COMMANDS = {
     "mute": biz_mute,
     "id": biz_id,
@@ -5943,6 +5995,7 @@ BIZ_COMMANDS = {
     "smok": biz_smok,
     "calc": biz_calc,
     "kratko": biz_kratko,
+    "actor": biz_actor,
 }
 
 
