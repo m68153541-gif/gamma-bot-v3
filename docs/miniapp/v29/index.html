@@ -453,7 +453,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;ba
 body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:1}
 /* v29: фиксированные обои — чёрные с рисунками во всём меню, зелёные (школьные) в диалогах архива */
 body::after{background-image:url('wall-menu-black.jpg');background-size:cover;background-position:center;background-repeat:no-repeat}
-body.view-chat::after{background-image:linear-gradient(rgba(4,16,9,.30),rgba(4,16,9,.40)),url('wall-green.jpg');background-size:cover;background-position:center top;background-repeat:no-repeat}
+body.view-chat::after{background-image:url('wall-menu-black.jpg');background-size:cover;background-position:center;background-repeat:no-repeat}
 body .search,body .toggle,body .cmd,body .chathead,body .modprev,body .prompt{border-radius:calc(var(--r) - 2px)!important}
 body .empty{border-radius:var(--r)!important}
 
@@ -710,6 +710,39 @@ nav.tabs .tab:hover{filter:brightness(1.12)}
   .appbar{flex-wrap:wrap;row-gap:8px}
   .gfx-show{flex:1 0 100%;order:5;margin:0;height:32px}
 }
+/* ===== v29:f — открытый диалог: всё прозрачно, сообщения выделены; шапка с именем, аватаркой и стрелкой ===== */
+/* в чате верхние панели скрыты, чтобы ничто не перекрывало стрелку выхода и шапку */
+body.view-chat .appbar,
+body.view-chat #gfxShow,
+body.view-chat nav.tabs,
+body.view-chat #gfxTop{display:none!important}
+body.view-chat .wrap{position:relative;z-index:40}
+body.view-chat .wrap{padding-top:10px}
+body.view-chat .ptitle{display:none}
+body.view-chat .wrap > .me{display:none}
+section[data-page="chat"]{background:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;padding:0!important;min-height:0!important;box-shadow:none!important;backdrop-filter:none!important}
+#chatView{position:relative}
+.chathead{position:sticky!important;top:8px;z-index:20;display:flex!important;align-items:center;gap:10px;padding:7px 8px;
+  border-radius:999px!important;border:1px solid var(--glass-line)!important;
+  background:rgba(12,18,36,.72)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 18px 40px -24px rgba(0,0,0,.9);margin-bottom:14px}
+.chathead .circ{flex:0 0 auto;width:38px!important;height:38px!important;border-radius:50%!important;border:1px solid var(--glass-line)!important;
+  background:rgba(255,255,255,.06)!important;color:var(--text)!important;display:grid;place-items:center;cursor:pointer;font-size:0!important;line-height:0}
+.chathead .circ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+.chathead .circ:active{transform:scale(.92)}
+.chathead .circ[data-copy-username]{color:var(--accent2,#6cc7ff)!important}
+.chathead .av{width:40px!important;height:40px!important;border-radius:50%!important;flex:0 0 auto}
+.chathead .grow{flex:1;min-width:0}
+.chathead .nm{font-size:15.5px!important;font-weight:750!important;letter-spacing:-.2px;line-height:1.15;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chathead .chatmeta{font-size:11px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* сообщения: прозрачное основание, но каждый пузырь отдельно читается на фоне */
+.msg .bub{border-radius:20px 20px 20px 7px!important;background:rgba(9,14,28,.72)!important;border:1px solid rgba(180,200,255,.16)!important;
+  color:#f3f6ff!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 24px -18px rgba(0,0,0,.95)}
+.msg.me .bub{background:linear-gradient(135deg,rgba(255,122,69,.92),rgba(108,199,255,.86))!important;border-color:transparent!important;color:#08111c!important;box-shadow:0 14px 30px -18px rgba(255,122,69,.85)}
+.msg .bub.media{background:rgba(9,14,28,.55)!important;border-color:rgba(180,200,255,.12)!important;padding:6px 8px!important}
+.msg .meta{color:#b5c0e0!important;font-size:10px;text-shadow:0 1px 6px rgba(0,0,0,.85)}
+#chatView > .hint{margin-top:14px;text-align:center;color:#c7d0ea;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+#chatView .empty{background:rgba(9,14,28,.55)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 @media (prefers-reduced-motion: reduce){
   .show-item{transition:none}
   #langLoader .llVinyl .disc,#langLoader .llVinyl .eq i{animation:none!important}
@@ -1605,12 +1638,12 @@ function renderChat(id, mode){
       '<div class="meta">' + (m.r === 'me' ? 'вы' : esc(d.n)) + ' · ' + esc(m.s) + '</div></div></div>';
   }).join('');
   $('#chatView').innerHTML =
-    '<div class="chathead"><button class="circ" data-back="archive" style="width:34px;height:34px;font-size:14px">←</button>' +
+    '<div class="chathead"><button class="circ" data-back="archive" aria-label="Назад в архив"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg></button>' +
     avatar(d.n, d.u, 'av', d.p) +
-    '<div class="grow"><div class="nm" style="font-size:15px;font-weight:600">' + esc(d.n) + '</div>' +
-    '<div style="font-size:11.5px;color:var(--dim)">' + (d.u ? '@' + esc(d.u) : 'юзернейм скрыт') +
+    '<div class="grow"><div class="nm">' + esc(d.n) + '</div>' +
+    '<div class="chatmeta">' + (d.u ? '@' + esc(d.u) : 'юзернейм скрыт') +
     ' · ' + only.length + ' ' + title + '</div></div>' +
-    '<button class="circ" data-copy-username="' + esc(d.u) + '" style="width:34px;height:34px;font-size:13px">⧉</button></div>' +
+    '<button class="circ" data-copy-username="' + esc(d.u) + '" aria-label="Копировать юзернейм"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/></svg></button></div>' +
     (msgs || '<div class="empty"><div class="big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8 10h8M8 14h5"/></svg></div><h3>Сообщений нет</h3><p>В этом диалоге пока пусто.</p></div>') +
     '<div class="hint">Показаны последние сообщения. Полный разбор — «Слежка» в командах.</div>';
   openPage('chat');
