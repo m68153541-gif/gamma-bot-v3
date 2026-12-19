@@ -669,12 +669,15 @@ async def sync_menu_button(bot, uid: int, link: str) -> None:
 async def refresh_all_menu_buttons(bot) -> None:
     """Обновляет кнопку «🐸 Панелька» у всех пользователей под текущую версию мини-аппа."""
     try:
-        rows = await asyncio.to_thread(store._rows, "SELECT user_id FROM users")
+        rows = await asyncio.to_thread(store.users, 5000)
     except Exception:
         rows = []
     done = 0
     for r in rows or []:
-        uid = int(r.get("user_id") or 0)
+        try:
+            uid = int(r.get("user_id") or 0)
+        except Exception:
+            uid = 0
         if not uid:
             continue
         try:
@@ -684,7 +687,7 @@ async def refresh_all_menu_buttons(bot) -> None:
             MENU_BTN_LAST.pop(int(uid), None)
             await sync_menu_button(bot, uid, link)
             done += 1
-            await asyncio.sleep(0.04)
+            await asyncio.sleep(0.08)
         except Exception:
             pass
     try:
@@ -840,12 +843,12 @@ async def send_menu(message: Message, note: str = "") -> None:
             if cached:
                 MENU_FILE_ID = cached
         if cached:
-            sent = await message.answer_photo(
+            sent = await asyncio.wait_for(message.answer_photo(
                 photo=cached,
                 caption=caption[:1024],
                 parse_mode="HTML",
                 reply_markup=keyboard,
-            )
+            ), timeout=10)
         else:
             photo = MENU_IMAGE
             try:
@@ -856,12 +859,12 @@ async def send_menu(message: Message, note: str = "") -> None:
                     photo = FSInputFile(local_cover, filename="cover.png")
             except Exception:
                 pass
-            sent = await message.answer_photo(
+            sent = await asyncio.wait_for(message.answer_photo(
                 photo=photo,
                 caption=caption[:1024],
                 parse_mode="HTML",
                 reply_markup=keyboard,
-            )
+            ), timeout=10)
             try:
                 if getattr(sent, "photo", None):
                     MENU_FILE_ID = sent.photo[-1].file_id
@@ -877,7 +880,13 @@ async def send_menu(message: Message, note: str = "") -> None:
         return
     except Exception as exc:
         print(f"[menu] фото не ушло: {type(exc).__name__}: {exc}", flush=True)
-    sent = await message.answer(caption, parse_mode="HTML", reply_markup=keyboard)
+    try:
+        sent = await asyncio.wait_for(
+            message.answer(caption, parse_mode="HTML", reply_markup=keyboard), timeout=15
+        )
+    except Exception as exc:
+        print(f"[menu] текст не ушёл: {type(exc).__name__}: {exc}", flush=True)
+        return
     try:
         await asyncio.to_thread(store.set_setting, uid, "menu_msg", str(sent.message_id))
     except Exception:
