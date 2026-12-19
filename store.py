@@ -823,7 +823,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
     now = time.time()
     if hit and not force and now - hit[0] < LINK_TTL:
         return hit[1]
-    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v29/?v=2"
+    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v29/?v=3"
     
     if not force:
         token = panel_token(user_id)

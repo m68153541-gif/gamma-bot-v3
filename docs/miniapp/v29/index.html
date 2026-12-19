@@ -736,11 +736,11 @@ section[data-page="chat"]{background:transparent!important;background-image:none
 .chathead .nm{font-size:15.5px!important;font-weight:750!important;letter-spacing:-.2px;line-height:1.15;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chathead .chatmeta{font-size:11px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* сообщения: прозрачное основание, но каждый пузырь отдельно читается на фоне */
-.msg .bub{border-radius:20px 20px 20px 7px!important;background:rgba(9,14,28,.72)!important;border:1px solid rgba(180,200,255,.16)!important;
-  color:#f3f6ff!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 24px -18px rgba(0,0,0,.95)}
-.msg.me .bub{background:linear-gradient(135deg,rgba(255,122,69,.92),rgba(108,199,255,.86))!important;border-color:transparent!important;color:#08111c!important;box-shadow:0 14px 30px -18px rgba(255,122,69,.85)}
-.msg .bub.media{background:rgba(9,14,28,.55)!important;border-color:rgba(180,200,255,.12)!important;padding:6px 8px!important}
-.msg .meta{color:#b5c0e0!important;font-size:10px;text-shadow:0 1px 6px rgba(0,0,0,.85)}
+.msg .bub{border-radius:18px!important;background:rgba(15,22,40,.92)!important;border:1px solid rgba(180,200,255,.16)!important;
+  color:#f3f6ff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+.msg.me .bub{background:rgba(255,122,69,.22)!important;border:1px solid rgba(255,122,69,.55)!important;color:#fff!important;box-shadow:none!important}
+.msg .bub.media{background:rgba(15,22,40,.8)!important;border-color:rgba(180,200,255,.14)!important}
+.msg .meta{color:#c7d0ea!important;font-size:10px;text-shadow:none!important}
 #chatView > .hint{margin-top:14px;text-align:center;color:#c7d0ea;text-shadow:0 1px 8px rgba(0,0,0,.8)}
 #chatView .empty{background:rgba(9,14,28,.55)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 @media (prefers-reduced-motion: reduce){

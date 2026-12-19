@@ -107,7 +107,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
 BOT_VERSION = "3.7.0"
 
-MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v29/?v=2").strip()
+MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v29/?v=3").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
 HEARTBEAT_KEY = (os.getenv("HEARTBEAT_KEY") or "heartbeat").strip()
 MIRRORS_OFF = (os.getenv("MIRRORS_OFF") or "").strip().lower() in ("1", "true", "yes", "on")
@@ -664,6 +664,48 @@ async def sync_menu_button(bot, uid: int, link: str) -> None:
         print(f"[menu] кнопка Панельки обновлена для {uid}", flush=True)
     except Exception as exc:
         print(f"[menu] кнопка Панельки не обновилась для {uid}: {type(exc).__name__}", flush=True)
+
+
+async def refresh_all_menu_buttons(bot) -> None:
+    """Обновляет кнопку «🐸 Панелька» у всех пользователей под текущую версию мини-аппа."""
+    try:
+        rows = await asyncio.to_thread(store._rows, "SELECT user_id FROM users")
+    except Exception:
+        rows = []
+    done = 0
+    for r in rows or []:
+        uid = int(r.get("user_id") or 0)
+        if not uid:
+            continue
+        try:
+            ids = await asyncio.to_thread(store.panel_cids, uid)
+            on = await asyncio.to_thread(store.panel_connected, ids)
+            link = await asyncio.to_thread(safe_link, on, ids, uid)
+            MENU_BTN_LAST.pop(int(uid), None)
+            await sync_menu_button(bot, uid, link)
+            done += 1
+            await asyncio.sleep(0.04)
+        except Exception:
+            pass
+    try:
+        store.set_setting(0, "menu_btn_url", MINIAPP_URL)
+    except Exception:
+        pass
+    if done:
+        print(f"[menu] кнопка Панельки обновлена у {done} пользователей", flush=True)
+
+
+async def menu_version_loop(bot) -> None:
+    """Сама обновляет кнопку «Панелька» у всех, когда в коде сменилась версия мини-аппа."""
+    while True:
+        try:
+            cur = MINIAPP_URL
+            saved = await asyncio.to_thread(store.get_setting, 0, "menu_btn_url", "")
+            if saved != cur:
+                await refresh_all_menu_buttons(bot)
+        except Exception as exc:
+            print(f"[menu] автообновление кнопки: {type(exc).__name__}", flush=True)
+        await asyncio.sleep(300)
 
 
 async def save_user_photo(bot, uid: int) -> None:
@@ -7324,6 +7366,7 @@ async def main() -> None:
         pass
     asyncio.create_task(cleanup_loop())
     asyncio.create_task(reminders_loop(bot))
+    asyncio.create_task(menu_version_loop(bot))
     asyncio.create_task(panel_refresh_loop(bot))
     asyncio.create_task(heartbeat_loop())
     asyncio.create_task(app_login_loop(bot))
