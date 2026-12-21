@@ -809,7 +809,7 @@ section[data-page="chat"]{background:transparent!important;background-image:none
 .tbDetailNav{display:flex;justify-content:space-between;gap:8px}
 .tbNavBtn{flex:1;border:1px solid #3a3047;background:#1f1927;color:#f4ede3;border-radius:14px;padding:10px 8px;font-size:12.5px;font-weight:700;cursor:pointer}
 .tbNavBtn:active{background:#ff7a45;color:#1a1116}
-.tbBottom{margin-top:auto;width:100%;max-width:390px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 0 2px;flex:0 0 auto}
+.tbBottom{position:sticky;bottom:0;z-index:3;margin-top:auto;width:100%;max-width:390px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 0 6px;flex:0 0 auto;background:linear-gradient(180deg,rgba(18,13,24,0),rgba(18,13,24,.92) 45%)}
 .tbEnter{border:0;border-radius:999px;padding:11px 26px;font-weight:800;font-size:14px;background:linear-gradient(135deg,#ffb86b,#ff7a45);color:#2a1610;box-shadow:0 10px 24px rgba(255,122,69,.35);cursor:pointer}
 .tbEnter.hide{display:none!important}
 .tbFoot{font-size:10.5px;letter-spacing:.08em;color:#7f7288;text-transform:uppercase}
@@ -831,6 +831,14 @@ section[data-page="chat"]{background:transparent!important;background-image:none
 .tbNoteDot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:#ff7a45;box-shadow:0 0 10px rgba(255,122,69,.8);animation:tbPulse 1.7s ease-in-out infinite}
 .tbNote:nth-child(2) .tbNoteDot{background:#ff5c8a;box-shadow:0 0 10px rgba(255,92,138,.8);animation-delay:-.5s}
 .tbNote:nth-child(3) .tbNoteDot{background:#b07cff;box-shadow:0 0 10px rgba(176,124,255,.8);animation-delay:-1s}
+.tbNote:nth-child(4) .tbNoteDot{background:#54e0b0;box-shadow:0 0 10px rgba(84,224,176,.8);animation-delay:-1.4s}
+.tbNote:nth-child(5) .tbNoteDot{background:#3ec7ff;box-shadow:0 0 10px rgba(62,199,255,.8);animation-delay:-.9s}
+.tbNote:nth-child(6) .tbNoteDot{background:#ffd28a;box-shadow:0 0 10px rgba(255,210,138,.8);animation-delay:-.3s}
+.tbStage{margin-top:7px;text-align:center;font-size:11.5px;font-weight:700;color:#ffb08a;letter-spacing:.02em}
+.tbFact{width:100%;max-width:390px;display:flex;gap:10px;align-items:flex-start;background:rgba(31,25,39,.65);border:1px dashed rgba(255,176,138,.5);border-radius:16px;padding:10px 13px;margin-top:9px;flex:0 0 auto;font-size:12px;line-height:1.42;color:#d9cfdf}
+.tbFact.egg{border-style:solid;border-color:#ff7a45;background:rgba(255,122,69,.14)}
+.tbFactLbl{flex:0 0 auto;font-weight:800;color:#ffb08a;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-top:1px;white-space:nowrap}
+.tbFactTxt{transition:opacity .22s ease}
 @keyframes tbPulse{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.35);opacity:1}}
 
 
@@ -1112,24 +1120,29 @@ section[data-page="chat"]{background:transparent!important;background-image:none
       <div class="tbTitleWrap">
         <div class="tbKicker">мини-приложение обновляется</div>
         <h1 class="tbTitle">ТЕХПЕРЕРЫВ</h1>
-        <p class="tbSub">Обновляем бота и «Панельку» — скоро всё вернётся</p>
+        <p class="tbSub">A-Gamma 2 уходит на плановое обновление: чиним базу, ускоряем ответы нейросети и готовим новые фишки для «Панельки». Всё вернётся само — а пока листай карточки и узнавай интересное о проекте.</p>
       </div>
       <div class="tbTimerCard">
         <div class="tbTimer" id="tbTimer">03:45:00</div>
         <div class="tbTimerLbl"><span>часов</span><span>минут</span><span>секунд</span></div>
         <div class="tbProgress"><i id="tbProg"></i></div>
+        <div class="tbStage" id="tbStage">Этап 1 из 4 · собираем обновление</div>
         <div class="tbTimerHint" id="tbHint">Идёт технический перерыв · примерно 3 ч 45 мин</div>
       </div>
-      <div class="tbCarouselHead"><span>Листай карточки →</span><span>6 карточек</span></div>
+      <div class="tbFact" id="tbFact"><span class="tbFactLbl">💡 А ты знал?</span><span class="tbFactTxt" id="tbFactTxt">В слове «техперерыв» прячется целая пауза для улучшений — и она скоро закончится.</span></div>
+      <div class="tbCarouselHead"><span>Листай карточки →</span><span id="tbCardCount">10 карточек</span></div>
       <div class="tbRailWrap">
         <button class="tbArrow" id="tbPrevCard" type="button" aria-label="Назад">‹</button>
         <div class="tbRail" id="tbRail"></div>
         <button class="tbArrow" id="tbNextCard" type="button" aria-label="Вперёд">›</button>
       </div>
       <div class="tbNotes">
-        <div class="tbNote"><span class="tbNoteDot"></span>Собираем обновление и чиним мелочи</div>
-        <div class="tbNote"><span class="tbNoteDot"></span>Проверяем модули, команды и «Панельку»</div>
-        <div class="tbNote"><span class="tbNoteDot"></span>Скоро всё вернётся — спасибо за терпение</div>
+        <div class="tbNote"><span class="tbNoteDot"></span>Собираем обновление и чиним мелочи: база, модули, команды</div>
+        <div class="tbNote"><span class="tbNoteDot"></span>Ускоряем ответы нейросети — теперь без долгих зависаний</div>
+        <div class="tbNote"><span class="tbNoteDot"></span>Проверяем «Панельку»: архив, модули, настройки и промпты</div>
+        <div class="tbNote"><span class="tbNoteDot"></span>Готовим новые фишки и пополняем карточки техперерыва</div>
+        <div class="tbNote"><span class="tbNoteDot"></span>База учится помнить каждое сообщение и не терять старые чаты</div>
+        <div class="tbNote"><span class="tbNoteDot"></span>Скоро всё вернётся — спасибо, что ты с нами 💛</div>
       </div>
     </div>
     <div class="tbDetail" id="tbDetail">
@@ -1150,7 +1163,7 @@ section[data-page="chat"]{background:transparent!important;background-image:none
     </div>
     <div class="tbBottom">
       <button id="tbEnter" class="tbEnter hide" type="button">🔑 Вход</button>
-      <div class="tbFoot">A-Gamma 2 · скоро вернёмся</div>
+      <div class="tbFoot">A-Gamma 2 · техперерыв · обновляемся для своих 💛</div>
     </div>
   </div>
   <audio id="tbAudio" src="tb.mp3" loop preload="auto"></audio>
@@ -3766,7 +3779,7 @@ function openDevMenu(){
 <script>
 /* ===== ТЕХПЕРЕРЫВ v29: оверлей, таймер, карточки, музыка, админ-вход ===== */
 (function(){
-  var TB = { state:null, detailIdx:0, tick:null, soundOn:true, debug:false, debugAdmin:false, gesture:false, cardsDone:false };
+  var TB = { state:null, detailIdx:0, tick:null, soundOn:true, debug:false, debugAdmin:false, gesture:false, cardsDone:false, factIdx:0, factAt:0, eggUntil:0 };
   function $t(id){ return document.getElementById(id); }
   function pad2(n){ return (n < 10 ? '0' : '') + n; }
   function tbDur(mins){
@@ -3811,39 +3824,110 @@ function openDevMenu(){
     lerwaxik: '<svg viewBox="0 0 64 64"><circle cx="29" cy="37" r="18"/><circle cx="29" cy="37" r="5"/><path d="M50 9v20a7 7 0 1 1-4-6.3"/><path d="M50 9l8-2v7l-8 2"/></svg>',
     panel: '<svg viewBox="0 0 64 64"><rect x="17" y="5" width="30" height="54" rx="8"/><path d="M27 11h10"/><circle cx="32" cy="47" r="3"/><path d="M23 23h18M23 31h12"/></svg>',
     archive: '<svg viewBox="0 0 64 64"><path d="M9 19h46v35H9z"/><path d="M9 19 32 8l23 11"/><path d="M9 29h46"/><path d="M25 39h14"/></svg>',
-    commands: '<svg viewBox="0 0 64 64"><path d="M13 19l11 11-11 11"/><path d="M30 43h21"/></svg>'
+    commands: '<svg viewBox="0 0 64 64"><path d="M13 19l11 11-11 11"/><path d="M30 43h21"/></svg>',
+    prompts: '<svg viewBox="0 0 64 64"><path d="M32 6l6 15 16 2-12 11 3 16-13-8-13 8 3-16L10 23l16-2z"/><path d="M32 27v12M26 33h12"/></svg>',
+    deleted: '<svg viewBox="0 0 64 64"><path d="M14 19h36"/><path d="M24 19v-6h16v6"/><path d="M18 19l3 34h22l3-34"/><path d="M28 29v16M36 29v16"/></svg>',
+    spy: '<svg viewBox="0 0 64 64"><path d="M6 32s10-16 26-16 26 16 26 16-10 16-26 16S6 32 6 32z"/><circle cx="32" cy="32" r="8"/><circle cx="32" cy="32" r="2.5"/></svg>',
+    tips: '<svg viewBox="0 0 64 64"><path d="M22 40a16 16 0 1 1 20 0c-2 2-3 4-3 7H25c0-3-1-5-3-7z"/><path d="M26 53h12M28 58h8"/></svg>'
   };
 
   var TB_CARDS = [
     { id:'ai', kicker:'нейросеть', title:'Нейросеть', sub:'мозг A-Gamma 2',
       color:'linear-gradient(160deg,#ffb86b,#ff7a45 55%,#b07cff)', icon:IC.ai,
-      body:'<p><b>A-Gamma 2</b> — нейросеть внутри Telegram-бота. Она отвечает на вопросы, разбирает фото и переписки, помогает с текстами и может отвечать за вас в бизнес-чатах.</p><p><b>Что умеет:</b></p><ul><li>диалог с памятью контекста;</li><li>режим AFK и ИИ-автоответчик;</li><li>пересказ и разбор переписок;</li><li>команды и модули в «Панельке».</li></ul>' },
+      body:'<p><b>A-Gamma 2</b> — нейросеть внутри Telegram-бота. Она не просто отвечает на вопросы: она помнит контекст диалога, разбирает фото и переписки, помогает с текстами и умеет вести переписку за вас в подключённых бизнес-чатах.</p>' +
+        '<p><b>Что умеет:</b></p><ul>' +
+        '<li>диалог с памятью контекста — возвращается к старым темам;</li>' +
+        '<li>режим AFK: отвечает сам, пока вы заняты;</li>' +
+        '<li>ИИ-автоответчик в бизнес-чатах — по-человечески и в вашем стиле;</li>' +
+        '<li>пересказ и разбор длинных переписок;</li>' +
+        '<li>команды и модули из «Панельки».</li></ul>' +
+        '<p><b>Совет:</b> после обновления ответы стали заметно быстрее — если раньше бот молчал долго, дело было в базе, а не в модели.</p>' },
     { id:'modules', kicker:'модули', title:'Модули', sub:'11 штук в наборе',
       color:'linear-gradient(160deg,#3ec7ff,#5b7cff 55%,#8f6bff)', icon:IC.modules,
-      body:'<p>Модули ставятся в «Панельке» и открывают новые команды. Сейчас внутри:</p><ul>' +
-        '<li><span class="tbMod">/chat500</span> — Чат 500: последние сообщения переписки;</li>' +
+      body:'<p><b>Модули</b> ставятся в «Панельке» на вкладке «Модули». Пока модуль не установлен — бот не знает его команду. Поставил — открылись новые возможности, удалил — команда снова скрыта.</p>' +
+        '<p><b>Сейчас в наборе 11 модулей:</b></p><ul>' +
+        '<li><span class="tbMod">/chat500</span> — Чат 500: последние 500 сообщений переписки в столбик;</li>' +
         '<li><span class="tbMod">/mistik</span> — Мистик: гадание по переписке;</li>' +
         '<li><span class="tbMod">/heart100</span> — Heart 100: вопросы на совместимость;</li>' +
         '<li><span class="tbMod">/friend100</span> — Friend 100: вопросы на дружбу;</li>' +
         '<li><span class="tbMod">/vizit</span> — Визуал: слово крупными блоками;</li>' +
         '<li><span class="tbMod">/loving</span> — Любовное письмо;</li>' +
         '<li><span class="tbMod">/spy</span> — Слежка: кто пишет выбранному человеку;</li>' +
-        '<li><span class="tbMod">/detective</span> — Архивный детектив: викторина;</li>' +
+        '<li><span class="tbMod">/detective</span> — Архивный детектив: викторина по переписке;</li>' +
         '<li><span class="tbMod">/gone</span> — Удалёнка: стёртые сообщения;</li>' +
         '<li><span class="tbMod">/chron</span> — Хроники чата за неделю;</li>' +
-        '<li><span class="tbMod">/xray</span> — Рентген переписки.</li></ul>' },
+        '<li><span class="tbMod">/xray</span> — Рентген переписки.</li></ul>' +
+        '<p><b>Совет:</b> начни с /chat500 — сразу видно, кто что писал, с юзернеймами и по порядку.</p>' },
     { id:'lerwaxik', kicker:'язык проекта', title:'Лерваксик', sub:'язык и музыка',
       color:'linear-gradient(160deg,#ff8ab5,#ff5c8a 50%,#b07cff)', icon:IC.lerwaxik,
-      body:'<p><b>Лерваксик</b> — один из двух языков A-Gamma. Второй — <b>Diana Lovis</b>.</p><p>В окне загрузки языка имена «lerwaxik mi(y) favorit 💗» и «Diana Lovis 💙» плавно сменяют друг друга под музыку, а сам язык выбирается в «Настройках» → «Язык».</p><p>Лерваксик — тёплый живой голос проекта: на нём говорит загрузчик языка и звучит музыкальная тема.</p>' },
+      body:'<p><b>Лерваксик</b> — один из двух языков A-Gamma. Второй — <b>Diana Lovis</b>.</p>' +
+        '<p>В окне загрузки языка имена «lerwaxik mi(y) favorit 💗» и «Diana Lovis 💙» плавно сменяют друг друга под музыку, а сам язык выбирается в «Настройках» → «Язык».</p>' +
+        '<p>Лерваксик — тёплый живой голос проекта: на нём говорит загрузчик, звучит музыкальная тема и написана часть подсказок. Diana Lovis — его спокойный синий двойник.</p>' +
+        '<p><b>Маленький секрет:</b> в окне загрузки крутятся интересные факты — их приятно читать, пока ползёт полоска прогресса.</p>' },
     { id:'panel', kicker:'мини-апп', title:'Панелька', sub:'всё в одном месте',
       color:'linear-gradient(160deg,#ffd28a,#ffb86b 50%,#ff7a45)', icon:IC.panel,
-      body:'<p><b>«Панелька»</b> — мини-приложение A-Gamma внутри Telegram.</p><ul><li>архив диалогов и поиск;</li><li>удалённые и сгорающие сообщения;</li><li>модули и команды;</li><li>промпты за звёзды;</li><li>настройки автоответчика, языка и оформления.</li></ul>' },
+      body:'<p><b>«Панелька»</b> — мини-приложение A-Gamma внутри Telegram: одна кнопка, и всё под рукой.</p><ul>' +
+        '<li><b>Архив</b> — все диалоги и поиск по ним;</li>' +
+        '<li><b>Удалённые</b> и <b>сгорающие</b> — даже то, что уже стёрли;</li>' +
+        '<li><b>Модули</b> — установка новых команд в один тап;</li>' +
+        '<li><b>Команды</b> — все команды бота с объяснениями;</li>' +
+        '<li><b>Промпты</b> — готовые промпты за звёзды;</li>' +
+        '<li><b>Настройки</b> — язык, оформление, автоответчик, ИИ.</li></ul>' +
+        '<p><b>Совет:</b> в настройках разделы идут по порядку: система → ИИ-ответчики → оформление → подключение.</p>' },
+    { id:'prompts', kicker:'за звёзды', title:'Промпты', sub:'250 звёзд за штуку',
+      color:'linear-gradient(160deg,#ffe27a,#ffb84d 50%,#ff5c8a)', icon:IC.prompts,
+      body:'<p><b>Промпты за звёзды</b> — готовые подсказки для нейросети на разные случаи: тексты, разборы, идеи и не только.</p><ul>' +
+        '<li>цена одного промпта — <b>250 звёзд</b>;</li>' +
+        '<li>главному администратору — бесплатно;</li>' +
+        '<li>после покупки появляется кнопка «Использовать»: промпт копируется и готов к работе;</li>' +
+        '<li>промпт действует <b>1 неделю</b>, потом покупается заново;</li>' +
+        '<li>выдаётся один раз — после применения сгорает.</li></ul>' +
+        '<p><b>Как пользоваться:</b> открой «Панельку» → «Промпты», выбери нужный, нажми «Купить» или «Использовать», скопируй текст и отправь его нейросети.</p>' +
+        '<p><b>Вкладка «Подарки»</b> пока в планах — появится в следующих версиях.</p>' },
     { id:'archive', kicker:'память', title:'Архив', sub:'каждая переписка',
       color:'linear-gradient(160deg,#54e0b0,#22a88a 55%,#2b7fff)', icon:IC.archive,
-      body:'<p>Бот сохраняет сообщения и медиа из подключённых бизнес-чатов в архив.</p><ul><li>все диалоги ищутся из «Панельки»;</li><li>удалённые и сгорающие сообщения остаются в памяти;</li><li>архив помогает отвечать и пересказывать переписку.</li></ul>' },
+      body:'<p><b>Архив</b> — это память бота: он сохраняет каждое сообщение и медиа из подключённых бизнес-чатов, и ничего не пропадает.</p><ul>' +
+        '<li>все диалоги ищутся из «Панельки»;</li>' +
+        '<li>удалённые и сгорающие сообщения остаются в памяти;</li>' +
+        '<li>архив помогает отвечать, пересказывать и разбирать переписку;</li>' +
+        '<li>с каждым новым чатом старые записи сохраняются полностью.</li></ul>' +
+        '<p><b>Совет:</b> ищешь что-то из старой переписки — открой «Архив» и введи слово в поиск, бот вытащит его из базы.</p>' },
+    { id:'deleted', kicker:'память', title:'Удалёнка', sub:'даже стёртое на месте',
+      color:'linear-gradient(160deg,#9aa8ff,#6c63ff 55%,#b07cff)', icon:IC.deleted,
+      body:'<p><b>Удалёнка</b> — память бота о том, что уже исчезло из чата.</p><ul>' +
+        '<li><b>Удалённые сообщения</b> — собеседник стёр, а в базе осталось;</li>' +
+        '<li><b>Сгорающие</b> — сообщения с таймером, которые Telegram убирает сам.</li></ul>' +
+        '<p>Смотреть их удобно в «Панельке»: вкладки «Удалённые» и «Сгорающие». В личном чате с ботом работает модуль <span class="tbMod">/gone</span>.</p>' +
+        '<p><b>Совет:</b> установи модуль «Удалёнка» во вкладке «Модули», чтобы команда стала доступна боту.</p>' },
+    { id:'spy', kicker:'модуль', title:'Слежка', sub:'кто пишет выбранному человеку',
+      color:'linear-gradient(160deg,#7ff0d0,#22a88a 50%,#5b7cff)', icon:IC.spy,
+      body:'<p><b>Слежка</b> — модуль <span class="tbMod">/spy</span>. Он показывает, кто пишет выбранному человеку, и что именно.</p><ul>' +
+        '<li>выбираешь контакт — бот собирает входящие из архива;</li>' +
+        '<li>видно имя отправителя и текст сообщения;</li>' +
+        '<li>работает только с тем, что уже сохранено в архиве.</li></ul>' +
+        '<p>Модуль ставится в «Панельке» → «Модули», после установки команда появляется в списке команд бота.</p>' +
+        '<p><b>Совет:</b> используй уведомления разумно и только для своих чатов.</p>' },
     { id:'commands', kicker:'команды', title:'Команды', sub:'для своих и бизнеса',
       color:'linear-gradient(160deg,#8f6bff,#6c63ff 55%,#ff7a45)', icon:IC.commands,
-      body:'<p>Команды работают в личном чате с ботом и в подключённом бизнес-чате.</p><ul><li><span class="tbMod">/start</span> — главное меню и подключение;</li><li><span class="tbMod">/help</span> — как пользоваться ботом;</li><li><span class="tbMod">/stat</span> — статистика базы;</li><li><span class="tbMod">/mute</span> — замьютить собеседника;</li><li><span class="tbMod">/remind</span> и <span class="tbMod">/later</span> — напоминания;</li><li><span class="tbMod">/chat500</span>, <span class="tbMod">/detective</span>, <span class="tbMod">/gone</span> — модули архива.</li></ul>' }
+      body:'<p>Команды работают в личном чате с ботом и в подключённом бизнес-чате.</p><ul>' +
+        '<li><span class="tbMod">/start</span> — главное меню и подключение к бизнес-чату;</li>' +
+        '<li><span class="tbMod">/help</span> — как пользоваться ботом;</li>' +
+        '<li><span class="tbMod">/stat</span> — статистика базы;</li>' +
+        '<li><span class="tbMod">/mute</span> — замьютить собеседника;</li>' +
+        '<li><span class="tbMod">/remind</span> и <span class="tbMod">/later</span> — напоминания;</li>' +
+        '<li><span class="tbMod">/chat500</span>, <span class="tbMod">/detective</span>, <span class="tbMod">/gone</span> — модули архива.</li></ul>' +
+        '<p><b>Совет:</b> все команды с пояснениями собраны в «Панельке» на вкладке «Команды».</p>' },
+    { id:'tips', kicker:'памятка', title:'Советы', sub:'7 подсказок на время перерыва',
+      color:'linear-gradient(160deg,#ffd28a,#ff9a66 50%,#ff5c8a)', icon:IC.tips,
+      body:'<p><b>Коротко и по делу:</b></p><ul>' +
+        '<li>открой «Панельку» — там все вкладки сразу;</li>' +
+        '<li>установи нужные модули: до установки бот не знает их команд;</li>' +
+        '<li>подключи бизнес-чат, чтобы бот отвечал сам;</li>' +
+        '<li>проверь настройки: язык, оформление, ИИ-ответчик;</li>' +
+        '<li>включи звук кнопкой «♪» — играет наша тема;</li>' +
+        '<li>листай карточки — в каждой есть что-то полезное;</li>' +
+        '<li>загляни в «Промпты» — там готовые подсказки за звёзды.</li></ul>' +
+        '<p><b>И главное:</b> техперерыв — это не навсегда. Мы вернёмся быстрее, чем закончится таймер.</p>' }
   ];
 
   function tbRenderCards(){
@@ -3891,13 +3975,47 @@ function openDevMenu(){
   }
   function tbEsc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   var SL_CHIPS = {
-    'ai': {len:3, lbl:'нейросеть', script:'ИИ-мозг, AFK, автоответчик'},
-    'modules': {len:11, lbl:'модули', script:'chat500, mistik, heart100, spy, xray'},
-    'lerwaxik': {len:2, lbl:'языка', script:'Diana Lovis и лерваксик, музыка'},
-    'panel': {len:8, lbl:'вкладок', script:'архив, модули, промпты, настройки'},
-    'archive': {len:25, lbl:'чатов', script:'диалоги, медиа, удалёнки'},
-    'commands': {len:14, lbl:'команд', script:'команды и модули'}
+    'ai': {len:3, lbl:'нейросеть'},
+    'modules': {len:11, lbl:'модули'},
+    'lerwaxik': {len:2, lbl:'языка'},
+    'panel': {len:8, lbl:'вкладок'},
+    'prompts': {len:250, lbl:'звёзд'},
+    'archive': {len:500, lbl:'сообщений'},
+    'deleted': {len:2, lbl:'типа'},
+    'spy': {len:1, lbl:'команда'},
+    'commands': {len:14, lbl:'команд'},
+    'tips': {len:7, lbl:'советов'}
   };
+  var TB_FACTS = [
+    'Слово «робот» придумал Карел Чапек в 1920 году — задолго до первых нейросетей.',
+    'Первый смайлик :–) появился в 1982 году в сообщении Скотта Фалмана.',
+    'У A-Gamma 2 два языка: тёплый Лерваксик и спокойный Diana Lovis.',
+    'В наборе 11 модулей — от /chat500 до /xray, и все ставятся в «Панельке».',
+    'Архив помнит сообщения даже после того, как их удалили или они сгорели.',
+    'Промпт за звёзды живёт неделю, а после применения сгорает — один раз и навсегда.',
+    'Техперерыв по умолчанию длится 3 ч 45 мин — как большая перемена.',
+    'Каждая карточка внизу открывается: внутри описание и советы.',
+    'Кнопка «♪» включает музыкальную тему загрузчика — слушай, пока ждёшь.',
+    'База теперь хранит каждый чат целиком и не теряет старые переписки.',
+    'В «Панельке» есть вкладка «Команды» — там все команды бота с пояснениями.',
+    'A-Gamma 2 — не просто бот, а маленькая экосистема внутри Telegram.',
+    'Если нажать на логотип A-GAMMA вверху 5 раз — откроется маленький секрет.'
+  ];
+  function tbEgg(){
+    var box = $t('tbFact'), tx = $t('tbFactTxt');
+    if (!box || !tx) return;
+    box.classList.add('egg');
+    tx.textContent = '🤫 Секрет: ты нашёл пасхалку! В техперерыве спрятано 10 карточек — открой каждую и узнаешь, что умеет A-Gamma 2.';
+    TB.eggUntil = Date.now() / 1000 + 9;
+  }
+  function tbNextFact(){
+    var el = $t('tbFactTxt'); if (!el || !TB_FACTS.length) return;
+    var n = (TB.factIdx + 1) % TB_FACTS.length;
+    if (TB_FACTS[n] === el.textContent) n = (n + 1) % TB_FACTS.length;
+    TB.factIdx = n;
+    el.style.opacity = '0';
+    setTimeout(function(){ el.textContent = TB_FACTS[n]; el.style.opacity = '1'; }, 180);
+  }
   function tbChipData(c){
     if (c && c.chip) return c.chip;
     return SL_CHIPS[c && c.id] || null;
@@ -3956,6 +4074,13 @@ function openDevMenu(){
     var pg = $t('tbProg'); if (pg) pg.style.width = Math.round(pct * 100) + '%';
     var hint = $t('tbHint');
     if (hint) hint.textContent = 'Идёт технический перерыв · примерно ' + tbDur(st.mins || Math.round((until - started) / 60));
+    var sg = $t('tbStage');
+    if (sg) sg.textContent = pct < .25 ? 'Этап 1 из 4 · собираем обновление' : (pct < .5 ? 'Этап 2 из 4 · чиним базу и модули' : (pct < .75 ? 'Этап 3 из 4 · проверяем «Панельку»' : 'Этап 4 из 4 · финальные штрихи — почти готово'));
+    if (!TB.eggUntil || now > TB.eggUntil) {
+      if (TB.eggUntil) { TB.eggUntil = 0; var fb = $t('tbFact'); if (fb) fb.classList.remove('egg'); tbNextFact(); }
+      if (!TB.factAt) TB.factAt = now;
+      if (now - TB.factAt >= 8) { TB.factAt = now; tbNextFact(); }
+    }
     var en = $t('tbEnter');
     if (en) en.classList.toggle('hide', !tbIsMain());
     if (left <= 0) {
@@ -3980,11 +4105,18 @@ function openDevMenu(){
         ov.addEventListener(ev, function(){ if (ov.classList.contains('on') && TB.soundOn) tbMusicPlay(); }, {passive:true});
       });
     }
+    var br = ov ? ov.querySelector('.tbBrand') : null;
+    if (br && !br._eggOn) {
+      br._eggOn = true; br._eggN = 0;
+      br.addEventListener('click', function(){ br._eggN++; if (br._eggN >= 5) { br._eggN = 0; tbEgg(); } });
+    }
   }
   function tbShow(){
     var ov = $t('tbOverlay'); if (!ov) return;
     tbRenderCards();
     tbEnsureStars();
+    if (TB.factIdx == null) TB.factIdx = 0;
+    var ft = $t('tbFactTxt'); if (ft && !ft.textContent) ft.textContent = TB_FACTS[0];
     if (!ov.classList.contains('on')) {
       ov.classList.add('on');
       ov.setAttribute('aria-hidden', 'false');
