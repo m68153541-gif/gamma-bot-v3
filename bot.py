@@ -108,7 +108,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
 BOT_VERSION = "3.7.0"
 
-MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v29/?v=4").strip()
+MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v29/?v=5").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
 HEARTBEAT_KEY = (os.getenv("HEARTBEAT_KEY") or "heartbeat").strip()
 MIRRORS_OFF = (os.getenv("MIRRORS_OFF") or "").strip().lower() in ("1", "true", "yes", "on")
@@ -1010,6 +1010,182 @@ async def heartbeat_loop() -> None:
         await asyncio.sleep(60)
 
 
+# ---------------- техперерыв ----------------
+TECH_BREAK_KEY = "tech_break"
+TECH_BREAK_TOKEN = "tech_break_state"
+TECH_BREAK_MEM = {"on": False, "started": 0, "until": 0, "mins": 0, "bstart": 0, "bend": 0}
+TB_NOTIFY: dict = {}
+TB_LAST_SUPA = 0
+
+
+def tb_dur_text(minutes) -> str:
+    minutes = max(1, int(minutes or 0))
+    h, m = divmod(minutes, 60)
+    parts = []
+    if h:
+        parts.append(f"{h} ч")
+    if m:
+        parts.append(f"{m} мин")
+    return " ".join(parts) or "1 мин"
+
+
+def tech_break_active() -> bool:
+    return bool(TECH_BREAK_MEM.get("on")) and int(TECH_BREAK_MEM.get("until") or 0) > int(time.time())
+
+
+def tech_break_user_text() -> str:
+    left = max(0, int(TECH_BREAK_MEM.get("until") or 0) - int(time.time()))
+    mins = max(1, (left + 59) // 60)
+    return (
+        "🛠 Сейчас технический перерыв.\n"
+        "Осталось примерно " + tb_dur_text(mins) + ".\n"
+        "Скоро всё заработает — спасибо за терпение!"
+    )
+
+
+def tb_state_load() -> dict:
+    data = {}
+    try:
+        raw = store.get_setting(0, TECH_BREAK_KEY, "")
+        if raw:
+            data = json.loads(raw)
+    except Exception:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    st = {
+        "on": bool(data.get("on")),
+        "started": int(data.get("started") or 0),
+        "until": int(data.get("until") or 0),
+        "mins": int(data.get("mins") or 0),
+        "bstart": int(data.get("bstart") or 0),
+        "bend": int(data.get("bend") or 0),
+    }
+    TECH_BREAK_MEM.update(st)
+    return dict(TECH_BREAK_MEM)
+
+
+def tb_state_public(st=None) -> dict:
+    st = st or TECH_BREAK_MEM
+    now = int(time.time())
+    return {
+        "on": bool(st.get("on")) and int(st.get("until") or 0) > now,
+        "started": int(st.get("started") or 0),
+        "until": int(st.get("until") or 0),
+        "mins": int(st.get("mins") or 0),
+        "ts": now,
+    }
+
+
+def tb_save(st) -> None:
+    full = {
+        "on": bool(st.get("on")),
+        "started": int(st.get("started") or 0),
+        "until": int(st.get("until") or 0),
+        "mins": int(st.get("mins") or 0),
+        "bstart": int(st.get("bstart") or 0),
+        "bend": int(st.get("bend") or 0),
+    }
+    TECH_BREAK_MEM.update(full)
+    try:
+        store.set_setting(0, TECH_BREAK_KEY, json.dumps(full, ensure_ascii=False))
+    except Exception as exc:
+        print(f"[techbreak] не сохранено в БД: {type(exc).__name__}", flush=True)
+    try:
+        store._supa_write_panel_cache(TECH_BREAK_TOKEN, 0, tb_state_public(full), 30)
+    except Exception as exc:
+        print(f"[techbreak] не сохранено в Supabase: {type(exc).__name__}", flush=True)
+
+
+def tb_apply_start(mins) -> dict:
+    try:
+        mins = int(mins or 225)
+    except Exception:
+        mins = 225
+    mins = max(1, min(7 * 24 * 60, mins))
+    now = int(time.time())
+    st = {"on": True, "started": now, "until": now + mins * 60, "mins": mins, "bstart": 0, "bend": 0}
+    tb_save(st)
+    print(f"[techbreak] запущен на {tb_dur_text(mins)}", flush=True)
+    return dict(st)
+
+
+def tb_apply_stop() -> dict:
+    cur = tb_state_load()
+    cur["on"] = False
+    tb_save(cur)
+    print("[techbreak] остановлен вручную", flush=True)
+    return dict(cur)
+
+
+async def tb_broadcast(bot, text: str) -> None:
+    try:
+        rows = await asyncio.to_thread(store.users, 5000)
+    except Exception as exc:
+        print(f"[techbreak] рассылка: нет пользователей ({type(exc).__name__})", flush=True)
+        return
+    sent = 0
+    total = 0
+    for row in rows or []:
+        try:
+            cid = int(row.get("chat_id") or row.get("user_id") or 0)
+        except Exception:
+            cid = 0
+        if not cid:
+            continue
+        total += 1
+        try:
+            await asyncio.wait_for(bot.send_message(cid, text), timeout=10)
+            sent += 1
+        except Exception:
+            pass
+        await asyncio.sleep(0.05)
+    print(f"[techbreak] рассылка: {sent}/{total}", flush=True)
+    log_bg("tb_broadcast", f"{sent}/{total}")
+
+
+async def tech_break_loop(bot, manage: bool = True) -> None:
+    global TB_LAST_SUPA
+    while True:
+        try:
+            if manage:
+                st = await asyncio.to_thread(tb_state_load)
+                now = int(time.time())
+                changed = False
+                if st.get("on") and int(st.get("until") or 0) <= now:
+                    st["on"] = False
+                    changed = True
+                if st.get("on") and not st.get("bstart"):
+                    st["bstart"] = 1
+                    changed = True
+                    asyncio.create_task(tb_broadcast(
+                        bot,
+                        "🛠 В A-Gamma начался технический перерыв.\n\n"
+                        "Обновляем бота и «Панельку» — примерно " + tb_dur_text(st.get("mins") or 225) + ".\n"
+                        "Мини-апп и команды временно не работают. Скоро вернёмся!"
+                    ))
+                if (not st.get("on")) and st.get("bstart") and not st.get("bend"):
+                    st["bend"] = 1
+                    changed = True
+                    asyncio.create_task(tb_broadcast(
+                        bot,
+                        "✅ Технический перерыв закончился!\n\n"
+                        "Бот и «Панелька» снова работают — можно возвращаться."
+                    ))
+                if changed:
+                    await asyncio.to_thread(tb_save, st)
+                if st.get("on") and now - TB_LAST_SUPA >= 60:
+                    await asyncio.to_thread(
+                        store._supa_write_panel_cache, TECH_BREAK_TOKEN, 0, tb_state_public(st), 30
+                    )
+                    TB_LAST_SUPA = now
+            else:
+                await asyncio.to_thread(tb_state_load)
+        except Exception as exc:
+            print(f"[techbreak] цикл: {type(exc).__name__}", flush=True)
+        await asyncio.sleep(5)
+
+
 async def panel_refresh_loop(bot=None) -> None:
     """Держит снимок панели свежим, даже если пользователь её не открывал."""
     _pr_first = True
@@ -1390,6 +1566,39 @@ class EventLog(BaseMiddleware):
         return await handler(event, data)
 
 
+class TechBreakGate(BaseMiddleware):
+    """Во время техперерыва пускает только главного админа."""
+
+    async def __call__(self, handler, event, data):
+        try:
+            if tech_break_active():
+                user = getattr(event, "from_user", None)
+                uid = int(user.id) if user is not None else 0
+                if uid != ADMIN_ID:
+                    if isinstance(event, Message):
+                        if getattr(event, "business_connection_id", None):
+                            return None
+                        chat = getattr(event, "chat", None)
+                        if chat is not None and int(chat.id) == uid:
+                            now = time.monotonic()
+                            if now - TB_NOTIFY.get(uid, 0) > 120:
+                                TB_NOTIFY[uid] = now
+                                try:
+                                    await event.answer(tech_break_user_text())
+                                except Exception:
+                                    pass
+                            return None
+                    elif isinstance(event, CallbackQuery):
+                        try:
+                            await event.answer("🛠 Технический перерыв", show_alert=True)
+                        except Exception:
+                            pass
+                        return None
+        except Exception:
+            pass
+        return await handler(event, data)
+
+
 class GateMiddleware(BaseMiddleware):
     """До подключения бизнес-чата работают только /start и обычный вопрос ИИ."""
 
@@ -1405,8 +1614,11 @@ class GateMiddleware(BaseMiddleware):
 dp.update.outer_middleware(BizOwnerOnly())
 dp.update.outer_middleware(EventLog())
 dp.message.middleware(OnlyOwnChat())
+dp.message.middleware(TechBreakGate())
 dp.message.middleware(GateMiddleware())
 dp.message.middleware(UserTracker())
+dp.business_message.middleware(TechBreakGate())
+dp.callback_query.middleware(TechBreakGate())
 
 
 # ---------------- команды ----------------
@@ -2029,6 +2241,16 @@ async def admin_req_loop(bot) -> None:
                             if pl.get("install"):
                                 await asyncio.to_thread(store.set_setting, req_uid, "lang_installed", "1")
                             await asyncio.to_thread(store.refresh_panel, req_uid)
+                    elif kind == "techbreak":
+                        if req_uid == ADMIN_ID:
+                            try:
+                                mins = int(pl.get("mins") or 225)
+                            except Exception:
+                                mins = 225
+                            await asyncio.to_thread(tb_apply_start, mins)
+                    elif kind == "techbreak_stop":
+                        if req_uid == ADMIN_ID:
+                            await asyncio.to_thread(tb_apply_stop)
         except Exception as exc:
             print(f"[admin] цикл заявок: {type(exc).__name__}", flush=True)
         await asyncio.sleep(4)
@@ -7331,6 +7553,11 @@ async def main() -> None:
         watch_load()
     except Exception:
         pass
+    try:
+        await asyncio.to_thread(tb_state_load)
+    except Exception:
+        pass
+    asyncio.create_task(tech_break_loop(bot, manage=(not MIRRORS_OFF)))
     asyncio.create_task(cleanup_loop())
     asyncio.create_task(reminders_loop(bot))
     asyncio.create_task(menu_version_loop(bot))

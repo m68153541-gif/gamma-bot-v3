@@ -748,6 +748,91 @@ section[data-page="chat"]{background:transparent!important;background-image:none
   #langLoader .llVinyl .disc,#langLoader .llVinyl .eq i{animation:none!important}
   #langLoader .llNameItem{transition:none}
 }
+
+/* ===== ТЕХПЕРЕРЫВ (v29) ===== */
+#tbOverlay{position:fixed;inset:0;z-index:150;display:none;flex-direction:column;background:radial-gradient(900px 620px at 50% -10%,rgba(255,122,69,.30),transparent 62%),radial-gradient(700px 700px at 100% 100%,rgba(176,124,255,.25),transparent 60%),#100c18;color:#f4ede3;overflow:hidden;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+#tbOverlay.on{display:flex}
+#tbOverlay *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.tbStars{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tbStars i{position:absolute;width:5px;height:5px;border-radius:50%;background:rgba(255,220,180,.55);animation:tbFloat linear infinite}
+@keyframes tbFloat{0%{transform:translateY(0) scale(1);opacity:.12}50%{opacity:.65}100%{transform:translateY(-46px) scale(1.25);opacity:.08}}
+.tbTop{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto}
+.tbBrand{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.16em;font-weight:800;color:#ffb08a;text-transform:uppercase}
+.tbMark{width:26px;height:26px;border-radius:8px;background:#ff7a45;color:#1a1116;display:grid;place-items:center;font:900 15px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:0}
+.tbSound{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(31,25,39,.78);color:#ffb08a;font-size:17px;cursor:pointer;flex:0 0 auto}
+.tbSound.off{opacity:.45;text-decoration:line-through}
+.tbMain{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;padding:6px 0 0;scrollbar-width:none}
+.tbMain::-webkit-scrollbar{display:none}
+.tbHome{width:100%;display:flex;flex-direction:column;align-items:center;flex:1;min-height:0}
+.tbHome.hide{display:none!important}
+.tbTitleWrap{text-align:center;margin:2px 0 10px;flex:0 0 auto}
+.tbKicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#ffb08a;font-weight:800}
+.tbTitle{margin:4px 0 5px;font-size:clamp(42px,13.5vw,66px);line-height:.95;font-weight:900;letter-spacing:.02em;color:#fff3e4;text-transform:uppercase;transform:rotate(-2deg);text-shadow:0 5px 0 #b34a22,0 10px 26px rgba(255,122,69,.35)}
+.tbSub{margin:0;font-size:13px;line-height:1.4;color:#c7b9c9;max-width:320px}
+.tbTimerCard{width:100%;max-width:390px;background:rgba(31,25,39,.9);border:1px solid rgba(255,122,69,.4);border-radius:24px;padding:13px 16px 11px;box-shadow:0 18px 50px rgba(0,0,0,.45);flex:0 0 auto}
+.tbTimer{font:900 42px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;text-align:center;color:#ff9a66;text-shadow:0 0 22px rgba(255,122,69,.4)}
+.tbTimerLbl{display:flex;justify-content:space-around;margin-top:4px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8f8196;font-weight:700}
+.tbProgress{height:8px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
+.tbProgress i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff7a45,#ff5c8a,#b07cff);transition:width .5s linear}
+.tbTimerHint{margin-top:8px;text-align:center;font-size:11.5px;color:#b7a8be}
+.tbCarouselHead{width:100%;max-width:390px;display:flex;justify-content:space-between;align-items:center;margin:12px 0 2px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#9d8fa6;font-weight:700;flex:0 0 auto}
+.tbRailWrap{width:100%;max-width:430px;position:relative;display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.tbRail{display:flex;gap:11px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 6px 14px;flex:1;scrollbar-width:none}
+.tbRail::-webkit-scrollbar{display:none}
+.tbCard{flex:0 0 128px;scroll-snap-align:center;background:#1f1927;border:1px solid #3a3047;border-radius:20px;padding:8px 8px 10px;cursor:pointer;transition:transform .18s ease,border-color .18s ease}
+.tbCard:nth-child(odd){transform:rotate(-2deg)}
+.tbCard:nth-child(even){transform:rotate(2deg)}
+.tbCard:active{transform:scale(.96) rotate(0deg);border-color:#ff7a45}
+.tbCardArt{height:104px;border-radius:14px;display:grid;place-items:center;overflow:hidden}
+.tbCardArt svg{width:60px;height:60px;fill:none;stroke:#1a1116;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tbCardB{font-size:14px;font-weight:800;margin-top:8px;color:#f4ede3;line-height:1.15}
+.tbCardS{font-size:10.5px;color:#a496ad;margin-top:2px;line-height:1.25}
+.tbArrow{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid #3a3047;background:rgba(31,25,39,.9);color:#f4ede3;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0 0 2px}
+.tbArrow:active{background:#ff7a45;color:#1a1116}
+.tbDetail{width:100%;max-width:420px;display:none;flex-direction:column;gap:10px;padding:2px 2px 12px;flex:1}
+.tbDetail.on{display:flex}
+.tbDetailTop{display:flex;align-items:center;justify-content:space-between}
+.tbBack{border:1px solid #3a3047;background:#1f1927;color:#f4ede3;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer}
+.tbBack:active{background:#ff7a45;color:#1a1116}
+#tbDetailIdx{font:600 11px ui-monospace,Menlo,Consolas,monospace;color:#9d8fa6}
+.tbDetailCard{background:#1f1927;border:1px solid #3a3047;border-radius:24px;padding:14px;box-shadow:0 18px 46px rgba(0,0,0,.35)}
+.tbDetailArt{height:160px;border-radius:18px;display:grid;place-items:center;margin-bottom:12px}
+.tbDetailArt svg{width:96px;height:96px;fill:none;stroke:#1a1116;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tbDetailKicker{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#ff9a66;font-weight:800}
+.tbDetailCard h2{margin:4px 0 8px;font-size:23px;font-weight:900;color:#fff3e4}
+.tbDetailBody{font-size:13px;line-height:1.55;color:#d9cfdf}
+.tbDetailBody p{margin:0 0 8px}
+.tbDetailBody ul{margin:6px 0 0;padding-left:18px}
+.tbDetailBody li{margin-bottom:5px}
+.tbDetailBody b{color:#fff3e4}
+.tbDetailBody .tbMod{color:#ffb08a;font-weight:700}
+.tbDetailNav{display:flex;justify-content:space-between;gap:8px}
+.tbNavBtn{flex:1;border:1px solid #3a3047;background:#1f1927;color:#f4ede3;border-radius:14px;padding:10px 8px;font-size:12.5px;font-weight:700;cursor:pointer}
+.tbNavBtn:active{background:#ff7a45;color:#1a1116}
+.tbBottom{margin-top:auto;width:100%;max-width:390px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 0 2px;flex:0 0 auto}
+.tbEnter{border:0;border-radius:999px;padding:11px 26px;font-weight:800;font-size:14px;background:linear-gradient(135deg,#ffb86b,#ff7a45);color:#2a1610;box-shadow:0 10px 24px rgba(255,122,69,.35);cursor:pointer}
+.tbEnter.hide{display:none!important}
+.tbFoot{font-size:10.5px;letter-spacing:.08em;color:#7f7288;text-transform:uppercase}
+.devinput{width:84px;background:#070c18;border:1px solid rgba(140,170,255,.22);color:#e9f0ff;border-radius:8px;padding:4px 8px;font:12px ui-monospace,Menlo,Consolas,monospace;text-align:right}
+@media (max-height:700px){
+  .tbTitle{font-size:38px}
+  .tbTimer{font-size:34px}
+  .tbTimerCard{padding:10px 14px 9px}
+  .tbCardArt{height:86px}
+  .tbCardArt svg{width:50px;height:50px}
+  .tbCardB{font-size:12.5px}
+  .tbTitleWrap{margin-bottom:6px}
+  .tbCarouselHead{margin-top:8px}
+}
+
+
+.tbNotes{width:100%;max-width:390px;display:flex;flex-direction:column;gap:7px;margin-top:6px;flex:0 0 auto}
+.tbNote{display:flex;align-items:center;gap:9px;background:rgba(31,25,39,.6);border:1px solid rgba(58,48,71,.85);border-radius:14px;padding:8px 12px;font-size:12px;color:#c7b9c9;line-height:1.3}
+.tbNoteDot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:#ff7a45;box-shadow:0 0 10px rgba(255,122,69,.8);animation:tbPulse 1.7s ease-in-out infinite}
+.tbNote:nth-child(2) .tbNoteDot{background:#ff5c8a;box-shadow:0 0 10px rgba(255,92,138,.8);animation-delay:-.5s}
+.tbNote:nth-child(3) .tbNoteDot{background:#b07cff;box-shadow:0 0 10px rgba(176,124,255,.8);animation-delay:-1s}
+@keyframes tbPulse{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.35);opacity:1}}
+
 </style>
 </head>
 <body data-theme="night">
@@ -1010,6 +1095,62 @@ section[data-page="chat"]{background:transparent!important;background-image:none
 <div id="modalRoot"></div>
 <div id="cloudScreen"></div>
 <div id="devScreen"></div>
+
+<div id="tbOverlay" aria-hidden="true">
+  <div class="tbStars" id="tbStars"></div>
+  <div class="tbTop">
+    <div class="tbBrand"><span class="tbMark">A</span> A-GAMMA 2 · TECH BREAK</div>
+    <button id="tbSound" class="tbSound" type="button" aria-label="Музыка">♪</button>
+  </div>
+  <div class="tbMain" id="tbMain">
+    <div class="tbHome" id="tbHome">
+      <div class="tbTitleWrap">
+        <div class="tbKicker">мини-приложение обновляется</div>
+        <h1 class="tbTitle">ТЕХПЕРЕРЫВ</h1>
+        <p class="tbSub">Обновляем бота и «Панельку» — скоро всё вернётся</p>
+      </div>
+      <div class="tbTimerCard">
+        <div class="tbTimer" id="tbTimer">03:45:00</div>
+        <div class="tbTimerLbl"><span>часов</span><span>минут</span><span>секунд</span></div>
+        <div class="tbProgress"><i id="tbProg"></i></div>
+        <div class="tbTimerHint" id="tbHint">Идёт технический перерыв · примерно 3 ч 45 мин</div>
+      </div>
+      <div class="tbCarouselHead"><span>Листай карточки →</span><span>6 карточек</span></div>
+      <div class="tbRailWrap">
+        <button class="tbArrow" id="tbPrevCard" type="button" aria-label="Назад">‹</button>
+        <div class="tbRail" id="tbRail"></div>
+        <button class="tbArrow" id="tbNextCard" type="button" aria-label="Вперёд">›</button>
+      </div>
+      <div class="tbNotes">
+        <div class="tbNote"><span class="tbNoteDot"></span>Собираем обновление и чиним мелочи</div>
+        <div class="tbNote"><span class="tbNoteDot"></span>Проверяем модули, команды и «Панельку»</div>
+        <div class="tbNote"><span class="tbNoteDot"></span>Скоро всё вернётся — спасибо за терпение</div>
+      </div>
+    </div>
+    <div class="tbDetail" id="tbDetail">
+      <div class="tbDetailTop">
+        <button id="tbBack" class="tbBack" type="button">← Назад</button>
+        <span id="tbDetailIdx">1 / 6</span>
+      </div>
+      <div class="tbDetailCard">
+        <div class="tbDetailArt" id="tbDetailArt"></div>
+        <div class="tbDetailKicker" id="tbDetailKicker"></div>
+        <h2 id="tbDetailTitle"></h2>
+        <div class="tbDetailBody" id="tbDetailBody"></div>
+      </div>
+      <div class="tbDetailNav">
+        <button id="tbPrevDet" class="tbNavBtn" type="button">‹ Назад</button>
+        <button id="tbNextDet" class="tbNavBtn" type="button">Далее ›</button>
+      </div>
+    </div>
+    <div class="tbBottom">
+      <button id="tbEnter" class="tbEnter hide" type="button">🔑 Вход</button>
+      <div class="tbFoot">A-Gamma 2 · скоро вернёмся</div>
+    </div>
+  </div>
+  <audio id="tbAudio" src="tb.mp3" loop preload="auto"></audio>
+</div>
+
 <div id="langLoader" aria-hidden="true">
   <div class="llTop"><span class="devheart">💗</span> Загрузка языка</div>
   <div class="llName" id="llName"><span class="llNameItem llN1">lerwaxik mi(y) <span class="devfavorit">favorit</span> <span class="devheart">💗</span></span><span class="llNameItem llN2">Diana Lovis <span class="devheart">💙</span></span></div>
@@ -3520,6 +3661,7 @@ function renderDev(){
         '<button class="btn ghost" id="devResetLook">Сбросить оформление</button>' +
         '<button class="btn ghost" id="devReload">Перезагрузить</button>' +
       '</div></div>' +
+      (typeof tbDevSectionHtml === 'function' ? tbDevSectionHtml() : '') +
     '</div>';
 }
 function openDevMenu(){
@@ -3615,5 +3757,365 @@ function openDevMenu(){
   window.addEventListener('resize', function(){ if (idx >= 0) fit(items[idx]); });
 })();
 </script>
+
+<script>
+/* ===== ТЕХПЕРЕРЫВ v29: оверлей, таймер, карточки, музыка, админ-вход ===== */
+(function(){
+  var TB = { state:null, detailIdx:0, tick:null, soundOn:true, debug:false, debugAdmin:false, gesture:false, cardsDone:false };
+  function $t(id){ return document.getElementById(id); }
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function tbDur(mins){
+    mins = Math.max(1, Math.round(Number(mins) || 0));
+    var h = Math.floor(mins / 60), m = mins % 60, out = [];
+    if (h) out.push(h + ' ч');
+    if (m) out.push(m + ' мин');
+    return out.join(' ') || '1 мин';
+  }
+  function tbLeftText(st){
+    var left = Math.max(0, Math.ceil(Number(st.until || 0) - Date.now() / 1000));
+    var h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
+    return pad2(h) + ':' + pad2(m) + ':' + pad2(s);
+  }
+  function tbIsActive(st){
+    return !!(st && st.on && Number(st.until || 0) > Date.now() / 1000);
+  }
+  function tbIsMain(){
+    try {
+      if (typeof DATA !== 'undefined' && DATA && Number(DATA.main) === 1) return true;
+    } catch(e){}
+    return !!(TB.debug && TB.debugAdmin);
+  }
+  function tbAdminPassed(){
+    try { return tbIsMain() && sessionStorage.getItem('gamma.tbPass') === String(TB.state && TB.state.started); }
+    catch(e){ return false; }
+  }
+  function tbDebugState(){
+    if (!(location.hostname === '127.0.0.1' || location.hostname === 'localhost')) return null;
+    var q = new URLSearchParams(location.search);
+    if (!q.get('tbdebug')) return null;
+    TB.debug = true;
+    TB.debugAdmin = q.get('tbadmin') === '1';
+    var mins = Math.max(1, parseInt(q.get('tbdebug'), 10) || 225);
+    var now = Math.floor(Date.now() / 1000);
+    return {on:true, started: now - 120, until: now + mins * 60 - 120, mins: mins, ts: now};
+  }
+
+  var IC = {
+    ai: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="11"/><path d="M32 5v11M32 48v11M5 32h11M48 32h11M13 13l8 8M43 43l8 8M51 13l-8 8M21 43l-8 8"/></svg>',
+    modules: '<svg viewBox="0 0 64 64"><rect x="7" y="7" width="21" height="21" rx="6"/><rect x="36" y="7" width="21" height="21" rx="6"/><rect x="7" y="36" width="21" height="21" rx="6"/><rect x="36" y="36" width="21" height="21" rx="6"/></svg>',
+    lerwaxik: '<svg viewBox="0 0 64 64"><circle cx="29" cy="37" r="18"/><circle cx="29" cy="37" r="5"/><path d="M50 9v20a7 7 0 1 1-4-6.3"/><path d="M50 9l8-2v7l-8 2"/></svg>',
+    panel: '<svg viewBox="0 0 64 64"><rect x="17" y="5" width="30" height="54" rx="8"/><path d="M27 11h10"/><circle cx="32" cy="47" r="3"/><path d="M23 23h18M23 31h12"/></svg>',
+    archive: '<svg viewBox="0 0 64 64"><path d="M9 19h46v35H9z"/><path d="M9 19 32 8l23 11"/><path d="M9 29h46"/><path d="M25 39h14"/></svg>',
+    commands: '<svg viewBox="0 0 64 64"><path d="M13 19l11 11-11 11"/><path d="M30 43h21"/></svg>'
+  };
+
+  var TB_CARDS = [
+    { id:'ai', kicker:'нейросеть', title:'Нейросеть', sub:'мозг A-Gamma 2',
+      color:'linear-gradient(160deg,#ffb86b,#ff7a45 55%,#b07cff)', icon:IC.ai,
+      body:'<p><b>A-Gamma 2</b> — нейросеть внутри Telegram-бота. Она отвечает на вопросы, разбирает фото и переписки, помогает с текстами и может отвечать за вас в бизнес-чатах.</p><p><b>Что умеет:</b></p><ul><li>диалог с памятью контекста;</li><li>режим AFK и ИИ-автоответчик;</li><li>пересказ и разбор переписок;</li><li>команды и модули в «Панельке».</li></ul>' },
+    { id:'modules', kicker:'модули', title:'Модули', sub:'11 штук в наборе',
+      color:'linear-gradient(160deg,#3ec7ff,#5b7cff 55%,#8f6bff)', icon:IC.modules,
+      body:'<p>Модули ставятся в «Панельке» и открывают новые команды. Сейчас внутри:</p><ul>' +
+        '<li><span class="tbMod">/chat500</span> — Чат 500: последние сообщения переписки;</li>' +
+        '<li><span class="tbMod">/mistik</span> — Мистик: гадание по переписке;</li>' +
+        '<li><span class="tbMod">/heart100</span> — Heart 100: вопросы на совместимость;</li>' +
+        '<li><span class="tbMod">/friend100</span> — Friend 100: вопросы на дружбу;</li>' +
+        '<li><span class="tbMod">/vizit</span> — Визуал: слово крупными блоками;</li>' +
+        '<li><span class="tbMod">/loving</span> — Любовное письмо;</li>' +
+        '<li><span class="tbMod">/spy</span> — Слежка: кто пишет выбранному человеку;</li>' +
+        '<li><span class="tbMod">/detective</span> — Архивный детектив: викторина;</li>' +
+        '<li><span class="tbMod">/gone</span> — Удалёнка: стёртые сообщения;</li>' +
+        '<li><span class="tbMod">/chron</span> — Хроники чата за неделю;</li>' +
+        '<li><span class="tbMod">/xray</span> — Рентген переписки.</li></ul>' },
+    { id:'lerwaxik', kicker:'язык проекта', title:'Лерваксик', sub:'язык и музыка',
+      color:'linear-gradient(160deg,#ff8ab5,#ff5c8a 50%,#b07cff)', icon:IC.lerwaxik,
+      body:'<p><b>Лерваксик</b> — один из двух языков A-Gamma. Второй — <b>Diana Lovis</b>.</p><p>В окне загрузки языка имена «lerwaxik mi(y) favorit 💗» и «Diana Lovis 💙» плавно сменяют друг друга под музыку, а сам язык выбирается в «Настройках» → «Язык».</p><p>Лерваксик — тёплый живой голос проекта: на нём говорит загрузчик языка и звучит музыкальная тема.</p>' },
+    { id:'panel', kicker:'мини-апп', title:'Панелька', sub:'всё в одном месте',
+      color:'linear-gradient(160deg,#ffd28a,#ffb86b 50%,#ff7a45)', icon:IC.panel,
+      body:'<p><b>«Панелька»</b> — мини-приложение A-Gamma внутри Telegram.</p><ul><li>архив диалогов и поиск;</li><li>удалённые и сгорающие сообщения;</li><li>модули и команды;</li><li>промпты за звёзды;</li><li>настройки автоответчика, языка и оформления.</li></ul>' },
+    { id:'archive', kicker:'память', title:'Архив', sub:'каждая переписка',
+      color:'linear-gradient(160deg,#54e0b0,#22a88a 55%,#2b7fff)', icon:IC.archive,
+      body:'<p>Бот сохраняет сообщения и медиа из подключённых бизнес-чатов в архив.</p><ul><li>все диалоги ищутся из «Панельки»;</li><li>удалённые и сгорающие сообщения остаются в памяти;</li><li>архив помогает отвечать и пересказывать переписку.</li></ul>' },
+    { id:'commands', kicker:'команды', title:'Команды', sub:'для своих и бизнеса',
+      color:'linear-gradient(160deg,#8f6bff,#6c63ff 55%,#ff7a45)', icon:IC.commands,
+      body:'<p>Команды работают в личном чате с ботом и в подключённом бизнес-чате.</p><ul><li><span class="tbMod">/start</span> — главное меню и подключение;</li><li><span class="tbMod">/help</span> — как пользоваться ботом;</li><li><span class="tbMod">/stat</span> — статистика базы;</li><li><span class="tbMod">/mute</span> — замьютить собеседника;</li><li><span class="tbMod">/remind</span> и <span class="tbMod">/later</span> — напоминания;</li><li><span class="tbMod">/chat500</span>, <span class="tbMod">/detective</span>, <span class="tbMod">/gone</span> — модули архива.</li></ul>' }
+  ];
+
+  function tbRenderCards(){
+    if (TB.cardsDone) return;
+    TB.cardsDone = true;
+    var rail = $t('tbRail');
+    if (!rail) return;
+    rail.innerHTML = TB_CARDS.map(function(c, i){
+      return '<div class="tbCard" data-tbi="' + i + '">' +
+        '<div class="tbCardArt" style="background:' + c.color + '">' + c.icon + '</div>' +
+        '<div class="tbCardB">' + c.title + '</div><div class="tbCardS">' + c.sub + '</div></div>';
+    }).join('');
+    rail.addEventListener('click', function(e){
+      var card = e.target.closest('.tbCard');
+      if (card) tbOpenDetail(Number(card.dataset.tbi) || 0);
+    });
+    var idx = 0;
+    function go(dir){
+      idx = (idx + dir + TB_CARDS.length) % TB_CARDS.length;
+      var cards = rail.querySelectorAll('.tbCard');
+      if (cards[idx] && cards[idx].scrollIntoView) cards[idx].scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+    }
+    var p = $t('tbPrevCard'), n = $t('tbNextCard');
+    if (p) p.addEventListener('click', function(){ go(-1); });
+    if (n) n.addEventListener('click', function(){ go(1); });
+    var back = $t('tbBack'), pd = $t('tbPrevDet'), nd = $t('tbNextDet'), en = $t('tbEnter');
+    if (back) back.addEventListener('click', tbCloseDetail);
+    if (pd) pd.addEventListener('click', function(){ tbOpenDetail(TB.detailIdx - 1); });
+    if (nd) nd.addEventListener('click', function(){ tbOpenDetail(TB.detailIdx + 1); });
+    if (en) en.addEventListener('click', function(){
+      if (!tbIsMain()) return;
+      try { sessionStorage.setItem('gamma.tbPass', String(TB.state && TB.state.started)); } catch(e){}
+      tbHide();
+      try { toast('Вход для главного администратора'); } catch(e){}
+    });
+    var snd = $t('tbSound');
+    if (snd) snd.addEventListener('click', function(){
+      TB.soundOn = !TB.soundOn;
+      snd.classList.toggle('off', !TB.soundOn);
+      if (TB.soundOn) tbMusicPlay(); else tbMusicPause();
+    });
+  }
+  function tbShowMain(){
+    var h = $t('tbHome'), d = $t('tbDetail');
+    if (h) h.classList.remove('hide');
+    if (d) d.classList.remove('on');
+  }
+  function tbOpenDetail(i){
+    var len = TB_CARDS.length;
+    var k = ((i % len) + len) % len;
+    TB.detailIdx = k;
+    var c = TB_CARDS[k];
+    var h = $t('tbHome'), d = $t('tbDetail');
+    if (h) h.classList.add('hide');
+    if (d) d.classList.add('on');
+    var art = $t('tbDetailArt'); if (art) { art.style.background = c.color; art.innerHTML = c.icon; }
+    var kk = $t('tbDetailKicker'); if (kk) kk.textContent = c.kicker;
+    var tt = $t('tbDetailTitle'); if (tt) tt.textContent = c.title;
+    var bb = $t('tbDetailBody'); if (bb) bb.innerHTML = c.body;
+    var ix = $t('tbDetailIdx'); if (ix) ix.textContent = (k + 1) + ' / ' + len;
+    var main = $t('tbMain'); if (main) main.scrollTop = 0;
+  }
+  function tbCloseDetail(){
+    var h = $t('tbHome'), d = $t('tbDetail');
+    if (d) d.classList.remove('on');
+    if (h) h.classList.remove('hide');
+  }
+
+  function tbMusicPlay(){
+    var a = $t('tbAudio'); if (!a || !TB.soundOn) return;
+    try {
+      a.volume = 0.6;
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function(){});
+    } catch(e){}
+  }
+  function tbMusicPause(){
+    try { var a = $t('tbAudio'); if (a) a.pause(); } catch(e){}
+  }
+
+  function tbTick(){
+    var st = TB.state;
+    if (!tbIsActive(st)) return;
+    var now = Date.now() / 1000;
+    var left = Math.max(0, Math.ceil(Number(st.until) - now));
+    var h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
+    var tm = $t('tbTimer'); if (tm) tm.textContent = pad2(h) + ':' + pad2(m) + ':' + pad2(s);
+    var started = Number(st.started || 0), until = Number(st.until || 0);
+    var pct = until > started ? (now - started) / (until - started) : 0;
+    pct = Math.max(0, Math.min(1, pct));
+    var pg = $t('tbProg'); if (pg) pg.style.width = Math.round(pct * 100) + '%';
+    var hint = $t('tbHint');
+    if (hint) hint.textContent = 'Идёт технический перерыв · примерно ' + tbDur(st.mins || Math.round((until - started) / 60));
+    var en = $t('tbEnter');
+    if (en) en.classList.toggle('hide', !tbIsMain());
+    if (left <= 0) {
+      st.on = false;
+      tbHide();
+      setTimeout(function(){ tbFetchState(true); }, 2500);
+    }
+    tbDevLive();
+  }
+
+  function tbEnsureStars(){
+    var box = $t('tbStars'); if (!box || box._done) return; box._done = true;
+    var html = '';
+    for (var i = 0; i < 26; i++) {
+      html += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 100).toFixed(1) + '%;animation-duration:' + (10 + Math.random() * 14).toFixed(1) + 's;animation-delay:-' + (Math.random() * 12).toFixed(1) + 's;opacity:' + (0.15 + Math.random() * 0.45).toFixed(2) + '"></i>';
+    }
+    box.innerHTML = html;
+    var ov = $t('tbOverlay');
+    if (ov && !TB.gesture) {
+      TB.gesture = true;
+      ['pointerdown', 'touchstart', 'click'].forEach(function(ev){
+        ov.addEventListener(ev, function(){ if (ov.classList.contains('on') && TB.soundOn) tbMusicPlay(); }, {passive:true});
+      });
+    }
+  }
+  function tbShow(){
+    var ov = $t('tbOverlay'); if (!ov) return;
+    tbRenderCards();
+    tbEnsureStars();
+    if (!ov.classList.contains('on')) {
+      ov.classList.add('on');
+      ov.setAttribute('aria-hidden', 'false');
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+      tbShowMain();
+    }
+    tbMusicPlay();
+    if (!TB.tick) TB.tick = setInterval(tbTick, 500);
+    tbTick();
+  }
+  function tbHide(){
+    var ov = $t('tbOverlay'); if (!ov) return;
+    ov.classList.remove('on');
+    ov.setAttribute('aria-hidden', 'true');
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+    tbMusicPause();
+    if (TB.tick) { clearInterval(TB.tick); TB.tick = null; }
+    tbDevLive();
+  }
+
+  function tbApply(){
+    var st = TB.state;
+    if (tbIsActive(st)) {
+      if (tbAdminPassed()) { tbHide(); }
+      else { tbShow(); }
+    } else {
+      tbHide();
+    }
+    tbDevLive();
+  }
+
+  async function tbFetchState(silent){
+    var st = tbDebugState();
+    if (!st) {
+      try {
+        if (typeof rpc === 'function') st = await rpc('panel_get', {p_token:'tech_break_state'});
+      } catch(e) { st = null; }
+    }
+    if (st && Array.isArray(st)) st = st[0] || null;
+    if (st && typeof st === 'object' && ('on' in st || 'until' in st)) {
+      st.on = !!st.on && Number(st.until || 0) > 0;
+      TB.state = st;
+      tbApply();
+      return st;
+    }
+    if (!silent) { TB.state = TB.state || null; tbApply(); }
+    return TB.state;
+  }
+
+  /* ---- меню разработчика: блок техперерыва ---- */
+  function tbDevStatusText(){
+    var st = TB.state;
+    if (tbIsActive(st)) return '🔴 идёт · осталось ' + tbLeftText(st);
+    return '🟢 выключен';
+  }
+  function tbDevLive(){
+    var s = $t('devTbStatus'); if (s) s.textContent = tbDevStatusText();
+    var box = $t('tbStopSettings');
+    if (box) {
+      var on = tbIsActive(TB.state);
+      box.classList.toggle('hide', !(tbIsMain() && on));
+      var tx = $t('tbStopSettingsTxt');
+      if (tx) tx.textContent = on ? ('Осталось ' + tbLeftText(TB.state) + ' — нажми, чтобы вернуть доступ') : '';
+    }
+  }
+  window.tbDevSectionHtml = function(){
+    if (typeof isMainAdminUi === 'function' && !isMainAdminUi()) return '';
+    return '<div class="devsec" id="devTbSec"><h3>Техперерыв</h3>' +
+      '<div class="devrow"><b>Статус</b><span id="devTbStatus">' + tbDevStatusText() + '</span></div>' +
+      '<div class="devbtns" style="margin-top:8px">' +
+        '<button class="btn primary" id="devTbStart" type="button">🛠 Техперерыв</button>' +
+        '<button class="btn ghost" id="devTbStop" type="button">⏹ Выключить</button>' +
+      '</div>' +
+      '<div id="devTbForm" class="hide" style="margin-top:10px">' +
+        '<div class="devrow"><b>Часы</b><input class="devinput" id="devTbH" type="number" min="0" max="168" value="3" inputmode="numeric"></div>' +
+        '<div class="devrow"><b>Минуты</b><input class="devinput" id="devTbM" type="number" min="0" max="59" value="45" inputmode="numeric"></div>' +
+        '<div class="devbtns" style="margin-top:8px"><button class="btn primary" id="devTbGo" type="button">Запустить</button>' +
+        '<button class="btn ghost" id="devTbCancel" type="button">Отмена</button></div>' +
+      '</div>' +
+      '<div style="margin-top:8px;font-size:11px;line-height:1.45;color:#8f9dbe">По умолчанию 3 ч 45 мин. После запуска всем придёт уведомление, а админ зайдёт по кнопке «Вход» на экране техперерыва.</div>' +
+    '</div>';
+  };
+  async function tbDevSend(start){
+    var mins = 225;
+    if (start) {
+      var hh = Math.max(0, parseInt(($t('devTbH') || {}).value || '0', 10) || 0);
+      var mm = Math.max(0, parseInt(($t('devTbM') || {}).value || '0', 10) || 0);
+      mins = hh * 60 + mm;
+      if (mins < 1) { try { toast('Укажи время больше нуля'); } catch(e){} return; }
+    }
+    try {
+      var tok = (typeof currentToken === 'function') ? currentToken() : '';
+      var r = await rpc('panel_bot_request', {
+        p_token: tok,
+        p_kind: start ? 'techbreak' : 'techbreak_stop',
+        p_payload: start ? {mins: mins} : {}
+      });
+      if (!r || r.ok === false) {
+        try { toast('Не отправлено: ' + ((r && r.error) || 'ошибка')); } catch(e){}
+        return;
+      }
+      try { toast(start ? ('Запускаю техперерыв на ' + tbDur(mins)) : 'Останавливаю техперерыв…'); } catch(e){}
+      for (var i = 0; i < 16; i++) {
+        await new Promise(function(res){ setTimeout(res, 700); });
+        var st = await tbFetchState(true);
+        var on = tbIsActive(st);
+        if (start ? on : !on) break;
+      }
+      tbApply();
+      tbDevLive();
+      var s = $t('devTbStatus'); if (s) s.textContent = tbDevStatusText();
+    } catch(e) {
+      try { toast('Ошибка сети'); } catch(er){}
+    }
+  }
+  (function tbDevWire(){
+    var el = $t('devScreen'); if (!el) return;
+    el.addEventListener('click', function(e){
+      if (e.target.closest('#devTbStart')) {
+        var f = $t('devTbForm'); if (f) f.classList.toggle('hide');
+        return;
+      }
+      if (e.target.closest('#devTbCancel')) {
+        var f2 = $t('devTbForm'); if (f2) f2.classList.add('hide');
+        return;
+      }
+      if (e.target.closest('#devTbGo')) { tbDevSend(true); return; }
+      if (e.target.closest('#devTbStop')) { tbDevSend(false); return; }
+    });
+  })();
+  (function tbSettingsCard(){
+    var sec = document.querySelector('section[data-page="settings"]'); if (!sec) return;
+    var div = document.createElement('div');
+    div.id = 'tbStopSettings';
+    div.className = 'card hide';
+    div.style.marginTop = '10px';
+    div.innerHTML = '<div class="toggle" style="cursor:pointer"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></div><div class="tx"><b>Выключить техперерыв</b><span id="tbStopSettingsTxt">остановить и вернуть доступ всем</span></div></div>';
+    sec.appendChild(div);
+    div.addEventListener('click', function(){ if (tbIsMain()) tbDevSend(false); });
+  })();
+
+  /* ---- запуск и опрос ---- */
+  try {
+    setTimeout(function(){ tbFetchState(); }, 120);
+    setInterval(function(){ tbFetchState(true); }, 8000);
+    setInterval(function(){ tbDevLive(); }, 1000);
+    document.addEventListener('visibilitychange', function(){
+      if (!document.hidden) tbFetchState(true);
+    });
+  } catch(e){}
+  window.tbTechBreak = { fetch: tbFetchState, state: function(){ return TB.state; }, show: tbShow, hide: tbHide };
+})();
+</script>
+
 </body>
 </html>

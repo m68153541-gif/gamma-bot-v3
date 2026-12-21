@@ -260,7 +260,7 @@ BEGIN
     IF uid IS NULL THEN
         RETURN jsonb_build_object('ok', false, 'error', 'token');
     END IF;
-    IF p_kind NOT IN ('adminadd', 'adminedit', 'adminremove', 'setlang') THEN
+    IF p_kind NOT IN ('adminadd', 'adminedit', 'adminremove', 'setlang', 'techbreak', 'techbreak_stop') THEN
         RETURN jsonb_build_object('ok', false, 'error', 'kind');
     END IF;
     IF p_kind <> 'setlang' AND uid <> 8513244807 THEN
