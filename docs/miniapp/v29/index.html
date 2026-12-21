@@ -846,6 +846,42 @@ section[data-page="chat"]{background:transparent!important;background-image:none
 .tbChipBadge{background:rgba(20,12,26,.86);color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:2px 7px;border-radius:999px;margin-top:-4px;white-space:nowrap}
 .tbTag{position:absolute;right:14px;bottom:7px;background:linear-gradient(135deg,#ff9a66,#c4501f);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:999px;text-transform:uppercase;line-height:1.3;box-shadow:0 4px 10px rgba(0,0,0,.3)}
 
+
+/* ===== Live Cameras ===== */
+#camOverlay{position:fixed;inset:0;z-index:170;display:none;flex-direction:column;align-items:center;padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:radial-gradient(800px 500px at 50% 0%,rgba(255,122,69,.22),transparent 60%),radial-gradient(700px 600px at 100% 100%,rgba(108,99,255,.18),transparent 55%),#120d18;color:#f4ede3;overflow-y:auto;scrollbar-width:none}
+#camOverlay.on{display:flex}
+#camOverlay *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.camTop{width:100%;max-width:440px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex:0 0 auto}
+.camBrand{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.16em;font-weight:800;color:#ffb08a;text-transform:uppercase}
+.camMark{width:26px;height:26px;border-radius:8px;background:#ff7a45;color:#1a1116;display:grid;place-items:center;font-size:14px;letter-spacing:0}
+.camClose{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(31,25,39,.8);color:#ffb08a;font-size:16px;cursor:pointer;display:grid;place-items:center}
+.camCats{width:100%;max-width:440px;display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none;flex:0 0 auto}
+.camCats::-webkit-scrollbar{display:none}
+.camCat{flex:0 0 auto;border:1px solid #3a3047;background:#1f1927;color:#c7b9c9;border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.camCat.on{background:linear-gradient(135deg,#ffb86b,#ff7a45);color:#2a1610;border-color:transparent}
+.camStage{position:relative;width:100%;max-width:440px;aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:#191320;border:1px solid rgba(255,122,69,.35);box-shadow:0 18px 50px rgba(0,0,0,.5);flex:0 0 auto;touch-action:pan-y;cursor:grab}
+.camImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1;transition:opacity .3s ease;user-select:none;-webkit-user-drag:none}
+.camImg.loading{opacity:.45}
+.camErr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(18,13,24,.85);color:#c7b9c9;font-size:12.5px;text-align:center;padding:16px}
+.camErr.on{display:flex}
+.camErr div{font-size:30px}
+.camLive{position:absolute;top:10px;left:10px;display:inline-flex;align-items:center;gap:6px;background:rgba(20,12,26,.78);border:1px solid rgba(255,80,80,.55);color:#ffd9d9;font-size:10.5px;font-weight:800;letter-spacing:.1em;padding:4px 9px;border-radius:999px}
+.camLive i{width:7px;height:7px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 10px #ff4d4d;animation:camPulse 1.3s ease-in-out infinite}
+@keyframes camPulse{0%,100%{opacity:.45;transform:scale(.9)}50%{opacity:1;transform:scale(1.2)}}
+.camBadge{position:absolute;top:10px;right:10px;background:rgba(20,12,26,.72);border:1px solid rgba(255,255,255,.15);color:#ffb08a;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:999px}
+.camMeta{position:absolute;left:0;right:0;bottom:0;padding:34px 14px 12px;background:linear-gradient(180deg,transparent,rgba(10,7,14,.9));pointer-events:none}
+.camName{font-size:19px;font-weight:900;line-height:1.15;color:#fff3e4;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.camLoc{font-size:12px;color:#d9cfdf;margin-top:3px;opacity:.9}
+.camUpd{font-size:10.5px;color:#9d8fa6;margin-top:4px;letter-spacing:.02em}
+.camNav{width:100%;max-width:440px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;flex:0 0 auto}
+.camArrow{width:52px;height:52px;border-radius:50%;border:1px solid #3a3047;background:rgba(31,25,39,.92);color:#f4ede3;font-size:28px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0 0 3px}
+.camArrow:active{background:#ff7a45;color:#1a1116}
+.camRand{flex:1;border:1px solid #3a3047;background:#1f1927;color:#f4ede3;border-radius:999px;padding:12px 10px;font-size:13px;font-weight:800;cursor:pointer}
+.camRand:active{background:#ff7a45;color:#1a1116}
+.camFoot{width:100%;max-width:440px;display:flex;justify-content:center;align-items:center;gap:6px;margin-top:10px;font:600 11px ui-monospace,Menlo,Consolas,monospace;color:#b7a8be;flex:0 0 auto}
+.camSep{opacity:.4}
+.camHint{width:100%;max-width:440px;text-align:center;font-size:11px;line-height:1.45;color:#8f8196;margin-top:8px;flex:0 0 auto}
+
 </style>
 </head>
 <body data-theme="night">
@@ -1037,6 +1073,12 @@ section[data-page="chat"]{background:transparent!important;background-image:none
         <button class="btn primary" id="backOwn">Обратно в своё меню</button>
       </div>
     </div>
+    <div class="sec" style="grid-column:1/-1"><span class="stitle" data-snow>Камеры мира</span></div>
+    <div class="card" style="grid-column:1/-1">
+      <div class="row"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg></div>
+        <div class="grow"><h3 style="margin:0">Live Cameras</h3><p>119 живых камер со всего мира: города, природа и пляжи. Листаются свайпом, кадр обновляется сам</p></div></div>
+      <button class="btn primary" id="camOpenBtn" style="margin-top:11px">📹 Включить камеры</button>
+    </div>
     <div class="sec" style="grid-column:1/-1"><span class="stitle" data-snow>Облако</span></div>
     <div class="card" style="grid-column:1/-1">
       <div class="row"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 10.5 4 4 0 0 1 17.5 18z"/></svg></div>
@@ -1167,6 +1209,37 @@ section[data-page="chat"]{background:transparent!important;background-image:none
     </div>
   </div>
   <audio id="tbAudio" src="tb.mp3" loop preload="auto"></audio>
+</div>
+
+<div id="camOverlay" aria-hidden="true">
+  <div class="camTop">
+    <div class="camBrand"><span class="camMark">📹</span> <span>A-GAMMA · LIVE CAMERAS</span></div>
+    <button id="camClose" class="camClose" type="button" aria-label="Закрыть">✕</button>
+  </div>
+  <div class="camCats" id="camCats">
+    <button class="camCat on" type="button" data-cat="all">🌍 Все</button>
+    <button class="camCat" type="button" data-cat="city">🏙 Города</button>
+    <button class="camCat" type="button" data-cat="nature">🌿 Природа</button>
+    <button class="camCat" type="button" data-cat="beach">🏖 Пляжи</button>
+  </div>
+  <div class="camStage" id="camStage">
+    <img id="camImg" class="camImg" alt="" referrerpolicy="no-referrer" />
+    <div class="camErr" id="camErr"><div>📡</div><span>Кадр не загрузился — берём следующую камеру…</span></div>
+    <div class="camLive"><i></i>LIVE</div>
+    <div class="camBadge" id="camBadge">—</div>
+    <div class="camMeta">
+      <div class="camName" id="camName">—</div>
+      <div class="camLoc" id="camLoc">—</div>
+      <div class="camUpd" id="camUpd">обновляем…</div>
+    </div>
+  </div>
+  <div class="camNav">
+    <button id="camPrev" class="camArrow" type="button" aria-label="Предыдущая камера">‹</button>
+    <button id="camRand" class="camRand" type="button">🎲 Случайная камера</button>
+    <button id="camNext" class="camArrow" type="button" aria-label="Следующая камера">›</button>
+  </div>
+  <div class="camFoot"><span id="camIdx">—</span><span class="camSep">·</span><span id="camAuto">обновление каждые 15 с</span></div>
+  <div class="camHint">Свайп влево-вправо, стрелки ← → или кнопки. Живые камеры со всего мира — кадр обновляется автоматически.</div>
 </div>
 
 <div id="langLoader" aria-hidden="true">
@@ -4276,6 +4349,262 @@ function openDevMenu(){
     });
   } catch(e){}
   window.tbTechBreak = { fetch: tbFetchState, state: function(){ return TB.state; }, show: tbShow, hide: tbHide };
+})();
+</script>
+
+<script>
+/* ===== Live Cameras: живые кадры со всего мира ===== */
+(function(){
+  var CAM_DATA = [
+    {id:"340",name:"Playa de Los Cristianos - Tenerife",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live340.jpg"},
+    {id:"286",name:"Trevi Fountain - Rome",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live286.jpg"},
+    {id:"522",name:"Piazza San Marco - Venice",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live522.jpg"},
+    {id:"519",name:"Puerta del Sol - Tío Pepe",country:"Spain",cat:"city",img:"https://cdn.skylinewebcams.com/live519.jpg"},
+    {id:"205",name:"Piazza di Spagna - Rome",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live205.jpg"},
+    {id:"395",name:"Milan Cathedral",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live395.jpg"},
+    {id:"538",name:"New York - Times Square",country:"United States",cat:"city",img:"https://cdn.skylinewebcams.com/live538.jpg"},
+    {id:"416",name:"Venice - Rialto Bridge",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live416.jpg"},
+    {id:"1151",name:"Rome - Colosseum",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live1151.jpg"},
+    {id:"955",name:"Eiffel Tower",country:"France",cat:"city",img:"https://cdn.skylinewebcams.com/live955.jpg"},
+    {id:"860",name:"Jerusalem - Western Wall",country:"Israel",cat:"city",img:"https://cdn.skylinewebcams.com/live860.jpg"},
+    {id:"5216",name:"Skyline of Shanghai",country:"China",cat:"city",img:"https://cdn.skylinewebcams.com/live5216.jpg"},
+    {id:"1765",name:"Sydney",country:"Australia",cat:"city",img:"https://cdn.skylinewebcams.com/live1765.jpg"},
+    {id:"497",name:"Colfosco in Alta Badia - Bolzano",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live497.jpg"},
+    {id:"187",name:"Innichen - South Tyrol",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live187.jpg"},
+    {id:"339",name:"Las Vistas Beach - Tenerife",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live339.jpg"},
+    {id:"708",name:"Maldives - Kuredu",country:"Maldives",cat:"beach",img:"https://cdn.skylinewebcams.com/live708.jpg"},
+    {id:"992",name:"Kenya-Voi Wildlife Lodge Tsavo East National Park",country:"Kenya",cat:"nature",img:"https://cdn.skylinewebcams.com/live992.jpg"},
+    {id:"889",name:"Cortina d'Ampezzo - Cinque Torri",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live889.jpg"},
+    {id:"227",name:"Blackpool",country:"United Kingdom",cat:"city",img:"https://cdn.skylinewebcams.com/live227.jpg"},
+    {id:"474",name:"Stromboli",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live474.jpg"},
+    {id:"963",name:"Verona Arena",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live963.jpg"},
+    {id:"741",name:"Mount Etna",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live741.jpg"},
+    {id:"369",name:"Florence - Ponte Vecchio",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live369.jpg"},
+    {id:"800",name:"Madonna di Campiglio - Trento",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live800.jpg"},
+    {id:"64",name:"Abetone",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live64.jpg"},
+    {id:"379",name:"Corvara in Badia - Dolomiti Superski - Weather",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live379.jpg"},
+    {id:"989",name:"Kuredu Island Resort",country:"Maldives",cat:"beach",img:"https://cdn.skylinewebcams.com/live989.jpg"},
+    {id:"1084",name:"Arabba",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live1084.jpg"},
+    {id:"851",name:"Passo Campolongo - Sella Ronda",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live851.jpg"},
+    {id:"855",name:"Passo Padon - Rocca Pietore",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live855.jpg"},
+    {id:"868",name:"Seychelles - Anse Parnel Takamaka",country:"Seychelles",cat:"beach",img:"https://cdn.skylinewebcams.com/live868.jpg"},
+    {id:"1200",name:"Zanzibar - Nungwi",country:"Zanzibar",cat:"beach",img:"https://cdn.skylinewebcams.com/live1200.jpg"},
+    {id:"1073",name:"Playa del Duque - Tenerife",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live1073.jpg"},
+    {id:"382",name:"Playa de Troya - Las Americas - Tenerife",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live382.jpg"},
+    {id:"814",name:"Maldives - Meeru Maldives Beach",country:"Maldives",cat:"beach",img:"https://cdn.skylinewebcams.com/live814.jpg"},
+    {id:"1064",name:"Costa Adeje - Playa La Pinta",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live1064.jpg"},
+    {id:"852",name:"Pordoi Pass",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live852.jpg"},
+    {id:"585",name:"Mount Etna - Piano Provenzana",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live585.jpg"},
+    {id:"996",name:"Portugal - Lagos",country:"Portugal",cat:"beach",img:"https://cdn.skylinewebcams.com/live996.jpg"},
+    {id:"28",name:"Iceland - Jökulsárlón",country:"Iceland",cat:"nature",img:"https://cdn.skylinewebcams.com/live28.jpg"},
+    {id:"732",name:"Prague",country:"Czech Republic",cat:"city",img:"https://cdn.skylinewebcams.com/live732.jpg"},
+    {id:"728",name:"Santander - Playa del Sardinero",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live728.jpg"},
+    {id:"376",name:"El Médano Beach - Canary Islands",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live376.jpg"},
+    {id:"680",name:"Playa Grande in Las Canteras - Gran Canaria",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live680.jpg"},
+    {id:"207",name:"Grand Harbour - Valletta",country:"Malta",cat:"city",img:"https://cdn.skylinewebcams.com/live207.jpg"},
+    {id:"431",name:"Venice - Grand Canal",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live431.jpg"},
+    {id:"724",name:"Parga - Preveza",country:"Greece",cat:"beach",img:"https://cdn.skylinewebcams.com/live724.jpg"},
+    {id:"457",name:"Venice - St. Mark's Basin, Riva degli Schiavoni",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live457.jpg"},
+    {id:"1276",name:"Puerto de la Cruz - Punta Brava",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live1276.jpg"},
+    {id:"343",name:"Boccadasse - Genoa",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live343.jpg"},
+    {id:"366",name:"Puerto de la Cruz - Tenerife",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live366.jpg"},
+    {id:"630",name:"Benidorm - Playa de Poniente",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live630.jpg"},
+    {id:"6045",name:"Etna South - Sicily",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live6045.jpg"},
+    {id:"427",name:"El Médano surf and kitesurf - Tenerife",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live427.jpg"},
+    {id:"189",name:"Floriana - The Triton Fountain",country:"Malta",cat:"city",img:"https://cdn.skylinewebcams.com/live189.jpg"},
+    {id:"832",name:"Porto Seguro - Praia de Taperapuan",country:"Brazil",cat:"city",img:"https://cdn.skylinewebcams.com/live832.jpg"},
+    {id:"1188",name:"Zanzibar - Kiwengwa",country:"Zanzibar",cat:"beach",img:"https://cdn.skylinewebcams.com/live1188.jpg"},
+    {id:"458",name:"Venice - St. Mark's Basin, San Giorgio Island",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live458.jpg"},
+    {id:"422",name:"Unity of Italy Square - Trieste",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live422.jpg"},
+    {id:"1211",name:"Valletta - St. George's Square",country:"Malta",cat:"city",img:"https://cdn.skylinewebcams.com/live1211.jpg"},
+    {id:"1042",name:"Puerto de la Cruz - Lago Martiánez",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live1042.jpg"},
+    {id:"570",name:"Thessaloniki - Aristotelous Square",country:"Greece",cat:"city",img:"https://cdn.skylinewebcams.com/live570.jpg"},
+    {id:"1257",name:"Elba - Cavoli",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live1257.jpg"},
+    {id:"57",name:"Piazza Navona - Rome",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live57.jpg"},
+    {id:"3716",name:"Naples - Castel Nuovo Maschio Angioino",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live3716.jpg"},
+    {id:"6127",name:"New York - Empire State Building",country:"United States",cat:"city",img:"https://cdn.skylinewebcams.com/live6127.jpg"},
+    {id:"1707",name:"Underwater cam in Karavostasi - Crete",country:"Greece",cat:"nature",img:"https://cdn.skylinewebcams.com/live1707.jpg"},
+    {id:"739",name:"Capri",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live739.jpg"},
+    {id:"520",name:"Camogli",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live520.jpg"},
+    {id:"607",name:"Piazza Venezia, Altare della Patria - Rome",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live607.jpg"},
+    {id:"535",name:"Hellenic Parliament - Athens",country:"Greece",cat:"city",img:"https://cdn.skylinewebcams.com/live535.jpg"},
+    {id:"571",name:"Mondello Beach - Palermo",country:"Italy",cat:"beach",img:"https://cdn.skylinewebcams.com/live571.jpg"},
+    {id:"2842",name:"Beach of Amalfi",country:"Italy",cat:"beach",img:"https://cdn.skylinewebcams.com/live2842.jpg"},
+    {id:"293",name:"Benidorm - Playa de Poniente - Puerto",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live293.jpg"},
+    {id:"617",name:"Lofoten Islands - Reinefjord",country:"Norway",cat:"nature",img:"https://cdn.skylinewebcams.com/live617.jpg"},
+    {id:"910",name:"Tropea",country:"Italy",cat:"beach",img:"https://cdn.skylinewebcams.com/live910.jpg"},
+    {id:"211",name:"Patalavaca - Anfi del Mar",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live211.jpg"},
+    {id:"1300",name:"Venice - Calatrava Bridge",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live1300.jpg"},
+    {id:"784",name:"Lampedusa - Beach of Guitgia",country:"Italy",cat:"beach",img:"https://cdn.skylinewebcams.com/live784.jpg"},
+    {id:"831",name:"Cusco - Plaza Mayor",country:"Peru",cat:"city",img:"https://cdn.skylinewebcams.com/live831.jpg"},
+    {id:"542",name:"Polignano a Mare",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live542.jpg"},
+    {id:"513",name:"Florence - Piazza della Signoria",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live513.jpg"},
+    {id:"685",name:"Skyline of Rome",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live685.jpg"},
+    {id:"995",name:"Pisa",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live995.jpg"},
+    {id:"670",name:"Catamaran Royal Delfin - Tenerife",country:"Spain",cat:"beach",img:"https://cdn.skylinewebcams.com/live670.jpg"},
+    {id:"1053",name:"Ushuaia - Train of the End of the World",country:"Argentina",cat:"city",img:"https://cdn.skylinewebcams.com/live1053.jpg"},
+    {id:"312",name:"Naples - Maschio Angioino",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live312.jpg"},
+    {id:"790",name:"New York City Skyline",country:"United States",cat:"city",img:"https://cdn.skylinewebcams.com/live790.jpg"},
+    {id:"177",name:"Rome - Piazza Navona",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live177.jpg"},
+    {id:"750",name:"Milan - Piazza San Babila",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live750.jpg"},
+    {id:"990",name:"Florence - Piazza del Duomo",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live990.jpg"},
+    {id:"1273",name:"Naples - Garibaldi Square",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live1273.jpg"},
+    {id:"566",name:"Madrid - Plaza del Callao",country:"Spain",cat:"city",img:"https://cdn.skylinewebcams.com/live566.jpg"},
+    {id:"692",name:"Campo de' Fiori - Rome",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live692.jpg"},
+    {id:"1677",name:"Nisaki - Corfu",country:"Greece",cat:"beach",img:"https://cdn.skylinewebcams.com/live1677.jpg"},
+    {id:"1159",name:"Zambia - Lower Zambezi National Park",country:"Zambia",cat:"nature",img:"https://cdn.skylinewebcams.com/live1159.jpg"},
+    {id:"141",name:"St. Julian's",country:"Malta",cat:"city",img:"https://cdn.skylinewebcams.com/live141.jpg"},
+    {id:"967",name:"Gozo - Munxar",country:"Malta",cat:"beach",img:"https://cdn.skylinewebcams.com/live967.jpg"},
+    {id:"682",name:"The Spanish Steps",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live682.jpg"},
+    {id:"841",name:"Sanremo - Teatro Ariston",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live841.jpg"},
+    {id:"5370",name:"Reef diving, Karavostasi Bay - Bali",country:"Greece",cat:"nature",img:"https://cdn.skylinewebcams.com/live5370.jpg"},
+    {id:"633",name:"Beach of Positano",country:"Italy",cat:"beach",img:"https://cdn.skylinewebcams.com/live633.jpg"},
+    {id:"6030",name:"Venetian Harbour of Heraklion - Crete",country:"Greece",cat:"city",img:"https://cdn.skylinewebcams.com/live6030.jpg"},
+    {id:"546",name:"St. Ives",country:"United Kingdom",cat:"city",img:"https://cdn.skylinewebcams.com/live546.jpg"},
+    {id:"608",name:"Durrës",country:"Albania",cat:"city",img:"https://cdn.skylinewebcams.com/live608.jpg"},
+    {id:"935",name:"Verona - Piazza Bra",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live935.jpg"},
+    {id:"974",name:"Cardiff",country:"United Kingdom",cat:"city",img:"https://cdn.skylinewebcams.com/live974.jpg"},
+    {id:"979",name:"Cappadocia - Uçhisar",country:"Turkey",cat:"nature",img:"https://cdn.skylinewebcams.com/live979.jpg"},
+    {id:"635",name:"Atrani - Divina Costiera",country:"Italy",cat:"city",img:"https://cdn.skylinewebcams.com/live635.jpg"},
+    {id:"414",name:"Amalfi",country:"Italy",cat:"beach",img:"https://cdn.skylinewebcams.com/live414.jpg"},
+    {id:"778",name:"Argentina - Ushuaia",country:"Argentina",cat:"city",img:"https://cdn.skylinewebcams.com/live778.jpg"},
+    {id:"142",name:"Spinola Bay",country:"Malta",cat:"beach",img:"https://cdn.skylinewebcams.com/live142.jpg"},
+    {id:"676",name:"Beach of Agropoli",country:"Italy",cat:"beach",img:"https://cdn.skylinewebcams.com/live676.jpg"},
+    {id:"1057",name:"Philippines - El Nido",country:"Philippines",cat:"beach",img:"https://cdn.skylinewebcams.com/live1057.jpg"},
+    {id:"1217",name:"Gaeta - Serapo Beach",country:"Italy",cat:"beach",img:"https://cdn.skylinewebcams.com/live1217.jpg"},
+    {id:"1112",name:"Ballito - Willard Beach",country:"South Africa",cat:"beach",img:"https://cdn.skylinewebcams.com/live1112.jpg"},
+    {id:"2647",name:"Vulcano - Gran Cratere della Fossa",country:"Italy",cat:"nature",img:"https://cdn.skylinewebcams.com/live2647.jpg"},
+    {id:"234",name:"Punta Celesi - Palermo",country:"Italy",cat:"beach",img:"https://cdn.skylinewebcams.com/live234.jpg"}
+  ];
+  var CATS = {city:'Город', nature:'Природа', beach:'Пляж'};
+  var FLAGS = {Italy:'🇮🇹', Spain:'🇪🇸', Greece:'🇬🇷', Malta:'🇲🇹', 'United States':'🇺🇸', Maldives:'🇲🇻', 'United Kingdom':'🇬🇧', Zanzibar:'🇹🇿', Argentina:'🇦🇷', France:'🇫🇷', Israel:'🇮🇱', China:'🇨🇳', Australia:'🇦🇺', Kenya:'🇰🇪', Seychelles:'🇸🇨', Portugal:'🇵🇹', Iceland:'🇮🇸', 'Czech Republic':'🇨🇿', Brazil:'🇧🇷', Norway:'🇳🇴', Peru:'🇵🇪', Zambia:'🇿🇲', Albania:'🇦🇱', Turkey:'🇹🇷', Philippines:'🇵🇭', 'South Africa':'🇿🇦'};
+  var REFRESH_SEC = 15;
+  var q = function(id){ return document.getElementById(id); };
+  var st = { cat:'all', list:[], idx:0, timer:null, refresh:null, countdown:REFRESH_SEC, open:false, fail:0, tx:0, down:false };
+
+  function loadPrefs(){
+    try {
+      var c = localStorage.getItem('gamma.cam.cat');
+      if (c && (c === 'all' || CATS[c])) st.cat = c;
+    } catch(e){}
+  }
+  function savePrefs(){
+    try { localStorage.setItem('gamma.cam.cat', st.cat); } catch(e){}
+  }
+  function buildList(keepId){
+    st.list = CAM_DATA.filter(function(c){ return st.cat === 'all' || c.cat === st.cat; });
+    var idx = 0;
+    if (keepId) {
+      for (var i = 0; i < st.list.length; i++) { if (st.list[i].id === keepId) { idx = i; break; } }
+    }
+    st.idx = idx;
+  }
+  function preload(i){
+    var n = st.list.length; if (n < 2) return;
+    var c = st.list[((i % n) + n) % n];
+    var im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = c.img;
+  }
+  function fmtUpd(){
+    var el = q('camUpd'); if (el) el.textContent = '🔄 кадр обновится через ' + st.countdown + ' с';
+  }
+  function show(i, refreshOnly){
+    var n = st.list.length; if (!n) return;
+    st.idx = ((i % n) + n) % n;
+    var c = st.list[st.idx];
+    var img = q('camImg'), err = q('camErr');
+    if (!img) return;
+    if (!refreshOnly) {
+      st.fail = 0;
+      err.classList.remove('on');
+      img.classList.add('loading');
+    }
+    img.onload = function(){ img.classList.remove('loading'); err.classList.remove('on'); };
+    img.onerror = function(){
+      img.classList.remove('loading');
+      err.classList.add('on');
+      st.fail++;
+      if (st.fail <= 5) { setTimeout(function(){ if (st.open) show(st.idx + 1); }, 900); }
+    };
+    img.src = c.img + '?t=' + Date.now();
+    if (!refreshOnly) {
+      q('camName').textContent = c.name;
+      q('camLoc').textContent = (FLAGS[c.country] || '🌍') + ' ' + c.country + ' · ' + CATS[c.cat];
+      q('camBadge').textContent = CATS[c.cat];
+      q('camIdx').textContent = (st.idx + 1) + ' / ' + n;
+      try { localStorage.setItem('gamma.cam.id', c.id); } catch(e){}
+      preload(st.idx + 1); preload(st.idx - 1);
+    }
+    st.countdown = REFRESH_SEC;
+    fmtUpd();
+  }
+  function next(step){ show(st.idx + (step || 1)); }
+  function tick(){
+    if (!st.open || document.hidden) return;
+    st.countdown--;
+    if (st.countdown <= 0) { var c = st.list[st.idx]; if (c) { st.countdown = REFRESH_SEC; show(st.idx, true); } }
+    fmtUpd();
+  }
+  function openCam(){
+    var ov = q('camOverlay'); if (!ov) return;
+    if (st.open) return;
+    st.open = true;
+    loadPrefs();
+    document.querySelectorAll('#camCats .camCat').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-cat') === st.cat); });
+    var saved = null; try { saved = localStorage.getItem('gamma.cam.id'); } catch(e){}
+    buildList(saved);
+    ov.classList.add('on'); ov.setAttribute('aria-hidden', 'false');
+    document.documentElement.style.overflow = 'hidden'; document.body.style.overflow = 'hidden';
+    show(st.idx);
+    if (!st.timer) st.timer = setInterval(tick, 1000);
+  }
+  function closeCam(){
+    var ov = q('camOverlay'); if (!ov) return;
+    st.open = false;
+    ov.classList.remove('on'); ov.setAttribute('aria-hidden', 'true');
+    document.documentElement.style.overflow = ''; document.body.style.overflow = '';
+    if (st.timer) { clearInterval(st.timer); st.timer = null; }
+  }
+  function wire(){
+    var btn = q('camOpenBtn');
+    if (btn) btn.addEventListener('click', openCam);
+    var cl = q('camClose');
+    if (cl) cl.addEventListener('click', closeCam);
+    var pv = q('camPrev'), nx = q('camNext'), rd = q('camRand');
+    if (pv) pv.addEventListener('click', function(){ next(-1); });
+    if (nx) nx.addEventListener('click', function(){ next(1); });
+    if (rd) rd.addEventListener('click', function(){
+      if (st.list.length < 2) return;
+      var r = st.idx; while (r === st.idx) r = Math.floor(Math.random() * st.list.length);
+      show(r);
+    });
+    var cats = q('camCats');
+    if (cats) cats.addEventListener('click', function(e){
+      var b = e.target.closest('.camCat'); if (!b) return;
+      var c = b.getAttribute('data-cat'); if (!c || c === st.cat) return;
+      st.cat = c; savePrefs();
+      cats.querySelectorAll('.camCat').forEach(function(x){ x.classList.toggle('on', x === b); });
+      buildList(null); show(0);
+    });
+    var stage = q('camStage');
+    if (stage) {
+      stage.addEventListener('pointerdown', function(e){ st.down = true; st.tx = e.clientX; });
+      stage.addEventListener('pointerup', function(e){
+        if (!st.down) return; st.down = false;
+        var dx = e.clientX - st.tx;
+        if (Math.abs(dx) > 45) { if (dx > 0) next(-1); else next(1); }
+      });
+      stage.addEventListener('pointercancel', function(){ st.down = false; });
+    }
+    document.addEventListener('keydown', function(e){
+      if (!st.open) return;
+      if (e.key === 'Escape') { closeCam(); }
+      else if (e.key === 'ArrowRight') { next(1); }
+      else if (e.key === 'ArrowLeft') { next(-1); }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+  window.camLive = { open: openCam, close: closeCam, next: function(){ next(1); }, prev: function(){ next(-1); }, data: CAM_DATA };
 })();
 </script>
 
