@@ -833,6 +833,11 @@ section[data-page="chat"]{background:transparent!important;background-image:none
 .tbNote:nth-child(3) .tbNoteDot{background:#b07cff;box-shadow:0 0 10px rgba(176,124,255,.8);animation-delay:-1s}
 @keyframes tbPulse{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.35);opacity:1}}
 
+
+#tbOverlay{z-index:155}
+.tbChipBadge{background:rgba(20,12,26,.86);color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:2px 7px;border-radius:999px;margin-top:-4px;white-space:nowrap}
+.tbTag{position:absolute;right:14px;bottom:7px;background:linear-gradient(135deg,#ff9a66,#c4501f);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:999px;text-transform:uppercase;line-height:1.3;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+
 </style>
 </head>
 <body data-theme="night">
@@ -3847,8 +3852,11 @@ function openDevMenu(){
     var rail = $t('tbRail');
     if (!rail) return;
     rail.innerHTML = TB_CARDS.map(function(c, i){
+      var ch = tbChipData(c);
       return '<div class="tbCard" data-tbi="' + i + '">' +
-        '<div class="tbCardArt" style="background:' + c.color + '">' + c.icon + '</div>' +
+        '<div class="tbCardArt" style="background:' + c.color + '">' + c.icon +
+          (ch ? '<span class="tbChipBadge">' + ch.len + ' ' + tbEsc(ch.lbl) + '</span>' : '') +
+        '</div>' +
         '<div class="tbCardB">' + c.title + '</div><div class="tbCardS">' + c.sub + '</div></div>';
     }).join('');
     rail.addEventListener('click', function(e){
@@ -3881,6 +3889,19 @@ function openDevMenu(){
       if (TB.soundOn) tbMusicPlay(); else tbMusicPause();
     });
   }
+  function tbEsc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var SL_CHIPS = {
+    'ai': {len:3, lbl:'нейросеть', script:'ИИ-мозг, AFK, автоответчик'},
+    'modules': {len:11, lbl:'модули', script:'chat500, mistik, heart100, spy, xray'},
+    'lerwaxik': {len:2, lbl:'языка', script:'Diana Lovis и лерваксик, музыка'},
+    'panel': {len:8, lbl:'вкладок', script:'архив, модули, промпты, настройки'},
+    'archive': {len:25, lbl:'чатов', script:'диалоги, медиа, удалёнки'},
+    'commands': {len:14, lbl:'команд', script:'команды и модули'}
+  };
+  function tbChipData(c){
+    if (c && c.chip) return c.chip;
+    return SL_CHIPS[c && c.id] || null;
+  }
   function tbShowMain(){
     var h = $t('tbHome'), d = $t('tbDetail');
     if (h) h.classList.remove('hide');
@@ -3897,6 +3918,9 @@ function openDevMenu(){
     var art = $t('tbDetailArt'); if (art) { art.style.background = c.color; art.innerHTML = c.icon; }
     var kk = $t('tbDetailKicker'); if (kk) kk.textContent = c.kicker;
     var tt = $t('tbDetailTitle'); if (tt) tt.textContent = c.title;
+    var chh = tbChipData(c);
+    var tl = $t('tbDetailTitle');
+    if (tl && chh) tl.innerHTML = '<span class="tbTag" style="position:static;display:inline-block;font-size:10px;vertical-align:middle;margin-right:7px">' + chh.len + ' ' + tbEsc(chh.lbl) + '</span>' + tbEsc(c.title);
     var bb = $t('tbDetailBody'); if (bb) bb.innerHTML = c.body;
     var ix = $t('tbDetailIdx'); if (ix) ix.textContent = (k + 1) + ' / ' + len;
     var main = $t('tbMain'); if (main) main.scrollTop = 0;
@@ -4101,7 +4125,13 @@ function openDevMenu(){
     div.style.marginTop = '10px';
     div.innerHTML = '<div class="toggle" style="cursor:pointer"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></div><div class="tx"><b>Выключить техперерыв</b><span id="tbStopSettingsTxt">остановить и вернуть доступ всем</span></div></div>';
     sec.appendChild(div);
-    div.addEventListener('click', function(){ if (tbIsMain()) tbDevSend(false); });
+    div.addEventListener('click', function(){
+    if (!tbIsMain()) return;
+    openModal('Выключить техперерыв?', '<p>Доступ к боту и «Панельке» вернётся всем пользователям сразу, и им придёт уведомление, что перерыв закончился.</p>',
+      '<button class="btn ghost" data-modal-close="1">Отмена</button><button class="btn primary" id="tbStopConfirm">Выключить</button>');
+    var b = document.getElementById('tbStopConfirm');
+    if (b) b.addEventListener('click', function(){ closeModal(); tbDevSend(false); });
+  });
   })();
 
   /* ---- запуск и опрос ---- */
