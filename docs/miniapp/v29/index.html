@@ -1321,6 +1321,58 @@ select,textarea{border-radius:2px!important;background:#0b0b0b!important;border:
 .hcScanOverlay b{font-family:var(--hh-mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#fff}
 @keyframes hcSpin{to{transform:rotate(360deg)}}
 @media(max-width:420px){.hcSum{grid-template-columns:repeat(3,1fr)}.hcKpi b{font-size:19px}}
+/* ===== Hacer 2.0: инструменты ===== */
+.hcTabs{display:flex!important;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:0 2px 7px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.hcTabs .subchip{flex:0 0 auto;white-space:nowrap}
+.hcGrid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:520px){.hcGrid2{grid-template-columns:1fr}}
+.hcField select{flex:1;min-width:0;background:transparent!important;border:0!important;outline:0;color:#fff!important;font-family:var(--hh-mono)!important;font-size:12.5px!important;padding:11px 0!important;appearance:none}
+.hcField select option{background:#0d0d0d;color:#fff}
+.hcKv{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;margin-top:7px;font-size:11.5px}
+.hcKv span{color:#7f7f7f;font-family:var(--hh-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding-top:1px}
+.hcKv b{color:#f0f0f0;font-weight:600;word-break:break-word}
+.hcTable{width:100%;border-collapse:collapse;margin-top:6px;font-size:11.5px}
+.hcTable td{padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top;word-break:break-all}
+.hcTable td:first-child{width:74px;color:#ff6b6b;font-family:var(--hh-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.hcMap{height:230px;border:1px solid rgba(255,42,42,.4);border-radius:3px;margin-top:10px;background:#0a0a0a;z-index:1}
+.hcMap .leaflet-container{background:#0a0a0a;font-family:var(--hh-mono)}
+.hcTrackList{display:grid;gap:8px;margin-top:9px}
+.hcTrackItem{border:1px solid rgba(255,255,255,.12);background:#0c0c0c;border-radius:3px;padding:10px}
+.hcTrackItem .hd{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.hcTrackItem .nm{font-family:var(--hh-mono);font-size:12px;color:#fff;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hcTrackItem .lk{display:block;margin-top:4px;font-family:var(--hh-mono);font-size:10.5px;color:#ff6b6b;word-break:break-all}
+.hcTrackItem .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;font-size:10.5px;color:#8c8c8c}
+.hcTrackItem .meta b{color:#fff}
+.hcTrackItem .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.hcClip{display:flex;gap:8px;align-items:center;margin-top:9px;background:#0b0b0b;border:1px solid rgba(255,42,42,.4);border-radius:3px;padding:9px}
+.hcClip code{flex:1;min-width:0;font-family:var(--hh-mono);font-size:10.5px;color:#ffdada;word-break:break-all}
+.hcClip button{flex:0 0 auto}
+.hcScoreWrap{display:flex;gap:14px;align-items:center}
+.hcRing{position:relative;flex:0 0 92px;width:92px;height:92px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%), rgba(255,255,255,.09) 0);display:grid;place-items:center}
+.hcRing::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#0b0b0b;border:1px solid rgba(255,255,255,.08)}
+.hcRing b{position:relative;font-family:var(--hh-mono);font-size:25px;font-weight:800;color:#fff;line-height:1}
+.hcRing b small{font-size:10px;color:#8c8c8c;font-weight:400}
+.hcScoreTx{flex:1;min-width:0}
+.hcScoreTx .lv{display:inline-block;font-family:var(--hh-mono);font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:3px 7px;border-radius:2px;border:1px solid rgba(255,255,255,.2);color:#fff;margin-bottom:6px}
+.hcScoreTx .lv.hi{border-color:rgba(255,42,42,.7);color:#ffdada;background:rgba(255,42,42,.14)}
+.hcScoreTx p{margin:0;font-size:11.5px;color:#9a9a9a;line-height:1.5}
+.hcExifGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 14px}
+.hcExifRow{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed rgba(255,255,255,.08);padding:4px 0;font-size:11.5px}
+.hcExifRow span{color:#858585;font-family:var(--hh-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.hcExifRow b{color:#eee;font-weight:500;text-align:right;word-break:break-word}
+.hcFakeGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:9px;margin-top:10px}
+.hcFakeCard{border:1px solid rgba(255,255,255,.12);background:#0c0c0c;border-radius:3px;padding:11px;display:flex;gap:11px}
+.hcFakeCard img{width:54px;height:54px;border-radius:3px;border:1px solid rgba(255,42,42,.45);background:#111;flex:0 0 auto}
+.hcFakeCard .ph{width:54px;height:54px;border-radius:3px;border:1px dashed rgba(255,255,255,.2);display:grid;place-items:center;color:#555;flex:0 0 auto;font-family:var(--hh-mono);font-size:11px}
+.hcFakeCard .tx{flex:1;min-width:0}
+.hcFakeCard .nm{font-family:var(--hh-mono);font-size:12px;color:#fff;font-weight:700}
+.hcFakeCard .rl{font-size:10.5px;color:#ff6b6b;margin:2px 0 6px}
+.hcFakeCard .ln{font-size:11px;color:#b5b5b5;line-height:1.5;word-break:break-word}
+.hcFakeCard .ln i{font-style:normal;color:#737373;display:inline-block;min-width:64px}
+.hcFakeCard .cp{margin-top:6px}
+.hcStep{border-left:2px solid var(--accent);padding:2px 0 2px 10px;margin:8px 0}
+.hcStep b{display:block;font-family:var(--hh-mono);font-size:11px;color:#fff;margin-bottom:2px}
+.hcStep span{font-size:11.5px;color:#9a9a9a;line-height:1.5}
 </style>
 </head>
 <body class="hyphacer" data-theme="night">
@@ -1397,12 +1449,20 @@ select,textarea{border-radius:2px!important;background:#0b0b0b!important;border:
     <div class="hcHero">
       <div class="hcKick">// HYPHACER · RECON TERMINAL</div>
       <h2>Hacer <em>terminal</em></h2>
-      <p>Живые камеры со всего мира, Email / Nickname Recon и поиск по фото — в одном месте.</p>
+      <p>11 инструментов: камеры, телефон, email и ник, соцсети, цифровой след, IP, домен, фото, трекер ссылок, отчёт и генератор фейк-данных.</p>
     </div>
     <div class="subchips hcTabs" id="hcTabs">
-      <button class="subchip " type="button" data-hctab="cams">📹 Камеры</button>
-      <button class="subchip on" type="button" data-hctab="email">✉ Email / Nick</button>
-      <button class="subchip" type="button" data-hctab="photo">🖼 Поиск по фото</button>
+      <button class="subchip" type="button" data-hctab="cams">📹 Камеры</button>
+      <button class="subchip on" type="button" data-hctab="email">✉ Email / Ник</button>
+      <button class="subchip" type="button" data-hctab="phone">👤 Телефон</button>
+      <button class="subchip" type="button" data-hctab="social">🎯 Соцсети</button>
+      <button class="subchip" type="button" data-hctab="foot">🧹 Цифровой след</button>
+      <button class="subchip" type="button" data-hctab="ip">🌐 IP</button>
+      <button class="subchip" type="button" data-hctab="domain">🏠 Домен</button>
+      <button class="subchip" type="button" data-hctab="photo">🖼 Фото</button>
+      <button class="subchip" type="button" data-hctab="track">🔗 Трекер</button>
+      <button class="subchip" type="button" data-hctab="report">🛡 Отчёт</button>
+      <button class="subchip" type="button" data-hctab="fake">🎭 Фейки</button>
     </div>
 
     <div id="hcPaneCams" class="hcPane hide">
@@ -1455,7 +1515,7 @@ select,textarea{border-radius:2px!important;background:#0b0b0b!important;border:
           <div class="hcPtoggle on" id="hcOptLens" data-on="1"><span class="hcSw"></span><span>Google Lens · поиск совпадений</span></div>
           <div class="hcPtoggle on" id="hcOptLinks" data-on="1"><span class="hcSw"></span><span>Yandex · Bing · TinEye</span></div>
         </div>
-        <div class="hcHint">Выберите фото и нажмите «Искать»: Google Lens откроется с вашим фото в новой вкладке. Если не откроется автоматически — нажмите ещё раз или вставьте фото из буфера (Ctrl+V).</div>
+        <div class="hcHint">Выберите фото и нажмите «Искать»: сначала покажем EXIF-метаданные (камера, дата съёмки, GPS, если сохранились), затем откроется Google Lens. Если не откроется автоматически — нажмите ещё раз или вставьте фото из буфера (Ctrl+V).</div>
         <div class="hcPhotoTools">
           <button class="btn primary" id="hcPhotoGo">🔍 Искать совпадения</button>
           <button class="btn ghost" id="hcPhotoReset" type="button">Сброс</button>
@@ -1465,7 +1525,150 @@ select,textarea{border-radius:2px!important;background:#0b0b0b!important;border:
         <div class="hcLog" id="hcPhotoLog" style="display:none"></div>
       </div>
       <div id="hcPhotoRes"></div>
-      <div class="hcNote"><b>Как это работает:</b> фото уходит в Google Lens через скрытую форму — результат открывается в новой вкладке (помощь: Ctrl+V, если вкладка не приняла фото сама). Точный список совпадений по фото TinEye даёт только через сервер с ключом — кнопка «TinEye сайт» ниже. Yandex и Bing — кнопками в результатах. Ваши фото никуда не сохраняются.</div>
+      <div class="hcNote"><b>Как это работает:</b> фото уходит в Google Lens через скрытую форму — результат открывается в новой вкладке (помощь: Ctrl+V, если вкладка не приняла фото сама). Точный список совпадений по фото TinEye даёт только через сервер с ключом — кнопка «TinEye сайт» ниже. Yandex и Bing — кнопками в результатах. EXIF читается локально в браузере, ваши фото никуда не сохраняются.</div>
+    </div>
+
+    <div id="hcPanePhone" class="hcPane hide">
+      <div class="card">
+        <div class="hcTarget"><span class="lbl">PHONE</span><span>Проверка номера телефона</span></div>
+        <div class="hcField"><span>&gt;_</span><input id="hcPhoneInput" type="tel" autocomplete="off" spellcheck="false" placeholder="+7 916 123-45-67 или 89161234567"></div>
+        <div class="hcHint">Определим формат, страну, тип номера (мобильный / городской) и регион по коду; для России покажем код DEF. Кнопки ниже откроют Truecaller, GetContact, WhatsApp, Telegram и поиск по номеру.</div>
+        <div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">
+          <button class="btn primary" id="hcPhoneGo" style="flex:1;min-width:140px">▶ Проверить номер</button>
+          <button class="btn ghost" id="hcPhoneClear" type="button">Сброс</button>
+        </div>
+        <div class="hcBar" id="hcPhoneBarWrap"><i id="hcPhoneBar"></i></div>
+        <div class="hcLog" id="hcPhoneLog" style="display:none"></div>
+      </div>
+      <div id="hcPhoneRes"></div>
+      <div class="hcNote"><b>Ограничения:</b> бесплатные открытые API не отдают ФИО, соцсети и утечки по номеру без ключа или лицензии — мы не используем слитые базы. Регион определяется по коду города/страны; оператор мобильного зависит от переноса номера (MNP) и может отличаться от исходного кода DEF.</div>
+    </div>
+
+    <div id="hcPaneSocial" class="hcPane hide">
+      <div class="card">
+        <div class="hcTarget"><span class="lbl">SOCIAL</span><span>Поиск по никнейму · 20+ платформ</span></div>
+        <div class="hcField"><span>@</span><input id="hcSocInput" type="text" autocomplete="off" spellcheck="false" placeholder="nickname"></div>
+        <div class="hcHint">Проверяем открытые API (GitHub, GitLab, Keybase, Chess.com, Hacker News, Dev.to, Stack Overflow, Wikipedia) и собираем ссылки для ручной проверки остальных платформ: X, Instagram, TikTok, Reddit, Telegram, VK, Twitch, Medium, Pinterest, Spotify, SoundCloud, YouTube и др.</div>
+        <div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">
+          <button class="btn primary" id="hcSocGo" style="flex:1;min-width:140px">▶ Сканировать ник</button>
+          <button class="btn ghost" id="hcSocClear" type="button">Сброс</button>
+        </div>
+        <div class="hcBar" id="hcSocBarWrap"><i id="hcSocBar"></i></div>
+        <div class="hcLog" id="hcSocLog" style="display:none"></div>
+      </div>
+      <div id="hcSocRes"></div>
+      <div class="hcNote"><b>Почему часть платформ не проверяется автоматически:</b> X, Instagram, TikTok, Reddit, VK и Telegram не разрешают браузерные запросы с других сайтов (CORS) или требуют токен. Для них — кликабельные ссылки: открыли и посмотрели, есть ли профиль.</div>
+    </div>
+
+    <div id="hcPaneFoot" class="hcPane hide">
+      <div class="card">
+        <div class="hcTarget"><span class="lbl">TRACE</span><span>Цифровой след и план удаления</span></div>
+        <div class="hcField"><span>&gt;_</span><input id="hcFootInput" type="text" autocomplete="off" spellcheck="false" placeholder="имя, ник, email или телефон"></div>
+        <div class="hcHint">Ищем упоминания в открытых источниках, проверяем соцсети и утечки, собираем план: что скрыть, где запросить удаление, и готовый текст обращения.</div>
+        <div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">
+          <button class="btn primary" id="hcFootGo" style="flex:1;min-width:140px">▶ Проверить след</button>
+          <button class="btn ghost" id="hcFootClear" type="button">Сброс</button>
+        </div>
+        <div class="hcBar" id="hcFootBarWrap"><i id="hcFootBar"></i></div>
+        <div class="hcLog" id="hcFootLog" style="display:none"></div>
+      </div>
+      <div id="hcFootRes"></div>
+      <div class="hcNote"><b>Как это работает:</b> автоматические проверки идут через открытые API (DuckDuckGo Instant Answer, GitHub, XposedOrNot, Gravatar и др.). Полноту выдачи Google/Яндекс браузерные API не гарантируют — в отчёте есть готовые ссылки на поиск по категориям и шаблоны запросов на удаление. Заявление вы отправляете сами — удаление зависит от площадки.</div>
+    </div>
+
+    <div id="hcPaneIp" class="hcPane hide">
+      <div class="card">
+        <div class="hcTarget"><span class="lbl">IP</span><span>Информация по IP-адресу</span></div>
+        <div class="hcField"><span>&gt;_</span><input id="hcIpInput" type="text" autocomplete="off" spellcheck="false" placeholder="8.8.8.8 — или оставьте пустым, чтобы узнать свой IP"></div>
+        <div class="hcHint">Город, регион, страна, провайдер, ASN, координаты на карте, часовой пояс и обратная DNS-запись. Геолокация по IP приблизительная.</div>
+        <div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">
+          <button class="btn primary" id="hcIpGo" style="flex:1;min-width:140px">▶ Показать IP</button>
+          <button class="btn ghost" id="hcIpMy" type="button">Мой IP</button>
+        </div>
+        <div class="hcBar" id="hcIpBarWrap"><i id="hcIpBar"></i></div>
+        <div class="hcLog" id="hcIpLog" style="display:none"></div>
+      </div>
+      <div id="hcIpRes"></div>
+      <div class="hcNote"><b>Источник:</b> ipwho.is (открытый API без ключа), резерв — ipinfo.io; PTR — dns.google. Координаты показывают город/район, а не адрес дома. Кнопка Shodan откроет внешний сайт: часть данных там требует регистрации.</div>
+    </div>
+
+    <div id="hcPaneDomain" class="hcPane hide">
+      <div class="card">
+        <div class="hcTarget"><span class="lbl">WHOIS</span><span>Домен · RDAP/WHOIS + DNS</span></div>
+        <div class="hcField"><span>&gt;_</span><input id="hcDomainInput" type="text" autocomplete="off" spellcheck="false" placeholder="example.com"></div>
+        <div class="hcHint">Регистратор, даты регистрации и истечения, статусы, NS, контакты (если опубликованы), A/AAAA/MX/TXT/NS/CNAME/SOA и история в Wayback Machine.</div>
+        <div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">
+          <button class="btn primary" id="hcDomainGo" style="flex:1;min-width:140px">▶ Проверить домен</button>
+          <button class="btn ghost" id="hcDomainClear" type="button">Сброс</button>
+        </div>
+        <div class="hcBar" id="hcDomainBarWrap"><i id="hcDomainBar"></i></div>
+        <div class="hcLog" id="hcDomainLog" style="display:none"></div>
+      </div>
+      <div id="hcDomainRes"></div>
+      <div class="hcNote"><b>Источники:</b> RDAP (rdap.org), DNS-over-HTTPS Google (dns.google), Wayback Machine (archive.org) — бесплатно и без ключей. Данные владельца часто скрыты в зонах с приватностью; «другие домены владельца» требуют платных API (SecurityTrails и т.п.).</div>
+    </div>
+
+    <div id="hcPaneTrack" class="hcPane hide">
+      <div class="card">
+        <div class="hcTarget"><span class="lbl">LINK</span><span>Трекер переходов по ссылке</span></div>
+        <div style="display:grid;grid-template-columns:1fr;gap:8px">
+          <div class="hcField"><span>→</span><input id="hcTrackTarget" type="url" autocomplete="off" spellcheck="false" placeholder="https://куда-вести.example"></div>
+          <div class="hcField"><span>#</span><input id="hcTrackLabel" type="text" autocomplete="off" maxlength="60" placeholder="Название ссылки (необязательно)"></div>
+          <div class="hcField"><span>⏱</span><select id="hcTrackDays"><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option></select></div>
+        </div>
+        <div class="hcHint">Создайте короткую ссылку на страницу-предупреждение. Посетитель видит, какие данные фиксируются, и переходит на сайт назначения. В отчёте: клики, IP, город, провайдер, устройство, браузер, реферер; точная геолокация — только с согласия посетителя.</div>
+        <div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">
+          <button class="btn primary" id="hcTrackCreate" style="flex:1;min-width:160px">＋ Создать ссылку</button>
+          <button class="btn ghost" id="hcTrackRefresh" type="button">⟳ Обновить</button>
+        </div>
+        <div class="hcBar" id="hcTrackBarWrap"><i id="hcTrackBar"></i></div>
+        <div class="hcLog" id="hcTrackLog" style="display:none"></div>
+      </div>
+      <div id="hcTrackRes"></div>
+      <div class="hcNote"><b>Как это устроено:</b> ссылки и клики хранятся в нашем Supabase; список доступен только по токену панели (открывайте мини-апп из бота). Страница перехода — m68153541-gif.github.io/gamma-bot-v3/track/?id=… Максимум 30 ссылок и 5000 кликов на ссылку, срок действия 7/30/90 дней.</div>
+    </div>
+
+    <div id="hcPaneReport" class="hcPane hide">
+      <div class="card">
+        <div class="hcTarget"><span class="lbl">REPORT</span><span>Цифровой паспорт · отчёт об открытости</span></div>
+        <div class="hcGrid2">
+          <div class="hcField"><span>И</span><input id="hcRepName" type="text" autocomplete="off" placeholder="Имя и фамилия (необяз.)"></div>
+          <div class="hcField"><span>@</span><input id="hcRepEmail" type="email" autocomplete="off" placeholder="email (необяз.)"></div>
+          <div class="hcField"><span>☎</span><input id="hcRepPhone" type="tel" autocomplete="off" placeholder="телефон (необяз.)"></div>
+          <div class="hcField"><span>#</span><input id="hcRepNick" type="text" autocomplete="off" placeholder="никнейм (необяз.)"></div>
+        </div>
+        <div class="hcHint">Заполните то, что хотите проверить. Утечки, Gravatar, профили, телефон, домен email и упоминания в открытых источниках соберутся в один отчёт с индексом открытости и рекомендациями.</div>
+        <div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">
+          <button class="btn primary" id="hcRepGo" style="flex:1;min-width:150px">▶ Построить отчёт</button>
+          <button class="btn ghost" id="hcRepClear" type="button">Сброс</button>
+        </div>
+        <div class="hcBar" id="hcRepBarWrap"><i id="hcRepBar"></i></div>
+        <div class="hcLog" id="hcRepLog" style="display:none"></div>
+      </div>
+      <div id="hcRepRes"></div>
+      <div class="hcNote"><b>Что такое индекс открытости:</b> 0–100, чем выше — тем больше данных о вас доступно из открытых источников. Отчёт формируется локально в браузере и никуда не отправляется. «Скачать HTML» и «Печать / PDF» сохраняют его на устройство. Мы не запугиваем и не продаём защиту: только факты и конкретные шаги.</div>
+    </div>
+
+    <div id="hcPaneFake" class="hcPane hide">
+      <div class="card">
+        <div class="hcTarget"><span class="lbl">FAKE</span><span>Генератор тестовых данных</span></div>
+        <div class="hcGrid2">
+          <div class="hcField"><span>ЯЗ</span><select id="hcFakeLocale"><option value="ru">Русский</option><option value="en">English</option></select></div>
+          <div class="hcField"><span>#</span><select id="hcFakeCount"><option value="1">1 персона</option><option value="5" selected>5 персон</option><option value="10">10 персон</option></select></div>
+        </div>
+        <div class="hcPhotoOpts">
+          <div class="hcPtoggle on" id="hcFakeAvatar" data-on="1"><span class="hcSw"></span><span>Аватары</span></div>
+          <div class="hcPtoggle on" id="hcFakePass" data-on="1"><span class="hcSw"></span><span>Пароли</span></div>
+        </div>
+        <div class="hcHint">Вымышленные имя, ник, email, телефон, дата рождения, адрес, компания и должность. Подходит для тестирования форм и шаблонов. Реальные люди и базы не используются.</div>
+        <div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">
+          <button class="btn primary" id="hcFakeGo" style="flex:1;min-width:130px">⚡ Сгенерировать</button>
+          <button class="btn ghost" id="hcFakeJson" type="button">⧉ JSON</button>
+          <button class="btn ghost" id="hcFakeCsv" type="button">⤓ CSV</button>
+        </div>
+      </div>
+      <div id="hcFakeRes"></div>
+      <div class="hcNote"><b>Экспорт:</b> «JSON» копирует массив в буфер, «CSV» скачивает файл. Пароли генерируются локально через crypto.getRandomValues и только для проверки форм.</div>
     </div>
   </section>
 
@@ -5155,13 +5358,19 @@ function openDevMenu(){
   window.hacerHibpKey = function(k){ HIBP_KEY = String(k || '').trim(); try { if (HIBP_KEY) localStorage.setItem('gamma.hibp.key', HIBP_KEY); else localStorage.removeItem('gamma.hibp.key'); } catch(e){} };
 
   /* ---------- вкладки ---------- */
-  var P = { cams:'hcPaneCams', email:'hcPaneEmail', photo:'hcPanePhoto' };
+  var P = { cams:'hcPaneCams', email:'hcPaneEmail', phone:'hcPanePhone', social:'hcPaneSocial', foot:'hcPaneFoot', ip:'hcPaneIp', domain:'hcPaneDomain', photo:'hcPanePhoto', track:'hcPaneTrack', report:'hcPaneReport', fake:'hcPaneFake' };
   function switchTab(t){
     if (!P[t]) return;
     CS.tab = t;
     document.querySelectorAll('#hcTabs .subchip').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-hctab') === t); });
     Object.keys(P).forEach(function(k){ var el = q(P[k]); if (el) el.classList.toggle('hide', k !== t); });
     if (t === 'cams') renderCamPreview();
+    if (t === 'track') trackLoad();
+    if (t === 'fake' && !CS.fakeData) fakeGenerate();
+    setTimeout(function(){
+      if (t === 'ip') { var a = q('hcIpMap'); if (a && a._hcMap) { try { a._hcMap.invalidateSize(); } catch(e){} } }
+      if (t === 'track') { var b = q('hcTrackMap'); if (b && b._hcMap) { try { b._hcMap.invalidateSize(); } catch(e){} } }
+    }, 120);
     try { var u = new URL(location.href); u.hash = u.hash && u.hash.indexOf('t=') >= 0 ? u.hash : ''; } catch(e){}
   }
 
@@ -5352,7 +5561,9 @@ function openDevMenu(){
       ['Keybase', function(){ return fetchT('https://keybase.io/_/api/1.0/user/lookup.json?usernames=' + encodeURIComponent(name), {}, 9000).then(function(r){ if (!r.ok) return null; return r.json().then(function(j){ var t = j && j.them && j.them[0]; if (!t) return null; var proofs = (t.proofs_summary && t.proofs_summary.all) || []; return { service:'Keybase', url:'https://keybase.io/' + t.basics.username, name: t.basics.username, meta: (proofs.length ? 'доказательств: ' + proofs.length + ' (' + proofs.map(function(p){ return p.proof_type; }).join(', ') + ')' : (t.profile && t.profile.bio) || '') }; }); }); }],
       ['Chess.com', function(){ return fetchT('https://api.chess.com/pub/player/' + encodeURIComponent(name), {}, 9000).then(function(r){ if (!r.ok) return null; return r.json().then(function(j){ if (!j || !j.username) return null; return { service:'Chess.com', url:j.url || ('https://www.chess.com/member/' + j.username), name:j.username, meta: [j.name, j.title, j.country && j.country.replace('https://api.chess.com/pub/country/', '')].filter(Boolean).join(' · ') }; }); }); }],
       ['Hacker News', function(){ return fetchT('https://hacker-news.firebaseio.com/v0/user/' + encodeURIComponent(name) + '.json', {}, 9000).then(function(r){ if (!r.ok) return null; return r.json().then(function(j){ if (!j || !j.id) return null; return { service:'Hacker News', url:'https://news.ycombinator.com/user?id=' + encodeURIComponent(j.id), name:j.id, meta: 'карма: ' + (j.karma || 0) + (j.about ? ' · ' + String(j.about).replace(/<[^>]+>/g, ' ').trim().slice(0, 70) : '') }; }); }); }],
-      ['Wikipedia', function(){ return fetchT('https://en.wikipedia.org/w/api.php?action=opensearch&search=' + encodeURIComponent(name) + '&limit=3&format=json&origin=*', {}, 9000).then(function(r){ if (!r.ok) return null; return r.json().then(function(j){ if (!j || !j[1] || !j[1].length) return null; return { service:'Wikipedia', url: j[3][0], name: j[1][0], meta: (j[2] && j[2][0]) ? j[2][0].slice(0, 90) : 'упоминание' }; }); }); }]
+      ['Wikipedia', function(){ return fetchT('https://en.wikipedia.org/w/api.php?action=opensearch&search=' + encodeURIComponent(name) + '&limit=3&format=json&origin=*', {}, 9000).then(function(r){ if (!r.ok) return null; return r.json().then(function(j){ if (!j || !j[1] || !j[1].length) return null; return { service:'Wikipedia', url: j[3][0], name: j[1][0], meta: (j[2] && j[2][0]) ? j[2][0].slice(0, 90) : 'упоминание' }; }); }); }],
+      ['Dev.to', function(){ return fetchT('https://dev.to/api/users/by_username?url=' + encodeURIComponent(name), {}, 9000).then(function(r){ if (!r.ok) return null; return r.json().then(function(j){ if (!j || !j.username) return null; return { service:'Dev.to', url:'https://dev.to/' + j.username, name: j.username, meta: j.name || '' }; }); }); }],
+      ['Stack Overflow', function(){ return fetchT('https://api.stackexchange.com/2.3/users?inname=' + encodeURIComponent(name) + '&site=stackoverflow&filter=default', {}, 9000).then(function(r){ if (!r.ok) return null; return r.json().then(function(j){ var it = (j && j.items) || []; var u = null; for (var i = 0; i < it.length; i++) { if (String(it[i].display_name || '').toLowerCase() === String(name).toLowerCase()) { u = it[i]; break; } } if (!u) return null; return { service:'Stack Overflow', url: u.link, name: u.display_name, meta: 'репутация: ' + (u.reputation || 0) }; }); }); }]
     ];
     var res = await Promise.all(jobs.map(function(j){ return j[1]().catch(function(){ return null; }); }));
     res.forEach(function(x, i){ if (x) { x.service = jobs[i][0]; out.push(x); } });
@@ -5443,7 +5654,7 @@ function openDevMenu(){
       var profs = r.profiles || [];
       var html2 = '<div class="card"><div class="hcSum">' +
         '<div class="hcKpi"><b class="' + (profs.length ? 'red' : '') + '">' + profs.length + '</b><span>профилей</span></div>' +
-        '<div class="hcKpi"><b>6</b><span>источников</span></div>' +
+        '<div class="hcKpi"><b>8</b><span>источников</span></div>' +
         '<div class="hcKpi"><b>API</b><span>открытых</span></div></div>';
       html2 += '<div class="hcVerline">' + (profs.length ? 'Найдено профилей: ' + profs.length + ' — нажмите, чтобы открыть' : 'Открытых профилей по этому нику не найдено') + '</div></div>';
       html2 += '<div class="hcGroupTitle">Профили</div><div class="hcGroups"><div class="hcChips">';
@@ -5490,7 +5701,9 @@ function openDevMenu(){
     try {
       var dataUrl = await readAsDataURL(file);
       var dims = await new Promise(function(resolve){ var im = new Image(); im.onload = function(){ resolve(im.naturalWidth + '×' + im.naturalHeight); }; im.onerror = function(){ resolve(''); }; im.src = dataUrl; });
-      CS.photo = { file: file, dataUrl: dataUrl, dims: dims };
+      var exif = null;
+      try { var ab = await readAsArrayBuffer(file); if (ab) exif = parseExif(ab); } catch(e){}
+      CS.photo = { file: file, dataUrl: dataUrl, dims: dims, exif: exif };
       var pv = q('hcPhotoPrev');
       if (pv) pv.classList.remove('hide');
       var imEl = q('hcPhotoPrevImg'); if (imEl) imEl.src = dataUrl;
@@ -5520,6 +5733,8 @@ function openDevMenu(){
     var useLinks = !optX || optX.getAttribute('data-on') === '1';
     logLine(log, '<b>&gt;</b> фото <span class="ok">' + escH(CS.photo.file.name || 'image') + '</span> · ' + (CS.photo.dims || 'размер ?') + ' · ' + fmtBytes(CS.photo.file.size));
     try { await copy(CS.photo.dataUrl, 'Фото скопировано'); } catch(e){}
+    if (CS.photo.exif) { logLine(log, '  = EXIF: полей ' + Object.keys(CS.photo.exif).length + ' — показываю метаданные'); renderPhotoExif(CS.photo.exif); }
+    else logLine(log, '  = EXIF не найден (метаданные удалены или формат не JPEG)');
     if (useLens) {
       logLine(log, '<b>&gt;</b> Google Lens: отправляю фото через форму…');
       var sent = openLensViaIframe(CS.photo);
@@ -5620,6 +5835,1378 @@ function openDevMenu(){
     });
   }
 
+  /* ================= Hacer 2.0: дополнительные инструменты ================= */
+  var TRACK_BASE = 'https://m68153541-gif.github.io/gamma-bot-v3/track/';
+  var LEAFLET_PROMISE = null;
+
+  function downloadBlob(name, blob){
+    try {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ try { URL.revokeObjectURL(a.href); a.remove(); } catch(e){} }, 1500);
+      return true;
+    } catch(e){ return false; }
+  }
+  function loadLeaflet(){
+    if (window.L) return Promise.resolve(window.L);
+    if (LEAFLET_PROMISE) return LEAFLET_PROMISE;
+    LEAFLET_PROMISE = new Promise(function(resolve, reject){
+      try {
+        if (!document.getElementById('leafletCss')) {
+          var l = document.createElement('link');
+          l.id = 'leafletCss'; l.rel = 'stylesheet';
+          l.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+          document.head.appendChild(l);
+        }
+        var s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+        s.onload = function(){ resolve(window.L || null); };
+        s.onerror = function(){ LEAFLET_PROMISE = null; reject(new Error('leaflet failed')); };
+        document.head.appendChild(s);
+      } catch(e){ reject(e); }
+    });
+    return LEAFLET_PROMISE;
+  }
+  function makeMap(el, lat, lon, zoom, popup){
+    loadLeaflet().then(function(L){
+      if (!L || !el) return;
+      try {
+        if (el._hcMap) { try { el._hcMap.remove(); } catch(e){} }
+        var m = L.map(el, {scrollWheelZoom: false, zoomControl: true});
+        el._hcMap = m;
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(m);
+        m.setView([lat, lon], zoom || 11);
+        L.circleMarker([lat, lon], {radius: 8, color: '#ff2a2a', fillColor: '#ff2a2a', fillOpacity: .85, weight: 2}).addTo(m).bindPopup(escH(popup || ''));
+        setTimeout(function(){ try { m.invalidateSize(); } catch(e){} }, 120);
+      } catch(e){}
+    }).catch(function(){
+      el.innerHTML = '<div class="hcSub" style="padding:12px">Карта не загрузилась — откройте ссылку на карту ниже.</div>';
+    });
+  }
+
+  /* ---------- Телефон ---------- */
+  var PHONE_CITIES = {
+    '495':'Москва','499':'Москва','812':'Санкт-Петербург','343':'Екатеринбург','3432':'Нижний Тагил',
+    '383':'Новосибирск','861':'Краснодар','863':'Ростов-на-Дону','843':'Казань','846':'Самара',
+    '351':'Челябинск','347':'Уфа','831':'Нижний Новгород','342':'Пермь','845':'Саратов','8482':'Тольятти',
+    '473':'Воронеж','3822':'Томск','391':'Красноярск','3952':'Иркутск','423':'Владивосток','4212':'Хабаровск',
+    '4112':'Якутск','8152':'Мурманск','8182':'Архангельск','8202':'Череповец','4852':'Ярославль','4932':'Иваново',
+    '4842':'Калуга','4822':'Тверь','4862':'Орёл','4712':'Курск','4722':'Белгород','4752':'Тамбов','4762':'Липецк',
+    '4922':'Владимир','4942':'Кострома','4812':'Смоленск','8112':'Псков','8162':'Великий Новгород',
+    '4012':'Калининград','8793':'Пятигорск','8652':'Ставрополь','8782':'Черкесск','8662':'Нальчик',
+    '8672':'Владикавказ','8712':'Грозный','8722':'Махачкала','8732':'Магас','8472':'Элиста','8442':'Волгоград',
+    '8512':'Астрахань','4912':'Рязань','3012':'Улан-Удэ','3022':'Чита','3902':'Абакан','3812':'Омск',
+    '4852 ':'Ярославль'
+  };
+  var PHONE_CITY_KEYS = null;
+  function lookupRuCity(n10){
+    if (!PHONE_CITY_KEYS) PHONE_CITY_KEYS = Object.keys(PHONE_CITIES).filter(function(k){ return k.length >= 3; }).sort(function(a,b){ return b.length - a.length; });
+    for (var i = 0; i < PHONE_CITY_KEYS.length; i++) { var k = PHONE_CITY_KEYS[i]; if (n10.indexOf(k) === 0) return PHONE_CITIES[k]; }
+    return '';
+  }
+  var PHONE_LIB_P = null;
+  function loadPhoneLib(){
+    if (window.libphonenumber) return Promise.resolve(window.libphonenumber);
+    if (PHONE_LIB_P) return PHONE_LIB_P;
+    PHONE_LIB_P = new Promise(function(resolve, reject){
+      try {
+        var s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/libphonenumber-js@1.11.17/bundle/libphonenumber-min.js';
+        s.onload = function(){ resolve(window.libphonenumber || null); };
+        s.onerror = function(){ PHONE_LIB_P = null; reject(new Error('phone lib failed')); };
+        document.head.appendChild(s);
+      } catch(e){ reject(e); }
+    });
+    return PHONE_LIB_P;
+  }
+  function normPhone(raw){
+    var s = String(raw || '').trim().replace(/[^\d+]/g, '');
+    if (!s) return '';
+    if (s.charAt(0) === '+') return s;
+    if (s.length === 10 && s.charAt(0) === '9') return '+7' + s;
+    if (s.length === 11 && s.charAt(0) === '8') return '+7' + s.slice(1);
+    if (s.length === 11 && s.charAt(0) === '7') return '+' + s;
+    return '+' + s;
+  }
+  function phoneTypeRu(t){
+    return ({MOBILE:'Мобильный', FIXED_LINE:'Городской', FIXED_LINE_OR_MOBILE:'Городской / мобильный', TOLL_FREE:'Бесплатный',
+      PREMIUM_RATE:'Платный', SHARED_COST:'Общий', VOIP:'VoIP', PERSONAL_NUMBER:'Личный номер', PAGER:'Пейджер',
+      UAN:'UAN', VOICEMAIL:'Голосовая почта'})[t] || (t || 'Неизвестно');
+  }
+  async function parsePhone(raw){
+    var norm = normPhone(raw);
+    var digits = norm.replace(/\D/g, '');
+    var out = { raw: raw, norm: norm, digits: digits, valid: null, country: '', e164: norm, intl: norm, national: norm, type: '', typeRu: '', region: '', def: '' };
+    if (digits.length < 7 || digits.length > 15) { out.valid = false; return out; }
+    var lib = null;
+    try { lib = await loadPhoneLib(); } catch(e){}
+    var parsed = null;
+    if (lib && lib.parsePhoneNumberFromString) {
+      try { parsed = lib.parsePhoneNumberFromString(norm); } catch(e){}
+    }
+    if (parsed) {
+      out.valid = !!parsed.isValid;
+      out.country = parsed.country || '';
+      out.e164 = parsed.number || norm;
+      try { out.intl = parsed.formatInternational ? parsed.formatInternational() : out.e164; } catch(e){ out.intl = out.e164; }
+      try { out.national = parsed.formatNational ? parsed.formatNational() : out.e164; } catch(e){ out.national = out.e164; }
+      try { out.type = (parsed.getType && parsed.getType()) || ''; } catch(e){ out.type = ''; }
+    } else {
+      out.valid = digits.length >= 10 && digits.length <= 15;
+      out.intl = '+' + digits;
+      out.national = '+' + digits;
+    }
+    if (out.country === 'RU') {
+      var n10 = digits.slice(-10);
+      if (n10.charAt(0) === '9') {
+        out.def = n10.slice(0, 3);
+        if (!out.type) out.type = 'MOBILE';
+        out.region = 'Россия · мобильный (DEF ' + out.def + ')';
+      } else {
+        var city = lookupRuCity(n10);
+        out.region = city || 'Россия';
+        out.type = out.type || 'FIXED_LINE';
+      }
+    } else if (out.country) {
+      out.region = out.country;
+    }
+    out.typeRu = phoneTypeRu(out.type);
+    return out;
+  }
+  async function runPhoneCheck(){
+    if (CS.phoneBusy) return;
+    var inp = q('hcPhoneInput'); if (!inp) return;
+    var raw = String(inp.value || '').trim();
+    if (!raw) { toast('Введите номер телефона'); inp.focus(); return; }
+    var norm = normPhone(raw);
+    if (norm.replace(/\D/g, '').length < 7) { toast('Слишком короткий номер'); return; }
+    inp.value = norm;
+    CS.phoneBusy = true;
+    var log = q('hcPhoneLog'); if (log) { log.innerHTML = ''; log.style.display = 'none'; }
+    var box = q('hcPhoneRes'); if (box) box.innerHTML = '';
+    var go = q('hcPhoneGo'); if (go) { go.disabled = true; go.textContent = '⏳ Проверяю…'; }
+    setBar('hcPhoneBarWrap', 'hcPhoneBar', true, null);
+    logLine(log, '<b>&gt;</b> проверяю номер <span class="ok">' + escH(norm) + '</span>');
+    try {
+      var pi = await parsePhone(norm);
+      logLine(log, pi.valid ? '  = формат валиден' + (pi.country ? ' · страна ' + pi.country : '') : '  ! формат не подтверждён — проверьте количество цифр');
+      if (pi.country === 'RU' && pi.def) logLine(log, '  = код DEF ' + pi.def + ' · мобильный');
+      if (pi.country === 'RU' && !pi.def) logLine(log, '  = регион: ' + (pi.region || 'Россия'));
+      var d = pi.digits;
+      var ruNum = (pi.country === 'RU' && d.length === 11 && d.charAt(0) === '7') ? '+7' + d.slice(1) : ('+' + d);
+      var waNum = d;
+      var links = [
+        ['WhatsApp ↗', 'https://wa.me/' + waNum],
+        ['Telegram по номеру ↗', 'https://t.me/+' + d],
+        ['Truecaller ↗', 'https://www.truecaller.com/search/ru/' + d],
+        ['Google ↗', 'https://www.google.com/search?q=' + encodeURIComponent('"' + ruNum + '"')],
+        ['Яндекс ↗', 'https://yandex.ru/search/?text=' + encodeURIComponent('"' + ruNum + '"')],
+        ['DuckDuckGo ↗', 'https://duckduckgo.com/?q=' + encodeURIComponent('"' + ruNum + '"')]
+      ];
+      var html = '<div class="card"><div class="hcSum">' +
+        '<div class="hcKpi"><b>' + escH(pi.country || '—') + '</b><span>страна</span></div>' +
+        '<div class="hcKpi"><b class="' + (pi.valid ? '' : 'red') + '">' + (pi.valid ? 'OK' : '?') + '</b><span>формат</span></div>' +
+        '<div class="hcKpi"><b>' + (pi.def ? '📱' : (pi.country ? '☎' : '—')) + '</b><span>тип</span></div></div>' +
+        '<div class="hcKv">' +
+          '<span>E.164</span><b>' + escH(pi.e164) + '</b>' +
+          '<span>Междунар.</span><b>' + escH(pi.intl) + '</b>' +
+          '<span>Нац.</span><b>' + escH(pi.national) + '</b>' +
+          '<span>Тип</span><b>' + escH(pi.typeRu || '—') + '</b>' +
+          '<span>Регион</span><b>' + escH(pi.region || '—') + '</b>' +
+          (pi.def ? '<span>DEF-код</span><b>' + escH(pi.def) + ' · оператор зависит от MNP</b>' : '') +
+        '</div></div>';
+      html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Проверить в открытых сервисах</div><div class="hcSearchLinks" style="margin-top:0">' +
+        links.map(function(l){ return '<a class="hcChip" href="' + escH(l[1]) + '" target="_blank" rel="noopener">' + escH(l[0]) + '</a>'; }).join('') +
+        '</div><div class="hcNote">WhatsApp: wa.me покажет, открывается ли чат по номеру. Telegram: t.me/+номер откроет профиль, если владелец разрешил поиск по номеру. Truecaller покажет имя, если оно есть в открытом справочнике. Мы не используем слитые базы.</div></div>';
+      if (box) box.innerHTML = html;
+      logLine(log, '<b>&gt;</b> готово');
+    } catch(e){
+      logLine(log, '  ! ошибка: ' + escH(e.message || e));
+    }
+    setBar('hcPhoneBarWrap', 'hcPhoneBar', false, 100);
+    if (go) { go.disabled = false; go.textContent = '▶ Проверить номер'; }
+    CS.phoneBusy = false;
+  }
+
+  /* ---------- Соцсети по нику ---------- */
+  var NICK_MANUAL = [
+    ['X (Twitter)', function(n){ return 'https://x.com/' + n; }],
+    ['Instagram', function(n){ return 'https://instagram.com/' + n; }],
+    ['TikTok', function(n){ return 'https://tiktok.com/@' + n; }],
+    ['Reddit', function(n){ return 'https://reddit.com/user/' + n; }],
+    ['Telegram', function(n){ return 'https://t.me/' + n; }],
+    ['VK', function(n){ return 'https://vk.com/' + n; }],
+    ['Twitch', function(n){ return 'https://twitch.tv/' + n; }],
+    ['Medium', function(n){ return 'https://medium.com/@' + n; }],
+    ['Pinterest', function(n){ return 'https://pinterest.com/' + n; }],
+    ['Spotify', function(n){ return 'https://open.spotify.com/user/' + n; }],
+    ['SoundCloud', function(n){ return 'https://soundcloud.com/' + n; }],
+    ['YouTube', function(n){ return 'https://youtube.com/@' + n; }],
+    ['Behance', function(n){ return 'https://behance.net/' + n; }],
+    ['Dribbble', function(n){ return 'https://dribbble.com/' + n; }],
+    ['Tumblr', function(n){ return 'https://' + n + '.tumblr.com'; }],
+    ['Wattpad', function(n){ return 'https://wattpad.com/user/' + n; }],
+    ['Steam', function(n){ return 'https://steamcommunity.com/id/' + n; }],
+    ['Roblox', function(n){ return 'https://www.roblox.com/search/users?keyword=' + n; }],
+    ['Facebook', function(n){ return 'https://facebook.com/' + n; }],
+    ['Threads', function(n){ return 'https://threads.net/@' + n; }],
+    ['Snapchat', function(n){ return 'https://snapchat.com/add/' + n; }],
+    ['Gist', function(n){ return 'https://gist.github.com/' + n; }],
+    ['Goodreads', function(n){ return 'https://goodreads.com/' + n; }]
+  ];
+  function cleanNick(v){
+    v = String(v || '').trim();
+    if (v.indexOf('@') === 0) v = v.slice(1);
+    return v;
+  }
+  async function checkNickAll(name){
+    var profiles = await checkNick(name);
+    return { profiles: profiles || [], checked: 8 };
+  }
+  async function runSocialScan(){
+    if (CS.socBusy) return;
+    var inp = q('hcSocInput'); if (!inp) return;
+    var nick = cleanNick(inp.value);
+    if (!nick || !/^[A-Za-z0-9._-]{2,40}$/.test(nick)) { toast('Введите никнейм (латиница, цифры, . _ -)'); inp.focus(); return; }
+    inp.value = nick;
+    CS.socBusy = true;
+    var log = q('hcSocLog'); if (log) { log.innerHTML = ''; log.style.display = 'none'; }
+    var box = q('hcSocRes'); if (box) box.innerHTML = '';
+    var go = q('hcSocGo'); if (go) { go.disabled = true; go.textContent = '⏳ Сканирую…'; }
+    setBar('hcSocBarWrap', 'hcSocBar', true, null);
+    logLine(log, '<b>&gt;</b> ник <span class="ok">' + escH(nick) + '</span> · проверяю открытые API…');
+    try {
+      var r = await checkNickAll(nick);
+      logLine(log, r.profiles.length ? '  ! найдено профилей: ' + r.profiles.length : '  = по открытым API профилей нет');
+      var auto = r.profiles.map(function(p){ return chipHtml('● ' + p.service + (p.name && p.name.toLowerCase() !== nick.toLowerCase() ? ' · ' + p.name : ''), 'ok', p.url); }).join('');
+      var html = '<div class="card"><div class="hcSum">' +
+        '<div class="hcKpi"><b class="' + (r.profiles.length ? 'red' : '') + '">' + r.profiles.length + '</b><span>найдено</span></div>' +
+        '<div class="hcKpi"><b>' + r.checked + '</b><span>API проверено</span></div>' +
+        '<div class="hcKpi"><b>' + NICK_MANUAL.length + '</b><span>ручных ссылок</span></div></div>' +
+        '<div class="hcVerline">' + (r.profiles.length ? 'Нашли ' + r.profiles.length + ' профилей по нику «' + escH(nick) + '»' : 'Открытые API профилей не нашли — проверьте вручную по ссылкам ниже') + '</div></div>';
+      html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Найдено автоматически</div><div class="hcChips">' + (auto || '<span class="hcChip mut">профилей не найдено</span>') + '</div></div>';
+      html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Проверить вручную · ' + NICK_MANUAL.length + ' платформ</div><div class="hcSearchLinks" style="margin-top:0">' +
+        NICK_MANUAL.map(function(p){ return '<a class="hcChip" href="' + escH(p[1](encodeURIComponent(nick))) + '" target="_blank" rel="noopener">' + escH(p[0]) + ' ↗</a>'; }).join('') + '</div>' +
+        '<div class="hcNote">Эти сайты не отдают данные браузеру (CORS/токены). Откроется профиль или страница «не найден» — вы увидите результат сами.</div></div>';
+      if (box) box.innerHTML = html;
+      logLine(log, '<b>&gt;</b> готово');
+    } catch(e){ logLine(log, '  ! ошибка: ' + escH(e.message || e)); }
+    setBar('hcSocBarWrap', 'hcSocBar', false, 100);
+    if (go) { go.disabled = false; go.textContent = '▶ Сканировать ник'; }
+    CS.socBusy = false;
+  }
+
+  /* ---------- Цифровой след ---------- */
+  async function ddgInstant(query){
+    var url = 'https://api.duckduckgo.com/?q=' + encodeURIComponent(query) + '&format=json&no_html=1&skip_disambig=1&t=hacer';
+    var out = [];
+    try {
+      var r = await fetchT(url, {}, 10000);
+      if (!r.ok) return out;
+      var j = await r.json();
+      if (j && j.AbstractText && j.AbstractURL) out.push({ title: j.Heading || 'DuckDuckGo', text: String(j.AbstractText).slice(0, 220), url: j.AbstractURL });
+      (function walk(topics){
+        (topics || []).forEach(function(t){
+          if (!t) return;
+          if (t.FirstURL && t.Text) out.push({ title: String(t.Text).split(' - ')[0].slice(0, 60), text: String(t.Text).slice(0, 200), url: t.FirstURL });
+          else if (t.Topics) walk(t.Topics);
+        });
+      })(j.RelatedTopics || []);
+    } catch(e){}
+    return out.slice(0, 8);
+  }
+  function footCopy(kind, target){
+    var text = '';
+    if (kind === 'google') {
+      text = 'Здравствуйте. Прошу удалить из результатов поиска страницы, содержащие мои персональные данные: ' + target + '.\nОснование: Федеральный закон № 152-ФЗ «О персональных данных» (ст. 14, 17) и ст. 10.3 Федерального закона № 149-ФЗ «Об информации». Прошу исключить соответствующие ссылки из выдачи.';
+    } else if (kind === 'yandex') {
+      text = 'Здравствуйте. Прошу удалить из поисковой выдачи страницы с моими персональными данными: ' + target + '.\nОснование: Федеральный закон № 152-ФЗ «О персональных данных», ст. 10.3 Федерального закона № 149-ФЗ.';
+    } else if (kind === 'site') {
+      text = 'Здравствуйте. На странице вашего сайта опубликованы мои персональные данные (' + target + '). Прошу удалить их в соответствии с Федеральным законом № 152-ФЗ «О персональных данных» (ст. 14, 17). Ответ прошу направить на мой адрес электронной почты.';
+    } else {
+      text = 'Здравствуйте. Прошу удалить мои персональные данные со страницы: ' + target + '. Спасибо.';
+    }
+    return text;
+  }
+  async function runFootprint(){
+    if (CS.footBusy) return;
+    var inp = q('hcFootInput'); if (!inp) return;
+    var raw = String(inp.value || '').trim();
+    if (!raw) { toast('Введите имя, ник, email или телефон'); inp.focus(); return; }
+    CS.footBusy = true;
+    var log = q('hcFootLog'); if (log) { log.innerHTML = ''; log.style.display = 'none'; }
+    var box = q('hcFootRes'); if (box) box.innerHTML = '';
+    var go = q('hcFootGo'); if (go) { go.disabled = true; go.textContent = '⏳ Ищу след…'; }
+    setBar('hcFootBarWrap', 'hcFootBar', true, null);
+    logLine(log, '<b>&gt;</b> цель: <span class="ok">' + escH(raw) + '</span>');
+    try {
+      var email = isEmail(raw) ? cleanTarget(raw) : '';
+      var nick = '';
+      if (!email && !/^[\d\s+()-]{10,}$/.test(raw)) nick = cleanNick(raw);
+      var phone = /^[\d\s+()-]{10,}$/.test(raw) ? raw : '';
+      var mentions = [];
+      var profiles = [];
+      var xp = null, gv = null;
+      logLine(log, '<b>&gt;</b> DuckDuckGo Instant Answer…');
+      mentions = await ddgInstant(raw);
+      logLine(log, mentions.length ? '  ! упоминаний: ' + mentions.length : '  = автоматический поиск упоминаний пуст');
+      if (email) {
+        logLine(log, '<b>&gt;</b> утечки XposedOrNot + Gravatar…');
+        xp = await checkXposed(email).catch(function(e){ return { error: e.message }; });
+        gv = await checkGravatar(email).catch(function(e){ return { found: false, avatarUrl: '', profile: null }; });
+        logLine(log, xp && !xp.error && !xp.skipped ? (xp.found ? '  ! утечек: ' + xp.found : '  = утечек не найдено') : '  ! XposedOrNot недоступен');
+      }
+      if (nick) {
+        logLine(log, '<b>&gt;</b> профили по нику…');
+        var r = await checkNickAll(nick).catch(function(){ return { profiles: [], checked: 8 }; });
+        profiles = r.profiles || [];
+        logLine(log, profiles.length ? '  ! профилей: ' + profiles.length : '  = профилей не найдено');
+      } else if (email) {
+        var lp = email.split('@')[0];
+        if (/^[a-zA-Z0-9._-]{3,30}$/.test(lp)) {
+          var r2 = await checkNickAll(lp).catch(function(){ return { profiles: [], checked: 8 }; });
+          profiles = r2.profiles || [];
+          if (profiles.length) logLine(log, '  ! профилей по email-нику: ' + profiles.length);
+        }
+      }
+      var pi = null;
+      if (phone) { try { pi = await parsePhone(phone); } catch(e){ pi = null; } }
+      var qraw = raw.replace(/"/g, '');
+      var search = {
+        google: 'https://www.google.com/search?q=' + encodeURIComponent('"' + qraw + '"'),
+        yandex: 'https://yandex.ru/search/?text=' + encodeURIComponent('"' + qraw + '"'),
+        ddg: 'https://duckduckgo.com/?q=' + encodeURIComponent('"' + qraw + '"')
+      };
+      var mailShown = email || qraw;
+      var leakCount = (xp && xp.found) ? xp.found : 0;
+      var html = '<div class="card"><div class="hcSum">' +
+        '<div class="hcKpi"><b class="' + (mentions.length ? 'red' : '') + '">' + mentions.length + '</b><span>упоминаний</span></div>' +
+        '<div class="hcKpi"><b class="' + (profiles.length ? 'red' : '') + '">' + profiles.length + '</b><span>профилей</span></div>' +
+        '<div class="hcKpi"><b class="' + (leakCount ? 'red' : '') + '">' + (email ? (xp && !xp.error && !xp.skipped ? leakCount : '?') : '—') + '</b><span>утечек</span></div></div>' +
+        '<div class="hcVerline">Цель: ' + escH(raw) + '. Чем больше находок, тем внимательнее стоит отнестись к приватности.</div></div>';
+
+      html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">1. Соцсети и профили</div>';
+      if (profiles.length) html += '<div class="hcChips">' + profiles.map(function(p){ return chipHtml('● ' + p.service + (p.name ? ' · ' + p.name : ''), 'ok', p.url); }).join('') + '</div>';
+      else html += '<div class="hcSub">Открытые API профилей не нашли. Проверьте вручную:</div>';
+      html += '<div class="hcSearchLinks">' +
+        '<a class="hcChip" href="' + escH('https://www.google.com/search?q=' + encodeURIComponent('site:vk.com ' + qraw)) + '" target="_blank" rel="noopener">VK · поиск ↗</a>' +
+        '<a class="hcChip" href="' + escH('https://www.google.com/search?q=' + encodeURIComponent('site:ok.ru ' + qraw)) + '" target="_blank" rel="noopener">OK · поиск ↗</a>' +
+        '<a class="hcChip" href="' + escH('https://www.google.com/search?q=' + encodeURIComponent('site:instagram.com ' + qraw)) + '" target="_blank" rel="noopener">Instagram · поиск ↗</a>' +
+        (nick ? '<a class="hcChip" href="https://t.me/' + escH(encodeURIComponent(nick)) + '" target="_blank" rel="noopener">Telegram ↗</a>' : '') +
+        '</div>' +
+        '<div class="hcSearchLinks"><button class="hcChip" type="button" data-foot-copy="google">⧉ Запрос в Google</button><button class="hcChip" type="button" data-foot-copy="site">⧉ Запрос владельцу сайта</button></div></div>';
+
+      html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">2. Справочники, сайты и выдача</div>';
+      if (mentions.length) html += mentions.map(function(m){ return '<a class="hcHit" href="' + escH(m.url) + '" target="_blank" rel="noopener" style="margin-top:6px"><div class="tx"><b>' + escH(m.title || m.url) + '</b><span>' + escH(m.text || '') + '</span></div></a>'; }).join('');
+      else html += '<div class="hcSub">DuckDuckGo не вернул карточку/темы. Откройте полный поиск по ссылкам — там выдача шире.</div>';
+      html += '<div class="hcSearchLinks">' +
+        '<a class="hcChip" href="' + escH(search.google) + '" target="_blank" rel="noopener">Google ↗</a>' +
+        '<a class="hcChip" href="' + escH(search.yandex) + '" target="_blank" rel="noopener">Яндекс ↗</a>' +
+        '<a class="hcChip" href="' + escH(search.ddg) + '" target="_blank" rel="noopener">DuckDuckGo ↗</a></div>' +
+        '<div class="hcNote">Если в выдаче есть чужая страница с вашими данными — откройте её и отправьте запрос на удаление (кнопка ниже скопирует текст).</div>' +
+        '<div class="hcSearchLinks"><button class="hcChip" type="button" data-foot-copy="site">⧉ Запрос владельцу сайта</button><button class="hcChip" type="button" data-foot-copy="google">⧉ Запрос в Google</button></div></div>';
+
+      html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">3. Форумы и обсуждения</div>' +
+        '<div class="hcSearchLinks" style="margin-top:0">' +
+        '<a class="hcChip" href="' + escH('https://www.google.com/search?q=' + encodeURIComponent('site:reddit.com ' + qraw)) + '" target="_blank" rel="noopener">Reddit ↗</a>' +
+        '<a class="hcChip" href="' + escH('https://www.google.com/search?q=' + encodeURIComponent('site:habr.com ' + qraw)) + '" target="_blank" rel="noopener">Habr ↗</a>' +
+        '<a class="hcChip" href="' + escH('https://www.google.com/search?q=' + encodeURIComponent(qraw + ' форум')) + '" target="_blank" rel="noopener">Форумы · Google ↗</a>' +
+        '<a class="hcChip" href="' + escH('https://yandex.ru/search/?text=' + encodeURIComponent(qraw + ' отзывы')) + '" target="_blank" rel="noopener">Отзывы · Яндекс ↗</a>' +
+        '</div><div class="hcNote">На форумах данные обычно удаляет модератор или автор. Напишите в поддержку форума и приложите ссылку на сообщение.</div></div>';
+
+      html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">4. Утечки</div>';
+      if (email) {
+        if (xp && xp.found) html += '<div class="hcChips">' + xp.names.map(function(n){ return chipHtml(n, 'bad'); }).join('') + '</div>';
+        else html += '<div class="hcSub">' + (xp && xp.error ? 'XposedOrNot временно недоступен' : 'В открытой базе утечек email не найден') + '</div>';
+        html += '<div class="hcSearchLinks"><a class="hcChip" href="https://haveibeenpwned.com/account/' + escH(encodeURIComponent(email)) + '" target="_blank" rel="noopener">HIBP ↗</a></div>';
+      } else if (pi) {
+        html += '<div class="hcSub">Номер ' + escH(pi.intl || raw) + (pi.valid ? ' — формат валиден' : ' — проверьте формат') + '. Бесплатного открытого API утечек по телефону нет; не вводите номер на сомнительных сайтах.</div>';
+      } else {
+        html += '<div class="hcSub">Для проверки утечек укажите email: открытая база XposedOrNot работает по email.</div>';
+      }
+      html += '</div>';
+
+      html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">План удаления</div>' +
+        '<div class="hcStep"><b>1. Проверьте выдачу</b><span>Откройте Google/Яндекс по ссылкам выше и выпишите страницы с вашими данными.</span></div>' +
+        '<div class="hcStep"><b>2. Запросите удаление у сайта</b><span>Найдите раздел «Персональные данные» / «Обратная связь», скопируйте шаблон кнопкой «Запрос владельцу сайта» и укажите ссылку.</span></div>' +
+        '<div class="hcStep"><b>3. Поисковики</b><span>Для Google: форма «Удаление личной информации» (кнопка ниже). Для Яндекса: форма обратной связи внизу выдачи или support.</span></div>' +
+        '<div class="hcStep"><b>4. Профили</b><span>Скройте профили из поиска в настройках приватности или удалите ненужные аккаунты.</span></div>' +
+        '<div class="hcSearchLinks">' +
+        '<a class="hcChip" href="https://support.google.com/websearch/troubleshooter/3111061?hl=ru" target="_blank" rel="noopener">Google · удалить личные данные ↗</a>' +
+        '<a class="hcChip" href="' + escH('https://yandex.ru/search/?text=' + encodeURIComponent('яндекс удалить персональные данные форма')) + '" target="_blank" rel="noopener">Яндекс · форма удаления ↗</a>' +
+        '</div>' +
+        '<div class="hcSearchLinks"><button class="hcChip" type="button" data-foot-copy="google">⧉ Запрос в Google</button><button class="hcChip" type="button" data-foot-copy="yandex">⧉ Запрос в Яндекс</button></div></div>';
+
+      if (box) {
+        box.innerHTML = html;
+        box.querySelectorAll('[data-foot-copy]').forEach(function(b){
+          b.addEventListener('click', function(){
+            var kind = b.getAttribute('data-foot-copy');
+            copy(footCopy(kind, mailShown), 'Текст запроса скопирован');
+            toast('Текст запроса скопирован');
+          });
+        });
+      }
+      logLine(log, '<b>&gt;</b> готово');
+    } catch(e){ logLine(log, '  ! ошибка: ' + escH(e.message || e)); }
+    setBar('hcFootBarWrap', 'hcFootBar', false, 100);
+    if (go) { go.disabled = false; go.textContent = '▶ Проверить след'; }
+    CS.footBusy = false;
+  }
+
+  /* ---------- IP ---------- */
+  async function fetchIpInfo(ip){
+    var out = null;
+    try {
+      var r = await fetchT('https://ipwho.is/' + (ip ? encodeURIComponent(ip) : ''), {cache: 'no-store'}, 12000);
+      if (r.ok) {
+        var j = await r.json();
+        if (j && j.success !== false && j.ip) {
+          out = {
+            ip: j.ip, country: j.country || '', countryCode: j.country_code || '', region: j.region || '',
+            city: j.city || '', postal: j.postal || '', lat: (typeof j.latitude === 'number' ? j.latitude : null),
+            lon: (typeof j.longitude === 'number' ? j.longitude : null),
+            isp: (j.connection && (j.connection.isp || j.connection.org)) || '',
+            org: (j.connection && j.connection.org) || '',
+            asn: (j.connection && j.connection.asn) || '',
+            tz: (j.timezone && (j.timezone.id + ' (UTC' + (j.timezone.utc || '') + ')')) || ''
+          };
+        }
+      }
+    } catch(e){}
+    if (!out) {
+      try {
+        var r2 = await fetchT('https://ipinfo.io/' + (ip ? encodeURIComponent(ip) : '') + '/json', {cache: 'no-store'}, 12000);
+        if (r2.ok) {
+          var j2 = await r2.json();
+          if (j2 && j2.ip) {
+            var loc = String(j2.loc || '').split(',');
+            out = { ip: j2.ip, country: j2.country || '', countryCode: j2.country || '', region: j2.region || '', city: j2.city || '', postal: j2.postal || '',
+              lat: loc.length === 2 ? parseFloat(loc[0]) : null, lon: loc.length === 2 ? parseFloat(loc[1]) : null,
+              isp: j2.org || '', org: j2.org || '', asn: '', tz: j2.timezone || '' };
+          }
+        }
+      } catch(e){}
+    }
+    return out;
+  }
+  async function reverseDns(ip){
+    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return '';
+    try {
+      var rev = ip.split('.').reverse().join('.') + '.in-addr.arpa';
+      var r = await fetchT('https://dns.google/resolve?name=' + encodeURIComponent(rev) + '&type=PTR', {}, 9000);
+      if (!r.ok) return '';
+      var j = await r.json();
+      var a = (j && j.Answer) || [];
+      return a.length ? String(a[0].data || '').replace(/\.$/, '') : '';
+    } catch(e){ return ''; }
+  }
+  async function runIpCheck(useMy){
+    if (CS.ipBusy) return;
+    var inp = q('hcIpInput');
+    var ip = useMy ? '' : String((inp && inp.value) || '').trim();
+    if (ip && !/^[0-9a-fA-F:.]{3,45}$/.test(ip)) { toast('Некорректный IP-адрес'); return; }
+    CS.ipBusy = true;
+    var log = q('hcIpLog'); if (log) { log.innerHTML = ''; log.style.display = 'none'; }
+    var box = q('hcIpRes'); if (box) box.innerHTML = '';
+    var go = q('hcIpGo'), my = q('hcIpMy');
+    if (go) { go.disabled = true; go.textContent = '⏳ Запрашиваю…'; }
+    if (my) my.disabled = true;
+    setBar('hcIpBarWrap', 'hcIpBar', true, null);
+    logLine(log, '<b>&gt;</b> ' + (ip ? 'IP ' + escH(ip) : 'определяю мой IP') + '…');
+    try {
+      var info = await fetchIpInfo(ip);
+      if (!info) { toast('Не удалось получить данные по IP'); logLine(log, '  ! API не ответил'); }
+      else {
+        if (inp) inp.value = info.ip;
+        logLine(log, '  = ' + escH(info.ip) + (info.city ? ' · ' + escH(info.city) : '') + (info.country ? ' · ' + escH(info.country) : ''));
+        var ptr = await reverseDns(info.ip);
+        if (ptr) logLine(log, '  = PTR: ' + escH(ptr));
+        var privateIp = /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(info.ip);
+        var html = '<div class="card"><div class="hcSum">' +
+          '<div class="hcKpi"><b style="font-size:14px;word-break:break-all">' + escH(info.ip) + '</b><span>IP</span></div>' +
+          '<div class="hcKpi"><b style="font-size:15px">' + escH(info.city || '—') + '</b><span>город</span></div>' +
+          '<div class="hcKpi"><b style="font-size:15px">' + escH(info.country || '—') + '</b><span>страна</span></div></div>' +
+          '<div class="hcKv">' +
+          '<span>Регион</span><b>' + escH(info.region || '—') + '</b>' +
+          '<span>Провайдер</span><b>' + escH(info.isp || '—') + '</b>' +
+          '<span>Организация</span><b>' + escH(info.org || '—') + '</b>' +
+          '<span>ASN</span><b>' + escH(info.asn || '—') + '</b>' +
+          '<span>Координаты</span><b>' + (info.lat != null && info.lon != null ? (info.lat.toFixed(4) + ', ' + info.lon.toFixed(4)) : '—') + '</b>' +
+          '<span>Часовой пояс</span><b>' + escH(info.tz || '—') + '</b>' +
+          (info.postal ? '<span>Индекс</span><b>' + escH(info.postal) + '</b>' : '') +
+          (ptr ? '<span>PTR</span><b>' + escH(ptr) + '</b>' : '') +
+          '</div>' +
+          (privateIp ? '<div class="hcSub" style="margin-top:8px">Это локальный/частный адрес — геоданные по нему не показываются.</div>' : '') +
+          '</div>';
+          if (info.lat != null && info.lon != null) {
+          html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">На карте</div><div class="hcMap" id="hcIpMap"></div>' +
+            '<div class="hcSearchLinks">' +
+            '<a class="hcChip" href="https://www.openstreetmap.org/?mlat=' + info.lat + '&mlon=' + info.lon + '#map=11/' + info.lat + '/' + info.lon + '" target="_blank" rel="noopener">OpenStreetMap ↗</a>' +
+            '<a class="hcChip" href="https://www.google.com/maps?q=' + info.lat + ',' + info.lon + '" target="_blank" rel="noopener">Google Maps ↗</a>' +
+            '<a class="hcChip" href="https://www.shodan.io/host/' + encodeURIComponent(info.ip) + '" target="_blank" rel="noopener">Shodan ↗</a>' +
+            '<a class="hcChip" href="https://www.whois.com/whois/' + encodeURIComponent(info.ip) + '" target="_blank" rel="noopener">Whois IP ↗</a>' +
+            '</div></div>';
+        } else {
+          html += '<div class="card"><div class="hcSearchLinks" style="margin-top:0">' +
+            '<a class="hcChip" href="https://www.shodan.io/host/' + encodeURIComponent(info.ip) + '" target="_blank" rel="noopener">Shodan ↗</a>' +
+            '<a class="hcChip" href="https://www.whois.com/whois/' + encodeURIComponent(info.ip) + '" target="_blank" rel="noopener">Whois IP ↗</a></div></div>';
+        }
+        if (box) box.innerHTML = html;
+        if (info.lat != null && info.lon != null) {
+          var mel = q('hcIpMap');
+          if (mel) makeMap(mel, info.lat, info.lon, 11, info.city ? (info.city + ', ' + info.country) : info.ip);
+        }
+        logLine(log, '<b>&gt;</b> готово');
+      }
+    } catch(e){ logLine(log, '  ! ошибка: ' + escH(e.message || e)); }
+    setBar('hcIpBarWrap', 'hcIpBar', false, 100);
+    if (go) { go.disabled = false; go.textContent = '▶ Показать IP'; }
+    if (my) my.disabled = false;
+    CS.ipBusy = false;
+  }
+
+  /* ---------- Домен ---------- */
+  function normDomain(raw){
+    var s = String(raw || '').trim().toLowerCase();
+    s = s.replace(/^[a-z]+:\/\//, '').split('/')[0].split('?')[0].split('#')[0];
+    if (s.indexOf('@') >= 0) s = s.split('@').pop();
+    s = s.replace(/:\d+$/, '').replace(/\.$/, '');
+    if (!s || s.length > 253) return '';
+    if (!/^[a-z0-9\u00a1-\uffff-]+(\.[a-z0-9\u00a1-\uffff-]+)+$/i.test(s)) return '';
+    try { s = new URL('http://' + s).hostname; } catch(e){ return ''; }
+    return String(s).toLowerCase();
+  }
+  function rdapSummary(rdap){
+    var out = { registrar: '', created: '', expires: '', changed: '', statuses: [], nameservers: [], contacts: [] };
+    if (!rdap) return out;
+    var ev = {};
+    (rdap.events || []).forEach(function(e){ if (e && e.eventAction) ev[String(e.eventAction).toLowerCase()] = String(e.eventDate || '').slice(0, 10); });
+    out.created = ev.registration || ev['registered'] || '';
+    out.expires = ev.expiration || ev['expiry'] || '';
+    out.changed = ev['last changed'] || ev['last update of rdap database'] || '';
+    out.statuses = (rdap.status || []).map(String);
+    out.nameservers = (rdap.nameservers || []).map(function(n){ return (n && n.ldhName) ? String(n.ldhName).toLowerCase() : ''; }).filter(Boolean);
+    function vcardOf(ent){
+      var v = ent && ent.vcardArray && ent.vcardArray[1];
+      var o = {};
+      if (!Array.isArray(v)) return o;
+      v.forEach(function(item){
+        if (!Array.isArray(item) || item.length < 4) return;
+        var k = String(item[0] || '').toLowerCase();
+        var val = item[3];
+        if (val == null) return;
+        if (Array.isArray(val)) val = val.filter(Boolean).join(', ');
+        val = String(val).trim();
+        if (val) o[k] = val;
+      });
+      return o;
+    }
+    function walk(list){
+      (list || []).forEach(function(ent){
+        if (!ent) return;
+        var roles = (ent.roles || []).map(String);
+        var vc = vcardOf(ent);
+        if (roles.indexOf('registrar') >= 0 && !out.registrar) out.registrar = vc.fn || vc.org || '';
+        if (vc.fn || vc.org || vc.email || vc.tel) {
+          out.contacts.push({ roles: roles.join(', ') || 'contact', fn: vc.fn || '', org: vc.org || '', email: vc.email || '', tel: vc.tel || '' });
+        }
+        if (ent.entities) walk(ent.entities);
+      });
+    }
+    walk(rdap.entities);
+    return out;
+  }
+  async function rdapBaseFor(tld){
+    try {
+      if (rdapBaseFor._cache && rdapBaseFor._cache[tld]) return rdapBaseFor._cache[tld];
+      var r = await fetchT('https://data.iana.org/rdap/dns.json', {}, 12000);
+      if (!r.ok) return '';
+      var j = await r.json();
+      var found = '';
+      (j.services || []).forEach(function(s){
+        if (!found && s && Array.isArray(s[0]) && s[0].indexOf(tld) >= 0 && s[1] && s[1][0]) found = String(s[1][0]);
+      });
+      if (!rdapBaseFor._cache) rdapBaseFor._cache = {};
+      rdapBaseFor._cache[tld] = found;
+      return found;
+    } catch(e){ return ''; }
+  }
+  async function rdapDomain(domain){
+    var tld = domain.split('.').pop().toLowerCase();
+    var base = await rdapBaseFor(tld);
+    var urls = [];
+    if (base) urls.push(base.replace(/\/?$/, '/') + 'domain/' + encodeURIComponent(domain));
+    urls.push('https://rdap.verisign.com/com/v1/domain/' + encodeURIComponent(domain));
+    for (var i = 0; i < urls.length; i++) {
+      try {
+        var r = await fetchT(urls[i], {headers: {'Accept': 'application/rdap+json, application/json'}}, 15000);
+        if (r.ok) { var j = await r.json(); if (j && (j.ldhName || j.handle || j.events)) return j; }
+      } catch(e){}
+    }
+    return null;
+  }
+  async function dnsLookup(domain, type){
+    try {
+      var r = await fetchT('https://dns.google/resolve?name=' + encodeURIComponent(domain) + '&type=' + type, {}, 10000);
+      if (!r.ok) return null;
+      return await r.json();
+    } catch(e){ return null; }
+  }
+  async function runDomainCheck(){
+    if (CS.domainBusy) return;
+    var inp = q('hcDomainInput'); if (!inp) return;
+    var raw = String(inp.value || '').trim();
+    var domain = normDomain(raw);
+    if (!domain) { toast('Введите домен, например example.com'); inp.focus(); return; }
+    inp.value = domain;
+    CS.domainBusy = true;
+    var log = q('hcDomainLog'); if (log) { log.innerHTML = ''; log.style.display = 'none'; }
+    var box = q('hcDomainRes'); if (box) box.innerHTML = '';
+    var go = q('hcDomainGo'); if (go) { go.disabled = true; go.textContent = '⏳ Проверяю…'; }
+    setBar('hcDomainBarWrap', 'hcDomainBar', true, null);
+    logLine(log, '<b>&gt;</b> домен <span class="ok">' + escH(domain) + '</span>');
+    try {
+      var types = ['A','AAAA','MX','NS','TXT','CNAME','SOA'];
+      var rdapP = rdapDomain(domain);
+      var dnsP = Promise.all(types.map(function(t){ return dnsLookup(domain, t); }));
+      var wbP = fetchT('https://archive.org/wayback/available?url=' + encodeURIComponent(domain), {}, 10000).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+      var rdap = await rdapP;
+      var dnsRes = await dnsP;
+      var wb = await wbP;
+      logLine(log, rdap ? '  = RDAP ответил' : '  ! RDAP не ответил для этой зоны — показываю DNS');
+      logLine(log, '  = RDAP-сервер: ' + ((await rdapBaseFor(domain.split('.').pop())) ? 'бутстрап IANA' : 'резерв'));
+      var sum = rdapSummary(rdap);
+      var records = [];
+      types.forEach(function(t, i){
+        var j = dnsRes[i];
+        var ans = (j && j.Answer) || [];
+        ans.forEach(function(a){ records.push({ type: t, data: String(a.data || '') }); });
+      });
+      logLine(log, '  = DNS-записей: ' + records.length);
+      var html = '<div class="card"><div class="hcSum">' +
+        '<div class="hcKpi"><b style="font-size:15px">' + escH(sum.registrar || (rdap ? '—' : '?')) + '</b><span>регистратор</span></div>' +
+        '<div class="hcKpi"><b style="font-size:14px">' + escH(sum.created || '—') + '</b><span>регистрация</span></div>' +
+        '<div class="hcKpi"><b style="font-size:14px">' + escH(sum.expires || '—') + '</b><span>оплачен до</span></div></div>';
+      if (sum.statuses.length) html += '<div class="hcGroupTitle">Статусы</div><div class="hcChips">' + sum.statuses.map(function(s){ return chipHtml(s, 'mut'); }).join('') + '</div>';
+      if (sum.nameservers.length) html += '<div class="hcGroupTitle">NS из RDAP</div><div class="hcChips">' + sum.nameservers.map(function(n){ return chipHtml(n, 'ok'); }).join('') + '</div>';
+      html += '<div class="hcSearchLinks"><a class="hcChip" href="https://www.whois.com/whois/' + escH(encodeURIComponent(domain)) + '" target="_blank" rel="noopener">WHOIS ↗</a><a class="hcChip" href="https://rdap.org/domain/' + escH(encodeURIComponent(domain)) + '" target="_blank" rel="noopener">RDAP JSON ↗</a></div></div>';
+      if (sum.contacts.length) {
+        html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Контакты из RDAP</div>';
+        sum.contacts.slice(0, 12).forEach(function(c){
+          var line = [c.fn, c.org].filter(Boolean).join(' · ');
+          html += '<div class="hcKv"><span>' + escH(c.roles) + '</span><b>' + escH(line || c.email || c.tel || '—') + (c.email ? ' · ' + escH(c.email) : '') + (c.tel ? ' · ' + escH(c.tel) : '') + '</b></div>';
+        });
+        html += '<div class="hcNote">Контакты публикуются только если владелец не включил приватность.</div></div>';
+      } else if (rdap) {
+        html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Контакты</div><div class="hcSub">Персональные данные владельца не опубликованы (скрыты регистратором или приватностью зоны).</div></div>';
+      }
+      html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">DNS-записи</div>';
+      if (records.length) html += '<table class="hcTable">' + records.map(function(rr){ return '<tr><td>' + escH(rr.type) + '</td><td>' + escH(rr.data) + '</td></tr>'; }).join('') + '</table>';
+      else html += '<div class="hcSub">Записей не найдено — возможно, домен не делегирован или DNS не ответил.</div>';
+      html += '</div>';
+      var closest = wb && wb.archived_snapshots && wb.archived_snapshots.closest;
+      html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Wayback Machine</div>';
+      if (closest && closest.url) {
+        var ts = String(closest.timestamp || '').replace(/^(\d{4})(\d{2})(\d{2}).*$/, '$1-$2-$3');
+        html += '<div class="hcSub">Последний снимок: ' + escH(ts || 'есть') + '</div><div class="hcSearchLinks"><a class="hcChip" href="' + escH(closest.url) + '" target="_blank" rel="noopener">Открыть снимок ↗</a></div>';
+      } else html += '<div class="hcSub">Сохранённых снимков в архиве не найдено.</div>';
+      html += '<div class="hcSearchLinks"><a class="hcChip" href="https://web.archive.org/web/*/' + escH(encodeURIComponent(domain)) + '" target="_blank" rel="noopener">Вся история ↗</a></div></div>';
+      if (box) box.innerHTML = html;
+      logLine(log, '<b>&gt;</b> готово');
+    } catch(e){ logLine(log, '  ! ошибка: ' + escH(e.message || e)); }
+    setBar('hcDomainBarWrap', 'hcDomainBar', false, 100);
+    if (go) { go.disabled = false; go.textContent = '▶ Проверить домен'; }
+    CS.domainBusy = false;
+  }
+
+  /* ---------- Трекер переходов ---------- */
+  function trackToken(){ try { return (typeof currentToken === 'function') ? (currentToken() || '') : ''; } catch(e){ return ''; } }
+  function hostOf(u){ try { return new URL(u).hostname.replace(/^www\./, ''); } catch(e){ return ''; } }
+  function trackGenId(){
+    var abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+    var out = '';
+    try {
+      var arr = new Uint8Array(8);
+      window.crypto.getRandomValues(arr);
+      for (var i = 0; i < 8; i++) out += abc[arr[i] % abc.length];
+    } catch(e){
+      for (var j = 0; j < 8; j++) out += abc[Math.floor(Math.random() * abc.length)];
+    }
+    return out;
+  }
+  function fmtTrackDate(iso){
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    try { return d.toLocaleDateString('ru-RU'); } catch(e){ return d.toISOString().slice(0, 10); }
+  }
+  function fmtTrackTime(iso){
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    try { return d.toLocaleString('ru-RU', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}); } catch(e){ return String(iso); }
+  }
+  function trackNeedToken(box){
+    if (box) box.innerHTML = '<div class="card"><div class="hcSub">Чтобы создавать ссылки и видеть клики, откройте мини-апп из бота по кнопке «Панелька» — нужен токен панели. В локальном предпросмотре без бота ссылки создать нельзя.</div></div>';
+    var log = q('hcTrackLog'); if (log) { log.innerHTML = ''; log.style.display = 'none'; }
+  }
+  async function trackLoad(){
+    var box = q('hcTrackRes'); if (!box) return;
+    var token = trackToken();
+    if (!token) { trackNeedToken(box); return; }
+    setBar('hcTrackBarWrap', 'hcTrackBar', true, null);
+    var res = await rpc('tracker_list', {p_token: token});
+    setBar('hcTrackBarWrap', 'hcTrackBar', false, 100);
+    if (!res || !res.ok) {
+      if (res && res.error === 'token') trackNeedToken(box);
+      else box.innerHTML = '<div class="card"><div class="hcSub">Не удалось загрузить список ссылок. Нажмите «Обновить» ещё раз.</div></div>';
+      return;
+    }
+    CS.trackLinks = res.links || [];
+    renderTrackList();
+  }
+  function renderTrackList(){
+    var box = q('hcTrackRes'); if (!box) return;
+    var links = CS.trackLinks || [];
+    var total = 0;
+    links.forEach(function(l){ total += parseInt(l.clicks || 0, 10) || 0; });
+    var html = '<div class="card"><div class="hcSum">' +
+      '<div class="hcKpi"><b>' + links.length + '</b><span>ссылок</span></div>' +
+      '<div class="hcKpi"><b class="' + (total ? 'red' : '') + '">' + total + '</b><span>кликов</span></div>' +
+      '<div class="hcKpi"><b>30</b><span>лимит</span></div></div>';
+    if (!links.length) html += '<div class="hcSub" style="margin-top:9px">Ссылок пока нет. Введите адрес назначения выше и нажмите «Создать ссылку».</div>';
+    html += '</div>';
+    if (links.length) {
+      html += '<div class="hcTrackList">' + links.map(function(l){
+        var url = TRACK_BASE + '?id=' + encodeURIComponent(l.id);
+        var expired = !!l.expired;
+        return '<div class="hcTrackItem" data-tid="' + escH(l.id) + '">' +
+          '<div class="hd"><span class="nm">' + escH(l.label || ('Ссылка ' + l.id)) + '</span><span class="hcChip ' + (expired ? 'mut' : 'ok') + '" style="padding:3px 6px">' + (expired ? 'истекла' : 'активна') + '</span></div>' +
+          '<span class="lk">' + escH(url) + '</span>' +
+          '<div class="meta"><span>Цель: <b>' + escH(hostOf(l.target) || '—') + '</b></span><span>Кликов: <b>' + escH(l.clicks || 0) + '</b></span>' + (l.last ? '<span>Последний: <b>' + escH(fmtTrackTime(l.last)) + '</b></span>' : '') + (l.expires ? '<span>До: <b>' + escH(fmtTrackDate(l.expires)) + '</b></span>' : '') + '</div>' +
+          '<div class="acts">' +
+            '<button class="hcChip" type="button" data-trk="copy" data-id="' + escH(l.id) + '">⧉ Ссылка</button>' +
+            '<button class="hcChip" type="button" data-trk="open" data-id="' + escH(l.id) + '">↗ Открыть</button>' +
+            '<button class="hcChip" type="button" data-trk="show" data-id="' + escH(l.id) + '">📊 Детали</button>' +
+            '<button class="hcChip" type="button" data-trk="del" data-id="' + escH(l.id) + '">🗑 Удалить</button>' +
+          '</div></div>';
+      }).join('') + '</div>';
+    }
+    html += '<div id="hcTrackDetail"></div>';
+    box.innerHTML = html;
+  }
+  async function trackCreate(){
+    var token = trackToken();
+    var box = q('hcTrackRes');
+    if (!token) { trackNeedToken(box); toast('Нужен токен панели — откройте мини-апп из бота'); return; }
+    var tin = q('hcTrackTarget'), lin = q('hcTrackLabel'), din = q('hcTrackDays');
+    var raw = String((tin && tin.value) || '').trim();
+    if (!raw) { toast('Укажите адрес, куда вести'); if (tin) tin.focus(); return; }
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(raw)) raw = 'https://' + raw;
+    var target = '';
+    try { var u = new URL(raw); if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('protocol'); target = u.href; } catch(e){ toast('Некорректный URL'); return; }
+    var label = String((lin && lin.value) || '').trim();
+    var days = parseInt((din && din.value) || '30', 10);
+    var id = trackGenId();
+    var log = q('hcTrackLog'); if (log) { log.innerHTML = ''; log.style.display = 'none'; }
+    setBar('hcTrackBarWrap', 'hcTrackBar', true, null);
+    logLine(log, '<b>&gt;</b> создаю ссылку ' + escH(id) + ' → ' + escH(hostOf(target)));
+    var res = await rpc('tracker_create', {p_token: token, p_id: id, p_label: label, p_target: target, p_days: days});
+    setBar('hcTrackBarWrap', 'hcTrackBar', false, 100);
+    if (!res || !res.ok) {
+      var code = (res && res.error) || 'network';
+      var msg = code === 'token' ? 'Токен панели не найден — откройте мини-апп из бота' : code === 'limit' ? 'Достигнут лимит: не более 30 ссылок' : code === 'url' ? 'Адрес не принят (нужен http/https)' : code === 'exists' ? 'Совпал код ссылки — нажмите ещё раз' : 'Не удалось создать ссылку';
+      logLine(log, '  ! ' + msg);
+      if (code === 'token' && box) trackNeedToken(box);
+      return;
+    }
+    var url = TRACK_BASE + '?id=' + id;
+    logLine(log, '  = <span class="ok">ссылка готова</span>');
+    if (tin) tin.value = '';
+    if (lin) lin.value = '';
+    await trackLoad();
+    var clip = document.createElement('div');
+    clip.className = 'card';
+    clip.innerHTML = '<div class="hcGroupTitle" style="margin-top:0">Новая ссылка</div><div class="hcClip"><code>' + escH(url) + '</code><button class="btn ghost small" type="button" id="hcTrackCopyNew">⧉ Копировать</button></div><div class="hcSub" style="margin-top:7px">Открывается страница-предупреждение, затем редирект на ' + escH(hostOf(target)) + '. Проверьте её в другом браузере или телефоне.</div>';
+    if (box) box.insertBefore(clip, box.firstChild);
+    var cp = q('hcTrackCopyNew'); if (cp) cp.addEventListener('click', function(){ copy(url, 'Ссылка скопирована'); });
+    copy(url, 'Ссылка скопирована в буфер');
+  }
+  async function trackShow(id){
+    var token = trackToken(); if (!token) return;
+    var box = q('hcTrackDetail'); if (!box) return;
+    box.innerHTML = '<div class="card"><div class="hcSub">Загружаю клики…</div></div>';
+    var res = await rpc('tracker_get', {p_token: token, p_id: id});
+    if (!res || !res.ok) { box.innerHTML = '<div class="card"><div class="hcSub">Не удалось загрузить детали.</div></div>'; return; }
+    var clicks = res.clicks || [];
+    var link = res.link || {};
+    var html = '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Клики · ' + escH(link.label || link.id || '') + '</div>';
+    html += '<div class="hcSub">Цель: ' + escH(link.target || '') + ' · создана ' + escH(fmtTrackDate(link.created)) + (link.expires ? ' · до ' + escH(fmtTrackDate(link.expires)) : '') + '</div>';
+    if (!clicks.length) html += '<div class="hcSub">Кликов пока нет. Откройте ссылку в другом браузере или устройстве — запись появится после обновления.</div>';
+    if (clicks.length) {
+      html += '<div id="hcTrackMap" class="hcMap"></div>';
+      html += '<div class="hcTrackList">' + clicks.map(function(c, i){
+        var geo = (typeof c.geo_lat === 'number' && typeof c.geo_lon === 'number') ? (c.geo_lat.toFixed(5) + ', ' + c.geo_lon.toFixed(5)) : '';
+        var mapLat = geo ? c.geo_lat : (typeof c.lat === 'number' ? c.lat : null);
+        var mapLon = geo ? c.geo_lon : (typeof c.lon === 'number' ? c.lon : null);
+        var place = [c.city, c.region, c.country].filter(Boolean).join(', ');
+        return '<div class="hcTrackItem">' +
+          '<div class="hd"><span class="nm">#' + (clicks.length - i) + ' · ' + escH(fmtTrackTime(c.ts)) + '</span><span class="hcChip ok" style="padding:3px 6px">' + escH(c.ip || 'без IP') + '</span></div>' +
+          '<div class="hcKv">' +
+          '<span>Где</span><b>' + escH(place || '—') + '</b>' +
+          '<span>Провайдер</span><b>' + escH(c.isp || '—') + '</b>' +
+          '<span>Устройство</span><b>' + escH([c.device, c.os, c.browser].filter(Boolean).join(' · ') || '—') + '</b>' +
+          '<span>Экран / язык</span><b>' + escH([c.screen, c.lang || ''].filter(Boolean).join(' · ') || '—') + '</b>' +
+          (c.referrer ? '<span>Реферер</span><b>' + escH(c.referrer) + '</b>' : '') +
+          (geo ? '<span>Точная гео</span><b>' + escH(geo) + '</b>' : '') +
+          (mapLat != null && mapLon != null ? '<span>Координаты</span><b>' + mapLat.toFixed(4) + ', ' + mapLon.toFixed(4) + '</b>' : '') +
+          '</div></div>';
+      }).join('') + '</div>';
+    }
+    html += '</div>';
+    box.innerHTML = html;
+    if (clicks.length) {
+      var pts = [];
+      clicks.forEach(function(c){
+        if (typeof c.geo_lat === 'number' && typeof c.geo_lon === 'number') pts.push([c.geo_lat, c.geo_lon]);
+        else if (typeof c.lat === 'number' && typeof c.lon === 'number') pts.push([c.lat, c.lon]);
+      });
+      if (pts.length) {
+        var el = q('hcTrackMap');
+        loadLeaflet().then(function(L){
+          if (!L || !el) return;
+          try {
+            if (el._hcMap) { try { el._hcMap.remove(); } catch(e){} }
+            var m = L.map(el, {scrollWheelZoom: false});
+            el._hcMap = m;
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(m);
+            var bounds = [];
+            pts.forEach(function(p, i){
+              L.circleMarker(p, {radius: 7, color: i === 0 ? '#fff' : '#ff2a2a', fillColor: '#ff2a2a', fillOpacity: .85, weight: 2}).addTo(m).bindPopup('Клик ' + (pts.length - i));
+              bounds.push(p);
+            });
+            try { m.fitBounds(bounds, {padding: [30, 30], maxZoom: 12}); } catch(e){ m.setView(pts[0], 10); }
+            setTimeout(function(){ try { m.invalidateSize(); } catch(e){} }, 120);
+          } catch(e){}
+        }).catch(function(){ el.innerHTML = '<div class="hcSub" style="padding:12px">Карта недоступна — координаты кликов указаны в списке.</div>'; });
+      }
+    }
+  }
+  async function trackDelete(id){
+    var token = trackToken(); if (!token) return;
+    var res = await rpc('tracker_delete', {p_token: token, p_id: id});
+    if (res && res.ok) { toast('Ссылка удалена'); await trackLoad(); }
+    else toast('Не удалось удалить ссылку');
+  }
+
+  /* ---------- Отчёт / цифровой паспорт ---------- */
+  var FREEMAIL = { 'gmail.com':1,'googlemail.com':1,'yandex.ru':1,'ya.ru':1,'yandex.com':1,'mail.ru':1,'bk.ru':1,'inbox.ru':1,'list.ru':1,'rambler.ru':1,'icloud.com':1,'me.com':1,'outlook.com':1,'hotmail.com':1,'live.com':1,'yahoo.com':1,'proton.me':1,'protonmail.com':1,'example.com':1,'example.org':1 };
+  async function runReport(){
+    if (CS.repBusy) return;
+    var name = String((q('hcRepName') || {}).value || '').trim();
+    var email = cleanTarget(String((q('hcRepEmail') || {}).value || ''));
+    var phoneRaw = String((q('hcRepPhone') || {}).value || '').trim();
+    var nick = cleanNick(String((q('hcRepNick') || {}).value || ''));
+    var emailOk = isEmail(email);
+    if (!name && !email && !phoneRaw && !nick) { toast('Заполните хотя бы одно поле'); return; }
+    CS.repBusy = true;
+    var log = q('hcRepLog'); if (log) { log.innerHTML = ''; log.style.display = 'none'; }
+    var box = q('hcRepRes'); if (box) box.innerHTML = '';
+    var go = q('hcRepGo'); if (go) { go.disabled = true; go.textContent = '⏳ Собираю отчёт…'; }
+    setBar('hcRepBarWrap', 'hcRepBar', true, null);
+    logLine(log, '<b>&gt;</b> старт: ' + [name, email, phoneRaw, nick].filter(Boolean).map(escH).join(' · '));
+    try {
+      var rep = { ts: new Date().toISOString(), name: name, email: emailOk ? email : '', phoneRaw: phoneRaw, nick: nick, leaks: null, hibp: null, gravatar: null, profiles: [], phoneInfo: null, domainInfo: null, mentions: [], score: 0, level: '' };
+      if (emailOk) {
+        logLine(log, '<b>&gt;</b> утечки и Gravatar…');
+        rep.leaks = await checkXposed(email).catch(function(e){ return { error: e.message }; });
+        rep.gravatar = await checkGravatar(email).catch(function(e){ return { found: false, avatarUrl: '', profile: null }; });
+        if (HIBP_KEY) rep.hibp = await checkHibp(email, HIBP_KEY).catch(function(e){ return { error: e.message }; });
+        var lf = (rep.leaks && !rep.leaks.error && !rep.leaks.skipped) ? rep.leaks.found : -1;
+        logLine(log, lf < 0 ? '  ! XposedOrNot недоступен' : (lf ? '  ! утечек: ' + lf : '  = утечек не найдено'));
+        logLine(log, rep.gravatar.found ? '  ! Gravatar найден' : '  = Gravatar не найден');
+      }
+      var nickList = [];
+      if (nick) nickList.push(nick);
+      if (emailOk) { var lp = email.split('@')[0]; if (/^[a-zA-Z0-9._-]{3,30}$/.test(lp) && nickList.indexOf(lp) < 0) nickList.push(lp); }
+      var seenProf = {};
+      for (var ni = 0; ni < nickList.length; ni++) {
+        logLine(log, '<b>&gt;</b> профили по нику «' + escH(nickList[ni]) + '»…');
+        var rr = await checkNickAll(nickList[ni]).catch(function(){ return { profiles: [], checked: 8 }; });
+        (rr.profiles || []).forEach(function(p){
+          var k = p.service + '|' + p.url;
+          if (!seenProf[k]) { seenProf[k] = 1; p.via = nickList[ni]; rep.profiles.push(p); }
+        });
+        logLine(log, (rr.profiles || []).length ? '  ! найдено: ' + rr.profiles.length : '  = не найдено');
+      }
+      if (phoneRaw) {
+        logLine(log, '<b>&gt;</b> телефон…');
+        try { rep.phoneInfo = await parsePhone(phoneRaw); } catch(e){ rep.phoneInfo = null; }
+        if (rep.phoneInfo) logLine(log, rep.phoneInfo.valid ? '  = номер валиден · ' + (rep.phoneInfo.country || '—') : '  ! формат не подтверждён');
+      }
+      if (emailOk) {
+        var dom = email.split('@')[1].toLowerCase();
+        if (dom && !FREEMAIL[dom]) {
+          logLine(log, '<b>&gt;</b> домен ' + escH(dom) + ' (RDAP)…');
+          var rd = await rdapDomain(dom);
+          if (rd) { var sm = rdapSummary(rd); rep.domainInfo = { domain: dom, registrar: sm.registrar, created: sm.created, expires: sm.expires }; }
+        }
+      }
+      var mq = name || nick || (emailOk ? email : '') || phoneRaw;
+      if (mq) {
+        logLine(log, '<b>&gt;</b> упоминания в открытых источниках…');
+        rep.mentions = await ddgInstant(mq);
+        logLine(log, rep.mentions.length ? '  ! упоминаний: ' + rep.mentions.length : '  = автоматический поиск пуст');
+      }
+      var leakCnt = 0;
+      if (rep.leaks && !rep.leaks.error && !rep.leaks.skipped) leakCnt = rep.leaks.found || 0;
+      if (rep.hibp && rep.hibp.found) leakCnt = Math.max(leakCnt, rep.hibp.found);
+      var score = 0;
+      score += Math.min(40, leakCnt * 8);
+      if (rep.gravatar && rep.gravatar.found) score += 10;
+      score += Math.min(30, rep.profiles.length * 5);
+      if (rep.phoneInfo && rep.phoneInfo.valid) score += 10;
+      if (rep.domainInfo) score += 5;
+      if (rep.mentions.length) score += Math.min(10, rep.mentions.length * 3);
+      score = Math.max(0, Math.min(100, score));
+      rep.score = score;
+      rep.level = score >= 65 ? 'Высокий' : score >= 40 ? 'Повышенный' : score >= 20 ? 'Умеренный' : 'Низкий';
+      CS.report = rep;
+      CS.reportText = reportSummary(rep);
+      if (box) box.innerHTML = '<div class="card" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-rep="dl" style="flex:1;min-width:130px">⤓ Скачать HTML</button><button class="btn ghost" type="button" data-rep="print" style="flex:1;min-width:120px">🖨 Печать / PDF</button><button class="btn ghost" type="button" data-rep="copy" style="flex:1;min-width:130px">⧉ Сводка</button></div>' + reportSections(rep);
+      logLine(log, '<b>&gt;</b> готово · индекс открытости ' + score + '/100');
+    } catch(e){ logLine(log, '  ! ошибка: ' + escH(e.message || e)); }
+    setBar('hcRepBarWrap', 'hcRepBar', false, 100);
+    if (go) { go.disabled = false; go.textContent = '▶ Построить отчёт'; }
+    CS.repBusy = false;
+  }
+  function reportSections(rep){
+    var leakNames = [];
+    if (rep.leaks && !rep.leaks.error && !rep.leaks.skipped) leakNames = leakNames.concat(rep.leaks.names || []);
+    if (rep.hibp && rep.hibp.found) leakNames = leakNames.concat(rep.hibp.names || []);
+    var score = rep.score || 0;
+    var hi = score >= 40;
+    var html = '<div class="card"><div class="hcScoreWrap"><div class="hcRing" style="--p:' + score + '"><b>' + score + '<small>/100</small></b></div>' +
+      '<div class="hcScoreTx"><span class="lv' + (hi ? ' hi' : '') + '">Индекс открытости · ' + escH(rep.level || '') + '</span>' +
+      '<p>Чем выше индекс, тем больше данных о вас доступно из открытых источников. Это не приговор, а карта того, что стоит подчистить.</p></div></div>' +
+      '<div class="hcSum" style="margin-top:12px">' +
+        '<div class="hcKpi"><b class="' + (leakNames.length ? 'red' : '') + '">' + (rep.email ? ((rep.leaks && !rep.leaks.error && !rep.leaks.skipped) ? (rep.leaks.found || 0) : '?') : '—') + '</b><span>утечек</span></div>' +
+        '<div class="hcKpi"><b class="' + (rep.profiles.length ? 'red' : '') + '">' + rep.profiles.length + '</b><span>профилей</span></div>' +
+        '<div class="hcKpi"><b class="' + (rep.gravatar && rep.gravatar.found ? 'red' : '') + '">' + (rep.email ? (rep.gravatar && rep.gravatar.found ? '1' : '0') : '—') + '</b><span>Gravatar</span></div>' +
+      '</div></div>';
+    html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Утечки</div>';
+    if (!rep.email) html += '<div class="hcSub">Email не указан — проверка утечек не выполнялась.</div>';
+    else if (leakNames.length) html += '<div class="hcChips">' + leakNames.slice(0, 40).map(function(n){ return chipHtml(n, 'bad'); }).join('') + '</div>';
+    else if (rep.leaks && rep.leaks.error) html += '<div class="hcSub">XposedOrNot не ответил: ' + escH(rep.leaks.error) + '</div>';
+    else html += '<div class="hcSub">В открытых базах утечек совпадений нет. Это хороший знак, но не гарантия.</div>';
+    html += '</div>';
+    html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Профили в открытых сервисах</div>';
+    if (rep.profiles.length) html += '<div class="hcChips">' + rep.profiles.map(function(p){ return '<a class="hcChip ok" href="' + escH(p.url) + '" target="_blank" rel="noopener">● ' + escH(p.service) + (p.name ? ' · ' + escH(p.name) : '') + '</a>'; }).join('') + '</div>';
+    else html += '<div class="hcSub">' + ((rep.nick || rep.email) ? 'По открытым API профилей не найдено.' : 'Ник не указан — поиск профилей не выполнялся.') + '</div>';
+    html += '</div>';
+    if (rep.phoneInfo) {
+      var pi = rep.phoneInfo;
+      html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Телефон</div><div class="hcKv">' +
+        '<span>Номер</span><b>' + escH(pi.norm || pi.raw || '') + '</b>' +
+        '<span>Формат</span><b>' + (pi.valid === false ? 'проверьте номер' : (pi.valid ? 'валиден' : '—')) + '</b>' +
+        '<span>Страна</span><b>' + escH(pi.country || '—') + '</b>' +
+        '<span>Тип</span><b>' + escH(pi.typeRu || '—') + '</b>' +
+        '<span>Регион</span><b>' + escH(pi.region || '—') + '</b></div></div>';
+    }
+    if (rep.email || rep.domainInfo) {
+      html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Email и домен</div><div class="hcKv">' +
+        (rep.email ? '<span>Email</span><b>' + escH(rep.email) + '</b><span>Gravatar</span><b>' + (rep.gravatar && rep.gravatar.found ? 'профиль найден' + (rep.gravatar.profile && rep.gravatar.profile.displayName ? ' · ' + escH(rep.gravatar.profile.displayName) : '') : 'не найден') + '</b>' : '') +
+        (rep.domainInfo ? '<span>Домен</span><b>' + escH(rep.domainInfo.domain) + '</b><span>Регистратор</span><b>' + escH(rep.domainInfo.registrar || '—') + '</b><span>Создан</span><b>' + escH(rep.domainInfo.created || '—') + '</b>' : '') +
+        '</div></div>';
+    }
+    html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Упоминания в открытых источниках</div>';
+    if (rep.mentions.length) html += rep.mentions.map(function(m){ return '<a class="hcHit" href="' + escH(m.url) + '" target="_blank" rel="noopener" style="margin-top:6px"><div class="tx"><b>' + escH(m.title || m.url) + '</b><span>' + escH(m.text || '') + '</span></div></a>'; }).join('');
+    else html += '<div class="hcSub">Автоматический поиск упоминаний (DuckDuckGo Instant Answer) ничего не вернул. Проверьте вручную по ссылкам ниже — выдача поисковиков шире.</div>';
+    var mq = rep.name || rep.nick || rep.email || rep.phoneRaw || '';
+    if (mq) html += '<div class="hcSearchLinks"><a class="hcChip" href="' + escH('https://www.google.com/search?q=' + encodeURIComponent('"' + mq + '"')) + '" target="_blank" rel="noopener">Google ↗</a><a class="hcChip" href="' + escH('https://yandex.ru/search/?text=' + encodeURIComponent('"' + mq + '"')) + '" target="_blank" rel="noopener">Яндекс ↗</a><a class="hcChip" href="' + escH('https://duckduckgo.com/?q=' + encodeURIComponent('"' + mq + '"')) + '" target="_blank" rel="noopener">DuckDuckGo ↗</a></div>';
+    html += '</div>';
+    html += '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Что сделать</div>';
+    var steps = [];
+    if (leakNames.length) steps.push(['Смените пароли', 'В утёкших сервисах смените пароли и не используйте один пароль на разных сайтах; включите двухфакторную аутентификацию.']);
+    if (rep.gravatar && rep.gravatar.found) steps.push(['Gravatar', 'На gravatar.com можно удалить аккаунт или убрать публичные поля — аватар часто виден в чужих блогах и почтовых клиентах.']);
+    if (rep.profiles.length) steps.push(['Профили', 'Скрывайте профили из поиска в настройках приватности или удалите старые аккаунты.']);
+    if (rep.phoneInfo && rep.phoneInfo.valid) steps.push(['Телефон', 'Уберите номер из открытых объявлений и профилей; не указывайте его в публичном bio.']);
+    if (rep.domainInfo) steps.push(['Домен', 'Если домен личный, включите защиту данных владельца (WHOIS privacy) у регистратора.']);
+    steps.push(['Поиск и удаление', 'Проверьте себя через форму удаления персональных данных Google и обратную связь Яндекса; на сайтах ищите раздел «Персональные данные» или пишите администратору.']);
+    steps.forEach(function(st, i){ html += '<div class="hcStep"><b>' + (i + 1) + '. ' + escH(st[0]) + '</b><span>' + escH(st[1]) + '</span></div>'; });
+    html += '<div class="hcSearchLinks"><a class="hcChip" href="https://support.google.com/websearch/troubleshooter/3111061?hl=ru" target="_blank" rel="noopener">Google · удалить персональные данные ↗</a><a class="hcChip" href="' + escH('https://yandex.ru/search/?text=' + encodeURIComponent('яндекс удалить персональные данные форма')) + '" target="_blank" rel="noopener">Яндекс · форма удаления ↗</a></div>';
+    html += '</div>';
+    return html;
+  }
+  function reportSummary(rep){
+    var lines = ['Hacer · цифровой паспорт', 'Дата: ' + new Date(rep.ts).toLocaleString('ru-RU'), 'Индекс открытости: ' + rep.score + '/100 (' + rep.level + ')'];
+    if (rep.email) {
+      var lf = (rep.leaks && !rep.leaks.error && !rep.leaks.skipped) ? rep.leaks.found : -1;
+      lines.push('Email: ' + rep.email + ' · утечек: ' + (lf < 0 ? '?' : lf) + ' · Gravatar: ' + (rep.gravatar && rep.gravatar.found ? 'да' : 'нет'));
+    }
+    if (rep.profiles.length) lines.push('Профили: ' + rep.profiles.map(function(p){ return p.service + ' ' + p.url; }).join('; '));
+    if (rep.phoneInfo) lines.push('Телефон: ' + (rep.phoneInfo.norm || rep.phoneRaw) + ' · ' + (rep.phoneInfo.valid ? 'валиден' : 'проверьте') + ' · ' + (rep.phoneInfo.region || '—'));
+    return lines.join('\n');
+  }
+  function reportDocHtml(rep){
+    var date = new Date(rep.ts || Date.now()).toLocaleString('ru-RU');
+    var css = 'body{margin:0;background:#070707;color:#cfcfcf;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.wrap{max-width:760px;margin:0 auto;padding:22px 16px 40px}' +
+      '.kick{color:#ff4d4d;font-size:10px;letter-spacing:.2em;text-transform:uppercase}' +
+      'h1{font-size:21px;color:#fff;margin:8px 0 2px}' +
+      '.ts{color:#777;font-size:11px;margin-bottom:10px}' +
+      '.card{background:#0c0c0c;border:1px solid rgba(255,255,255,.12);border-radius:4px;padding:13px;margin-top:10px}' +
+      '.hcScoreWrap{display:flex;gap:14px;align-items:center}' +
+      '.hcRing{position:relative;flex:0 0 92px;width:92px;height:92px;border-radius:50%;background:conic-gradient(#ff2a2a calc(var(--p)*1%), rgba(255,255,255,.09) 0);display:grid;place-items:center}' +
+      '.hcRing::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#0b0b0b}' +
+      '.hcRing b{position:relative;font-size:25px;font-weight:800;color:#fff}.hcRing small{font-size:10px;color:#8c8c8c;font-weight:400}' +
+      '.hcScoreTx .lv{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:3px 7px;border-radius:2px;border:1px solid rgba(255,255,255,.2);color:#fff}' +
+      '.hcScoreTx .lv.hi{border-color:rgba(255,42,42,.7);color:#ffdada;background:rgba(255,42,42,.14)}' +
+      '.hcScoreTx p{margin:6px 0 0;font-size:12px;color:#9a9a9a}' +
+      '.hcSum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}' +
+      '.hcKpi{background:#0b0b0b;border:1px solid rgba(255,255,255,.1);border-radius:2px;padding:9px 6px;text-align:center}' +
+      '.hcKpi b{display:block;font-size:20px;color:#fff}.hcKpi b.red{color:#ff2a2a}.hcKpi span{display:block;margin-top:3px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#8c8c8c}' +
+      '.hcGroupTitle{color:#ff4d4d;font-size:10px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 8px;font-weight:700}.hcGroupTitle::before{content:"// "}' +
+      '.hcChips{display:flex;flex-wrap:wrap;gap:6px}' +
+      '.hcChip{display:inline-block;border:1px solid rgba(255,255,255,.18);border-radius:2px;padding:5px 8px;font-size:11px;color:#eee;text-decoration:none;margin:2px}' +
+      '.hcChip.bad{border-color:rgba(255,42,42,.6);background:rgba(255,42,42,.12);color:#ffdada}.hcChip.ok{border-color:rgba(255,255,255,.3);background:#141414;color:#fff}' +
+      '.hcSub{color:#9a9a9a;font-size:12px;line-height:1.5}' +
+      '.hcKv{display:grid;grid-template-columns:120px 1fr;gap:5px 10px;font-size:12px}' +
+      '.hcKv span{color:#888;text-transform:uppercase;font-size:10px;letter-spacing:.08em}.hcKv b{color:#eee;font-weight:500;word-break:break-word}' +
+      '.hcStep{border-left:2px solid #ff2a2a;padding:2px 0 2px 10px;margin:8px 0}.hcStep b{display:block;color:#fff;font-size:12px;margin-bottom:2px}.hcStep span{color:#9a9a9a;font-size:12px;line-height:1.5}' +
+      '.hcHit{display:block;border:1px solid rgba(255,255,255,.1);border-radius:3px;padding:8px;text-decoration:none;color:inherit;margin-top:6px}.hcHit b{display:block;color:#fff;font-size:12px}.hcHit span{display:block;color:#8c8c8c;font-size:11px;margin-top:2px;line-height:1.4}' +
+      '.hcSearchLinks{margin-top:9px;display:flex;flex-wrap:wrap;gap:6px}' +
+      '.foot{color:#666;font-size:10.5px;margin-top:16px;line-height:1.5}';
+    return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hacer · отчёт об открытости</title><style>' + css + '</style></head><body><div class="wrap"><div class="kick">// HYPHACER · DIGITAL EXPOSURE REPORT</div><h1>Цифровой паспорт</h1><div class="ts">Сформирован ' + escH(date) + ' · данные из открытых источников</div>' + reportSections(rep) + '<div class="foot">Отчёт сформирован локально в браузере мини-аппа HypHacer. Данные не отправлялись третьим лицам, кроме открытых API, использованных для проверки.</div></div></body></html>';
+  }
+  function downloadReport(){
+    if (!CS.report) { toast('Сначала постройте отчёт'); return; }
+    var d = new Date();
+    var stamp = d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '-' + ('0' + d.getHours()).slice(-2) + ('0' + d.getMinutes()).slice(-2);
+    var blob = new Blob([reportDocHtml(CS.report)], {type: 'text/html;charset=utf-8'});
+    if (downloadBlob('hacer-report-' + stamp + '.html', blob)) toast('Отчёт скачан');
+    else toast('Не удалось сохранить файл');
+  }
+  function printReport(){
+    if (!CS.report) { toast('Сначала постройте отчёт'); return; }
+    var w = null;
+    try { w = window.open('', '_blank'); } catch(e){}
+    if (!w) { toast('Всплывающее окно заблокировано — скачайте HTML'); return; }
+    try {
+      w.document.open();
+      w.document.write(reportDocHtml(CS.report));
+      w.document.close();
+      setTimeout(function(){ try { w.focus(); w.print(); } catch(e){} }, 450);
+    } catch(e){ toast('Не удалось открыть окно печати — скачайте HTML'); }
+  }
+
+  /* ---------- Генератор фейковых данных ---------- */
+  var FAKE = {
+    ruM: ['Александр','Алексей','Андрей','Артём','Дмитрий','Иван','Кирилл','Максим','Михаил','Никита','Роман','Сергей','Егор','Павел','Владимир'],
+    ruF: ['Анна','Алина','Виктория','Дарья','Екатерина','Елена','Ирина','Ксения','Мария','Наталья','Ольга','Полина','Светлана','София','Юлия'],
+    ruLast: ['Иванов','Смирнов','Кузнецов','Попов','Васильев','Петров','Соколов','Михайлов','Новиков','Фёдоров','Морозов','Волков','Алексеев','Лебедев','Семёнов'],
+    ruCity: ['Москва','Санкт-Петербург','Новосибирск','Екатеринбург','Казань','Самара','Омск','Ростов-на-Дону','Уфа','Красноярск'],
+    ruStreet: ['Ленина','Советская','Мира','Гагарина','Пушкина','Лесная','Садовая','Молодёжная','Центральная','Полевая'],
+    ruComp: ['ООО «Вектор»','АО «Север»','ООО «ТехноЛайн»','ИП Смирнов','ООО «Горизонт»','ООО «Феникс»'],
+    ruJob: ['Менеджер','Разработчик','Бухгалтер','Дизайнер','Инженер','Маркетолог','Аналитик','Курьер','Администратор'],
+    enM: ['James','Michael','John','Robert','David','William','Richard','Joseph','Thomas','Charles'],
+    enF: ['Mary','Patricia','Jennifer','Linda','Elizabeth','Barbara','Susan','Jessica','Sarah','Karen'],
+    enLast: ['Smith','Johnson','Williams','Brown','Jones','Garcia','Miller','Davis','Rodriguez','Martinez'],
+    enCity: ['New York','Los Angeles','Chicago','Houston','Phoenix','Seattle','Boston','Denver'],
+    enStreet: ['Maple','Oak','Pine','Cedar','Elm','Washington','Park','Lake'],
+    enComp: ['Northwind LLC','Acme Corp','Globex Inc','Initech','Umbrella Labs','Contoso Ltd'],
+    enJob: ['Software Engineer','Designer','Product Manager','Accountant','Analyst','Support Specialist','Teacher','Driver']
+  };
+  var TRANS3 = { 'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'c','ч':'ch','ш':'sh','щ':'sch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya' };
+  function translitLow(s){ return String(s || '').toLowerCase().split('').map(function(c){ return TRANS3[c] != null ? TRANS3[c] : c; }).join('').replace(/[^a-z0-9]/g, ''); }
+  function rndArr(a){ return a[Math.floor(Math.random() * a.length)]; }
+  function rndInt(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
+  function fakePassword(n){
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*';
+    var out = '';
+    var arr = null;
+    try { arr = new Uint8Array(n || 16); window.crypto.getRandomValues(arr); } catch(e){ arr = null; }
+    for (var i = 0; i < (n || 16); i++) out += chars[((arr ? arr[i] : Math.floor(Math.random() * 256)) % chars.length)];
+    return out;
+  }
+  function makeFakePerson(locale, withAvatar, withPass){
+    var loc = locale === 'en' ? 'en' : 'ru';
+    var g = Math.random() < 0.5 ? 'm' : 'f';
+    var first, last, city, street, comp, job, phone, address, username, dob, age;
+    if (loc === 'ru') {
+      first = g === 'm' ? rndArr(FAKE.ruM) : rndArr(FAKE.ruF);
+      last = rndArr(FAKE.ruLast) + (g === 'f' ? 'а' : '');
+      city = rndArr(FAKE.ruCity); street = rndArr(FAKE.ruStreet); comp = rndArr(FAKE.ruComp); job = rndArr(FAKE.ruJob);
+      phone = '+7 9' + rndInt(10, 99) + ' ' + rndInt(100, 999) + '-' + rndInt(10, 99) + '-' + rndInt(10, 99);
+      address = city + ', ул. ' + street + ', д. ' + rndInt(1, 120) + ', кв. ' + rndInt(1, 300);
+      username = (translitLow(first) + '.' + translitLow(last) + rndInt(1, 99)).slice(0, 24);
+    } else {
+      first = g === 'm' ? rndArr(FAKE.enM) : rndArr(FAKE.enF);
+      last = rndArr(FAKE.enLast);
+      city = rndArr(FAKE.enCity); street = rndArr(FAKE.enStreet); comp = rndArr(FAKE.enComp); job = rndArr(FAKE.enJob);
+      phone = '+1 (555) 0' + rndInt(10, 99) + '-' + rndInt(10, 99) + rndInt(10, 99);
+      address = rndInt(1, 9999) + ' ' + street + ' St, ' + city + ', ' + rndArr(['NY','CA','TX','WA','IL','CO']) + ' ' + rndInt(10000, 99999);
+      username = (translitLow(first) + translitLow(last) + rndInt(1, 999)).slice(0, 24);
+    }
+    var by = rndInt(1970, 2005), bm = rndInt(1, 12), bd = rndInt(1, 28);
+    dob = ('0' + bd).slice(-2) + '.' + ('0' + bm).slice(-2) + '.' + by;
+    var nowY = new Date().getFullYear();
+    age = nowY - by;
+    var p = {
+      name: first + ' ' + last, username: username, email: username + '@example.com', phone: phone,
+      birth: dob, age: age, address: address, company: comp, job: job,
+      avatar: withAvatar ? ('https://api.dicebear.com/9.x/identicon/svg?seed=' + encodeURIComponent(username) + '&size=96') : '',
+      password: withPass ? fakePassword(16) : ''
+    };
+    return p;
+  }
+  function fakeGenerate(){
+    var loc = (q('hcFakeLocale') || {}).value || 'ru';
+    var cnt = parseInt((q('hcFakeCount') || {}).value || '5', 10);
+    if (!(cnt >= 1)) cnt = 5;
+    var av = q('hcFakeAvatar'), pw = q('hcFakePass');
+    var withAvatar = !av || av.getAttribute('data-on') === '1';
+    var withPass = !pw || pw.getAttribute('data-on') === '1';
+    CS.fakeData = [];
+    for (var i = 0; i < cnt; i++) CS.fakeData.push(makeFakePerson(loc, withAvatar, withPass));
+    renderFake();
+  }
+  function renderFake(){
+    var box = q('hcFakeRes'); if (!box) return;
+    var data = CS.fakeData || [];
+    if (!data.length) { box.innerHTML = ''; return; }
+    var html = '<div class="card"><div class="hcGroupTitle" style="margin-top:0">Вымышленные персоны · ' + data.length + '</div><div class="hcFakeGrid">';
+    data.forEach(function(p, i){
+      html += '<div class="hcFakeCard">' + (p.avatar ? '<img src="' + escH(p.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '<div class="ph">NO<br>IMG</div>') +
+        '<div class="tx"><div class="nm">' + escH(p.name) + '</div><div class="rl">' + escH(p.job) + ' · ' + escH(p.company) + '</div>' +
+        '<div class="ln"><i>ник</i>' + escH(p.username) + '</div>' +
+        '<div class="ln"><i>email</i>' + escH(p.email) + '</div>' +
+        '<div class="ln"><i>тел.</i>' + escH(p.phone) + '</div>' +
+        '<div class="ln"><i>рожд.</i>' + escH(p.birth) + ' (' + escH(p.age) + ')</div>' +
+        '<div class="ln"><i>адрес</i>' + escH(p.address) + '</div>' +
+        (p.password ? '<div class="ln"><i>пароль</i>' + escH(p.password) + '</div>' : '') +
+        '<button class="hcChip cp" type="button" data-fake-copy="' + i + '">⧉ Копировать JSON</button>' +
+        '</div></div>';
+    });
+    html += '</div></div>';
+    box.innerHTML = html;
+  }
+  function fakeCsv(){
+    var data = CS.fakeData || [];
+    if (!data.length) { toast('Сначала сгенерируйте данные'); return; }
+    var cols = ['name','username','email','phone','birth','age','address','company','job','password'];
+    var lines = [cols.join(',')];
+    data.forEach(function(p){ lines.push(cols.map(function(c){ var v = (p[c] == null ? '' : String(p[c])); return '"' + v.replace(/"/g, '""') + '"'; }).join(',')); });
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'});
+    if (downloadBlob('hacer-fake-data.csv', blob)) toast('CSV скачан');
+    else toast('Не удалось скачать CSV');
+  }
+
+  /* ---------- EXIF ---------- */
+  function readAsArrayBuffer(file){
+    return new Promise(function(resolve, reject){
+      try {
+        if (file.arrayBuffer) { file.arrayBuffer().then(resolve, reject); return; }
+        var fr = new FileReader();
+        fr.onload = function(){ resolve(fr.result); };
+        fr.onerror = function(){ reject(new Error('read failed')); };
+        fr.readAsArrayBuffer(file);
+      } catch(e){ reject(e); }
+    });
+  }
+  function exifRational(dv, off, le){
+    try { var n = le ? dv.getUint32(off, true) : dv.getUint32(off, false); var d = le ? dv.getUint32(off + 4, true) : dv.getUint32(off + 4, false); return d ? n / d : 0; } catch(e){ return 0; }
+  }
+  function exifStr(dv, off, count){
+    var s = '';
+    try {
+      for (var i = 0; i < count - 1; i++) { var c = dv.getUint8(off + i); if (!c) break; s += String.fromCharCode(c); }
+      try { return decodeURIComponent(escape(s)).replace(/\0+$/g, ''); } catch(e){ return s.replace(/\0+$/g, ''); }
+    } catch(e){ return s; }
+  }
+  function parseExif(buf){
+    try {
+      var dv = new DataView(buf);
+      if (dv.byteLength < 20 || dv.getUint16(0) !== 0xFFD8) return null;
+      var len = dv.byteLength, off = 2, exifStart = -1;
+      while (off + 4 <= len) {
+        if (dv.getUint8(off) !== 0xFF) { off++; continue; }
+        var marker = dv.getUint8(off + 1);
+        if (marker === 0xDA || marker === 0xD9) break;
+        var size = dv.getUint16(off + 2);
+        if (size < 2) break;
+        if (marker === 0xE1 && size > 8 && exifStr(dv, off + 4, 6) === 'Exif') { exifStart = off + 10; break; }
+        off += 2 + size;
+      }
+      if (exifStart < 0) return null;
+      var t = exifStart;
+      var le = dv.getUint16(t) === 0x4949;
+      var magic = le ? dv.getUint16(t + 2, true) : dv.getUint16(t + 2, false);
+      if (magic !== 42) return null;
+      var ifd0 = t + (le ? dv.getUint32(t + 4, true) : dv.getUint32(t + 4, false));
+      var out = {};
+      function readIfd(ifdOff, map){
+        if (ifdOff + 2 > len) return;
+        var n = le ? dv.getUint16(ifdOff, true) : dv.getUint16(ifdOff, false);
+        for (var i = 0; i < n; i++) {
+          var e = ifdOff + 2 + i * 12;
+          if (e + 12 > len) break;
+          var tag = le ? dv.getUint16(e, true) : dv.getUint16(e, false);
+          var type = le ? dv.getUint16(e + 2, true) : dv.getUint16(e + 2, false);
+          var count = le ? dv.getUint32(e + 4, true) : dv.getUint32(e + 4, false);
+          var valOff = e + 8;
+          var sizeMap = {1:1, 2:1, 3:2, 4:4, 5:8, 7:1, 9:4, 10:8};
+          var unit = sizeMap[type] || 1;
+          var total = unit * count;
+          if (total > 4) valOff = t + (le ? dv.getUint32(e + 8, true) : dv.getUint32(e + 8, false));
+          var name = map[tag];
+          if (!name) continue;
+          var v = null;
+          if (type === 2) v = exifStr(dv, valOff, count);
+          else if (type === 3) v = le ? dv.getUint16(valOff, true) : dv.getUint16(valOff, false);
+          else if (type === 4) v = le ? dv.getUint32(valOff, true) : dv.getUint32(valOff, false);
+          else if (type === 5) v = exifRational(dv, valOff, le);
+          else if (type === 1) v = dv.getUint8(valOff);
+          if (name === 'DateTime' || name === 'DateTimeOriginal') v = String(v).replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3');
+          if (v === '' || v === 0 || v == null) continue;
+          out[name] = v;
+        }
+      }
+      function ifdPtr(ifdOff, wanted){
+        var n = le ? dv.getUint16(ifdOff, true) : dv.getUint16(ifdOff, false);
+        for (var i = 0; i < n; i++) { var e = ifdOff + 2 + i * 12; if (e + 12 > len) break; var tag = le ? dv.getUint16(e, true) : dv.getUint16(e, false); if (tag === wanted) return t + (le ? dv.getUint32(e + 8, true) : dv.getUint32(e + 8, false)); }
+        return -1;
+      }
+      readIfd(ifd0, {0x010F:'Make',0x0110:'Model',0x0131:'Software',0x0132:'DateTime',0x013B:'Artist',0x8298:'Copyright'});
+      var exIfd = ifdPtr(ifd0, 0x8769);
+      if (exIfd > 0) readIfd(exIfd, {0x9003:'DateTimeOriginal',0xA002:'PixelXDimension',0xA003:'PixelYDimension',0x829A:'ExposureTime',0x829D:'FNumber',0x8827:'ISO',0x920A:'FocalLength',0xA434:'LensModel'});
+      var gpsIfd = ifdPtr(ifd0, 0x8825);
+      if (gpsIfd > 0) {
+        var gn = le ? dv.getUint16(gpsIfd, true) : dv.getUint16(gpsIfd, false);
+        var g = {};
+        for (var gi = 0; gi < gn; gi++) {
+          var ge = gpsIfd + 2 + gi * 12; if (ge + 12 > len) break;
+          var gt = le ? dv.getUint16(ge, true) : dv.getUint16(ge, false);
+          var gtype = le ? dv.getUint16(ge + 2, true) : dv.getUint16(ge + 2, false);
+          var gcount = le ? dv.getUint32(ge + 4, true) : dv.getUint32(ge + 4, false);
+          var gv = ge + 8;
+          if (gtype === 2) { g[gt] = exifStr(dv, gv, gcount).toUpperCase(); }
+          else if (gtype === 5 && gcount === 3) { var gOff = t + (le ? dv.getUint32(gv, true) : dv.getUint32(gv, false)); g[gt] = [exifRational(dv, gOff, le), exifRational(dv, gOff + 8, le), exifRational(dv, gOff + 16, le)]; }
+          else if (gtype === 5) { g[gt] = exifRational(dv, gv, le); }
+          else if (gtype === 1) { g[gt] = dv.getUint8(gv); }
+        }
+        function dms(a, ref){ if (!a || a.length < 3) return null; var d = a[0] + a[1] / 60 + a[2] / 3600; if (ref === 'S' || ref === 'W') d = -d; return d; }
+        var lat = dms(g[2], g[1]), lon = dms(g[4], g[3]);
+        if (lat != null && lon != null && !isNaN(lat) && !isNaN(lon)) { out.GPSLat = lat; out.GPSLon = lon; }
+        if (typeof g[6] === 'number') out.GPSAlt = (g[5] === 1 ? -1 : 1) * g[6];
+      }
+      return Object.keys(out).length ? out : null;
+    } catch(e){ return null; }
+  }
+  function renderPhotoExif(e){
+    var box = q('hcPhotoRes'); if (!box) return;
+    var rows = [];
+    function add(l, v){ if (v === undefined || v === null || v === '' || (typeof v === 'number' && isNaN(v))) return; rows.push('<div class="hcExifRow"><span>' + escH(l) + '</span><b>' + escH(v) + '</b></div>'); }
+    add('Камера', [e.Make, e.Model].filter(Boolean).join(' '));
+    add('Объектив', e.LensModel);
+    add('Снято', e.DateTimeOriginal || e.DateTime);
+    add('Выдержка', e.ExposureTime ? ('1/' + Math.round(1 / e.ExposureTime) + ' с') : '');
+    add('Диафрагма', e.FNumber ? ('f/' + e.FNumber) : '');
+    add('ISO', e.ISO);
+    add('Фокусное', e.FocalLength ? (e.FocalLength + ' мм') : '');
+    add('Размер', (e.PixelXDimension && e.PixelYDimension) ? (e.PixelXDimension + '×' + e.PixelYDimension) : '');
+    add('Автор / ПО', [e.Artist, e.Software].filter(Boolean).join(' · '));
+    if (e.GPSLat != null) add('GPS', e.GPSLat.toFixed(6) + ', ' + e.GPSLon.toFixed(6));
+    if (e.GPSAlt != null) add('Высота', Math.round(e.GPSAlt) + ' м');
+    var html = '<div class="card"><div class="hcGroupTitle" style="margin-top:0">EXIF · метаданные фото</div>';
+    if (rows.length) html += '<div class="hcExifGrid">' + rows.join('') + '</div>';
+    else html += '<div class="hcSub">Полезных EXIF-полей не найдено — мессенджеры и соцсети часто удаляют метаданные при загрузке.</div>';
+    if (e.GPSLat != null) html += '<div class="hcSearchLinks"><a class="hcChip" href="https://www.openstreetmap.org/?mlat=' + e.GPSLat + '&mlon=' + e.GPSLon + '#map=16/' + e.GPSLat + '/' + e.GPSLon + '" target="_blank" rel="noopener">📍 Открыть место на карте ↗</a></div>';
+    html += '</div>';
+    var d = document.createElement('div');
+    d.innerHTML = html;
+    box.insertBefore(d, box.firstChild);
+  }
+
+  /* ---------- привязка новых инструментов ---------- */
+  function clearTool(logId, resId, barWrap, bar, inp){
+    if (inp) inp.value = '';
+    var log = q(logId); if (log) { log.innerHTML = ''; log.style.display = 'none'; }
+    var res = q(resId); if (res) res.innerHTML = '';
+    setBar(barWrap, bar, false, 0);
+  }
+  function wireExtra(){
+    var pg = q('hcPhoneGo'); if (pg) pg.addEventListener('click', runPhoneCheck);
+    var pc = q('hcPhoneClear'); if (pc) pc.addEventListener('click', function(){ clearTool('hcPhoneLog', 'hcPhoneRes', 'hcPhoneBarWrap', 'hcPhoneBar', q('hcPhoneInput')); });
+    var pin = q('hcPhoneInput'); if (pin) pin.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); runPhoneCheck(); } });
+
+    var sg = q('hcSocGo'); if (sg) sg.addEventListener('click', runSocialScan);
+    var sc = q('hcSocClear'); if (sc) sc.addEventListener('click', function(){ clearTool('hcSocLog', 'hcSocRes', 'hcSocBarWrap', 'hcSocBar', q('hcSocInput')); });
+    var sin = q('hcSocInput'); if (sin) sin.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); runSocialScan(); } });
+
+    var fg = q('hcFootGo'); if (fg) fg.addEventListener('click', runFootprint);
+    var fc = q('hcFootClear'); if (fc) fc.addEventListener('click', function(){ clearTool('hcFootLog', 'hcFootRes', 'hcFootBarWrap', 'hcFootBar', q('hcFootInput')); });
+    var fin = q('hcFootInput'); if (fin) fin.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); runFootprint(); } });
+
+    var ig = q('hcIpGo'); if (ig) ig.addEventListener('click', function(){ runIpCheck(false); });
+    var im = q('hcIpMy'); if (im) im.addEventListener('click', function(){ runIpCheck(true); });
+    var iin = q('hcIpInput'); if (iin) iin.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); runIpCheck(false); } });
+
+    var dg = q('hcDomainGo'); if (dg) dg.addEventListener('click', runDomainCheck);
+    var dc = q('hcDomainClear'); if (dc) dc.addEventListener('click', function(){ clearTool('hcDomainLog', 'hcDomainRes', 'hcDomainBarWrap', 'hcDomainBar', q('hcDomainInput')); });
+    var din = q('hcDomainInput'); if (din) din.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); runDomainCheck(); } });
+
+    var tc = q('hcTrackCreate'); if (tc) tc.addEventListener('click', trackCreate);
+    var tr = q('hcTrackRefresh'); if (tr) tr.addEventListener('click', trackLoad);
+    var tin = q('hcTrackTarget'); if (tin) tin.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); trackCreate(); } });
+    var trBox = q('hcTrackRes');
+    if (trBox) trBox.addEventListener('click', function(e){
+      var b = e.target.closest('[data-trk]'); if (!b) return;
+      var act = b.getAttribute('data-trk'), id = b.getAttribute('data-id');
+      if (act === 'copy') copy(TRACK_BASE + '?id=' + id, 'Ссылка скопирована');
+      else if (act === 'open') window.open(TRACK_BASE + '?id=' + id, '_blank', 'noopener');
+      else if (act === 'show') trackShow(id);
+      else if (act === 'del') { if (window.confirm('Удалить ссылку и всю её статистику?')) trackDelete(id); }
+    });
+
+    var rp = q('hcRepGo'); if (rp) rp.addEventListener('click', runReport);
+    var rc = q('hcRepClear'); if (rc) rc.addEventListener('click', function(){
+      ['hcRepName','hcRepEmail','hcRepPhone','hcRepNick'].forEach(function(id){ var el = q(id); if (el) el.value = ''; });
+      clearTool('hcRepLog', 'hcRepRes', 'hcRepBarWrap', 'hcRepBar', null);
+      CS.report = null; CS.reportText = '';
+    });
+    ['hcRepName','hcRepEmail','hcRepPhone','hcRepNick'].forEach(function(id){ var el = q(id); if (el) el.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); runReport(); } }); });
+    var repBox = q('hcRepRes');
+    if (repBox) repBox.addEventListener('click', function(e){
+      var b = e.target.closest('[data-rep]'); if (!b) return;
+      var act = b.getAttribute('data-rep');
+      if (act === 'dl') downloadReport();
+      else if (act === 'print') printReport();
+      else if (act === 'copy') { if (CS.reportText) copy(CS.reportText, 'Сводка скопирована'); else toast('Сначала постройте отчёт'); }
+    });
+
+    var fkg = q('hcFakeGo'); if (fkg) fkg.addEventListener('click', fakeGenerate);
+    var fkj = q('hcFakeJson'); if (fkj) fkj.addEventListener('click', function(){
+      if (!CS.fakeData || !CS.fakeData.length) { toast('Сначала сгенерируйте данные'); return; }
+      copy(JSON.stringify(CS.fakeData, null, 2), 'JSON скопирован');
+    });
+    var fkc = q('hcFakeCsv'); if (fkc) fkc.addEventListener('click', fakeCsv);
+    ['hcFakeAvatar','hcFakePass'].forEach(function(id){
+      var el = q(id); if (!el) return;
+      el.addEventListener('click', function(){ var on = el.getAttribute('data-on') === '1'; el.setAttribute('data-on', on ? '0' : '1'); el.classList.toggle('on', !on); if (CS.fakeData) fakeGenerate(); });
+    });
+    var fakeBox = q('hcFakeRes');
+    if (fakeBox) fakeBox.addEventListener('click', function(e){
+      var b = e.target.closest('[data-fake-copy]'); if (!b) return;
+      var i = parseInt(b.getAttribute('data-fake-copy'), 10);
+      if (CS.fakeData && CS.fakeData[i]) copy(JSON.stringify(CS.fakeData[i], null, 2), 'JSON персоны скопирован');
+    });
+  }
+
   /* ---------- события ---------- */
   function wire(){
     var tabs = q('hcTabs');
@@ -5673,11 +7260,14 @@ function openDevMenu(){
       pane.addEventListener('dragover', function(e){ e.preventDefault(); });
       pane.addEventListener('drop', function(e){ e.preventDefault(); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) setPhoto(f); });
     });
+    wireExtra();
   }
 
   window.hacerRender = function(){
     renderCamPreview();
     if (CS.tab === 'photo' && CS.photo && q('hcPhotoPrev')) q('hcPhotoPrev').classList.remove('hide');
+    if (CS.tab === 'track') trackLoad();
+    if (CS.tab === 'fake' && !CS.fakeData) fakeGenerate();
   };
   window.hacerOpen = function(tab){ switchTab(tab || 'email'); if (typeof openPage === 'function') openPage('hacer'); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);

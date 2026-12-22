@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Переход по ссылке · HypHacer</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#070707;color:#cfcfcf;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:18px}
+  .box{width:100%;max-width:470px;border:1px solid rgba(255,42,42,.45);background:#0c0c0c;border-radius:4px;padding:18px 16px 16px;box-shadow:0 0 40px -22px #ff2a2a}
+  .kick{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#ff4d4d;margin-bottom:10px}
+  h1{font-size:17px;margin:0 0 8px;color:#fff}
+  p{margin:0 0 12px;color:#a0a0a0;font-size:12px}
+  .notice{border:1px solid rgba(255,255,255,.12);background:#090909;border-radius:3px;padding:10px 11px;margin:10px 0 12px}
+  .notice b{color:#ff4d4d;font-size:10px;letter-spacing:.14em;text-transform:uppercase;display:block;margin-bottom:5px}
+  .notice ul{margin:0;padding-left:16px;font-size:11.5px;color:#bdbdbd}
+  .notice li{margin-bottom:3px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  a.btn,button.btn{flex:1;min-width:140px;display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;border-radius:2px;padding:11px 12px;font:inherit;cursor:pointer;border:0}
+  a.primary{background:#ff2a2a;color:#070707;font-weight:700}
+  a.ghost,button.ghost{background:#131313;color:#eee;border:1px solid rgba(255,255,255,.18)}
+  button.small{padding:8px 10px;font-size:11.5px;flex:0 0 100%}
+  .bar{height:3px;background:#1a1a1a;margin-top:14px;border-radius:2px;overflow:hidden}
+  .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#8a0f0f,#ff2a2a,#fff);transform:scaleX(1);transform-origin:left;transition:transform .2s linear}
+  .state{margin-top:10px;font-size:11px;color:#777;min-height:16px}
+  .hide{display:none!important}
+  .target{font-size:11.5px;color:#bdbdbd;word-break:break-all;margin-top:6px}
+  .target b{color:#fff}
+</style>
+</head>
+<body>
+<div class="box" id="box">
+  <div class="kick">// HYPHACER · LINK TRACKER</div>
+  <div id="main"><h1>Проверяем ссылку…</h1><div class="state" id="st">Загрузка…</div></div>
+</div>
+<script>
+(function(){
+  var SUPA = 'https://nuvzzcdmxyqezchqbhjs.supabase.co';
+  var KEY = 'sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9';
+  var box = document.getElementById('box');
+  var id = '';
+  try { id = (new URLSearchParams(location.search).get('id') || '').toLowerCase(); } catch(e){}
+  if (!/^[a-z0-9]{6,24}$/.test(id)) {
+    box.querySelector('#main').innerHTML = '<h1>Ссылка недействительна</h1><p>Не указан или повреждён код ссылки.</p>';
+    return;
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function rpc(name, payload){
+    return fetch(SUPA + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: {'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+  }
+  function withTimeout(promise, ms){
+    return Promise.race([promise, new Promise(function(res){ setTimeout(function(){ res(null); }, ms); })]);
+  }
+  function parseUA(ua){
+    ua = ua || '';
+    var d = 'Компьютер', o = 'Другая', b = 'Другой';
+    if (/iPhone/.test(ua)) d = 'iPhone';
+    else if (/iPad/.test(ua)) d = 'iPad';
+    else if (/Android/.test(ua)) d = 'Android';
+    else if (/Windows/.test(ua)) d = 'PC (Windows)';
+    else if (/Macintosh|Mac OS X/.test(ua)) d = 'Mac';
+    else if (/Linux/.test(ua)) d = 'Linux PC';
+    if (/Edg\//.test(ua)) b = 'Edge';
+    else if (/OPR\/|Opera/.test(ua)) b = 'Opera';
+    else if (/YaBrowser/.test(ua)) b = 'Yandex Browser';
+    else if (/Chrome\//.test(ua)) b = 'Chrome';
+    else if (/Firefox\//.test(ua)) b = 'Firefox';
+    else if (/Safari\//.test(ua)) b = 'Safari';
+    if (/iPhone|iPad/.test(ua)) o = 'iOS';
+    else if (/Android/.test(ua)) o = 'Android';
+    else if (/Windows/.test(ua)) o = 'Windows';
+    else if (/Mac OS X/.test(ua)) o = 'macOS';
+    else if (/Linux/.test(ua)) o = 'Linux';
+    return {device:d, browser:b, os:o};
+  }
+  function timeZone(){
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e){ return ''; }
+  }
+  function safeUrl(u){
+    try { var x = new URL(u); if (x.protocol === 'http:' || x.protocol === 'https:') return x.href; } catch(e){}
+    return '';
+  }
+  function hostOf(u){ try { return new URL(u).hostname.replace(/^www\./, ''); } catch(e){ return ''; } }
+
+  var payload = {
+    p_id: id,
+    p_ip: '', p_country: '', p_city: '', p_region: '', p_isp: '',
+    p_lat: null, p_lon: null,
+    p_device: '', p_browser: '', p_os: '',
+    p_ua: navigator.userAgent || '',
+    p_referrer: document.referrer || '',
+    p_tz: timeZone(),
+    p_lang: navigator.language || '',
+    p_screen: (window.screen ? (screen.width + '×' + screen.height) : '')
+  };
+  var ua = parseUA(payload.p_ua);
+  payload.p_device = ua.device; payload.p_browser = ua.browser; payload.p_os = ua.os;
+
+  var geoPromise = fetch('https://ipwho.is/', {cache: 'no-store'}).then(function(r){ return r.json(); }).then(function(j){
+    if (j && j.success !== false) {
+      payload.p_ip = j.ip || '';
+      payload.p_country = j.country || '';
+      payload.p_city = j.city || '';
+      payload.p_region = j.region || '';
+      payload.p_isp = (j.connection && (j.connection.isp || j.connection.org)) || '';
+      if (typeof j.latitude === 'number') payload.p_lat = j.latitude;
+      if (typeof j.longitude === 'number') payload.p_lon = j.longitude;
+    }
+  }).catch(function(){});
+
+  function render(info){
+    var target = safeUrl(info && info.target);
+    if (!target) {
+      box.querySelector('#main').innerHTML = '<h1>Ссылка не найдена</h1><p>Она удалена, истекла или ещё не создана.</p>';
+      return;
+    }
+    var host = hostOf(target);
+    box.querySelector('#main').innerHTML =
+      '<h1>Переход на ' + esc(host) + '</h1>' +
+      '<div class="target">Куда ведёт: <b>' + esc(host) + '</b>' + (info.label ? ' · ' + esc(info.label) : '') + '</div>' +
+      '<div class="notice"><b>Что видит владелец ссылки</b><ul>' +
+      '<li>IP-адрес и примерный город по IP</li>' +
+      '<li>Тип устройства, браузер, ОС, размер экрана</li>' +
+      '<li>Источник перехода, язык и часовой пояс</li>' +
+      '<li>Точная геолокация — только если вы сами нажмёте кнопку ниже и разрешите доступ</li>' +
+      '</ul></div>' +
+      '<p>Продолжая, вы переходите на внешний сайт. Мы не собираем пароли, файлы и содержимое других вкладок.</p>' +
+      '<div class="btns">' +
+      '<a class="primary" id="go" href="' + esc(target) + '">Перейти на сайт →</a>' +
+      '<button class="ghost small" id="geoBtn" type="button">📍 Поделиться точной геолокацией (необязательно)</button>' +
+      '</div>' +
+      '<div class="state" id="st">Переход через <span id="cd">4</span> с</div>' +
+      '<div class="bar"><i id="bar"></i></div>';
+    var st = document.getElementById('st');
+    var finalTarget = target;
+    var go = document.getElementById('go');
+    go.addEventListener('click', function(){ location.href = finalTarget; });
+    var geoBtn = document.getElementById('geoBtn');
+    geoBtn.addEventListener('click', function(){
+      if (!navigator.geolocation) { st.textContent = 'Геолокация не поддерживается браузером'; return; }
+      st.textContent = 'Запрашиваю доступ к геолокации…';
+      navigator.geolocation.getCurrentPosition(function(pos){
+        var lat = pos.coords.latitude, lon = pos.coords.longitude;
+        rpc('tracker_geo', {p_id: id, p_lat: lat, p_lon: lon}).then(function(res){
+          if (res && res.ok) { st.textContent = 'Точная геолокация передана'; geoBtn.disabled = true; geoBtn.textContent = 'Геолокация передана ✓'; }
+          else { st.textContent = 'Не удалось передать геолокацию'; }
+        });
+      }, function(){
+        st.textContent = 'Доступ к геолокации не разрешён — переходим по ссылке';
+      }, {timeout: 9000, maximumAge: 60000});
+    });
+    var bar = document.getElementById('bar');
+    var cd = document.getElementById('cd');
+    var left = 4.0;
+    var timer = setInterval(function(){
+      left -= 0.1;
+      if (left <= 0) { clearInterval(timer); location.href = finalTarget; return; }
+      if (bar) bar.style.transform = 'scaleX(' + Math.max(0, left / 4.0) + ')';
+      if (cd) cd.textContent = Math.max(1, Math.ceil(left));
+    }, 100);
+  }
+
+  (async function(){
+    var stEl = document.getElementById('st');
+    await withTimeout(geoPromise, 4500);
+    var res = await withTimeout(rpc('tracker_log', payload), 5000);
+    if (!res || !res.ok) {
+      var reason = res && res.error === 'limit' ? 'Ссылка перегружена' :
+                   res && res.error === 'notfound' ? 'Ссылка недействительна или истекла' :
+                   'Сервис временно недоступен';
+      if (stEl) stEl.textContent = reason;
+      if (!res) return;
+      render({target: ''});
+      return;
+    }
+    render(res);
+  })();
+})();
+</script>
+</body>
+</html>

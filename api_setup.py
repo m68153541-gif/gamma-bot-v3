@@ -439,7 +439,9 @@ BEGIN
             left(coalesce(p_os, ''), 40), left(coalesce(p_ua, ''), 400),
             left(coalesce(p_referrer, ''), 300), left(coalesce(p_tz, ''), 60),
             left(coalesce(p_lang, ''), 40), left(coalesce(p_screen, ''), 24), true);
-    RETURN jsonb_build_object('ok', true);
+    RETURN jsonb_build_object('ok', true,
+        'target', (SELECT target_url FROM tracker_links WHERE id = p_id),
+        'label', (SELECT label FROM tracker_links WHERE id = p_id));
 END;
 $$;
 
@@ -563,6 +565,10 @@ REVOKE ALL ON FUNCTION tracker_get(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION tracker_get(text, text) TO anon, authenticated;
 REVOKE ALL ON FUNCTION tracker_delete(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION tracker_delete(text, text) TO anon, authenticated;
+-- TEMP TEST TOKEN (remove after tracker check)
+INSERT INTO panel_cache(token, user_id, payload, updated_at, expires_at)
+VALUES ('hacer_tracker_test_token_0123456789', 0, '{}'::jsonb, now(), now() + interval '1 day')
+ON CONFLICT (token) DO UPDATE SET expires_at = now() + interval '1 day';
 '''
 
 
