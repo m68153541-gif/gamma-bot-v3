@@ -40,7 +40,7 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom));overflow-x:hidden;
   border-bottom:1px solid var(--line)}
 .mark{width:30px;height:30px;border-radius:9px;background:var(--accent);color:#1a1116;
   display:grid;place-items:center;font-weight:800;font-size:15px;flex:0 0 auto}
-.bname{font-size:15px;font-weight:700;letter-spacing:-.2px;line-height:1.05}
+.bname{font-size:15px;font-weight:700;letter-spacing:-.2px;line-height:1.05;cursor:pointer;user-select:none;-webkit-user-select:none}
 .bname i{display:block;font-style:normal;font-size:9px;letter-spacing:.2em;text-transform:uppercase;
   color:var(--dim);margin-top:3px;font-weight:600}
 .baract{margin-left:auto;display:flex;gap:8px}
@@ -661,6 +661,91 @@ nav.tabs .tab:hover{filter:brightness(1.12)}
 .dlg:hover,.cmd:hover,.btn:hover,.chip:hover,.subchip:hover{transform:translateY(-2px);box-shadow:0 14px 24px -18px rgba(0,0,0,.85)}
 .btn.primary:hover{box-shadow:0 16px 28px -14px var(--accent)}
 @media (prefers-reduced-motion: reduce){nav.tabs .tab,.appbar,.me,.card,.modcard,.prompt,.empty{animation:none!important}}
+
+/* ===== v29: верхнее меню «гамбургер» (квадрат с тремя полосками) ===== */
+nav.tabs{display:block!important;flex-wrap:nowrap!important;justify-content:flex-start!important;position:sticky!important;top:8px!important;z-index:40!important;padding:8px 10px!important;gap:0!important;background:var(--glass)!important;border:1px solid var(--glass-line)!important;border-radius:18px!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 14px 34px -22px rgba(0,0,0,.7)!important;overflow:visible!important;min-height:0;transition:box-shadow .25s ease}
+nav.tabs.menu-open{box-shadow:0 22px 46px -24px rgba(0,0,0,.95),0 0 0 1px var(--glass-line)!important}
+.menu-bar{display:flex;align-items:center;gap:10px;min-height:36px}
+.menu-title{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.1}
+.menu-title b{font:800 13px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu-title i{font-style:normal;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-top:2px;font-weight:600}
+.menu-btn{width:36px;height:36px;flex:0 0 auto;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border-radius:10px;border:1px solid var(--glass-line);background:var(--glass);color:var(--text);cursor:pointer;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease,transform .15s ease}
+.menu-btn:hover{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.menu-btn:active{transform:scale(.94)}
+.menu-btn i{display:block;width:16px;height:2px;border-radius:2px;background:currentColor;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
+.menu-btn i:nth-child(1){transform-origin:center}
+.menu-btn i:nth-child(3){transform-origin:center}
+.menu-btn.open{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#08111c;box-shadow:0 10px 22px -12px var(--accent)}
+.menu-btn.open i:nth-child(1){transform:translateY(6px) rotate(45deg)}
+.menu-btn.open i:nth-child(2){opacity:0;transform:scaleX(.2)}
+.menu-btn.open i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+.menu-list{overflow:hidden;max-height:0;opacity:0;transform:translateY(-8px);transition:max-height .42s cubic-bezier(.2,.85,.25,1),opacity .3s ease,transform .36s cubic-bezier(.2,.85,.25,1),margin-top .3s ease;margin-top:0;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+nav.tabs.menu-open .menu-list{max-height:600px;opacity:1;transform:none;margin-top:8px;pointer-events:auto}
+.menu-list .tab{display:flex!important;width:100%;justify-content:flex-start;align-items:center;gap:10px;padding:10px 14px!important;border-radius:14px!important;background:var(--glass)!important;border:1px solid var(--glass-line)!important;color:var(--text)!important;font:700 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif!important;cursor:pointer;text-align:left!important;white-space:nowrap;opacity:0;transform:translateY(-10px);transition:opacity .3s ease,transform .36s cubic-bezier(.2,.85,.25,1),background .2s ease,border-color .2s ease,box-shadow .2s ease;will-change:transform,opacity;animation:none!important}
+nav.tabs.menu-open .menu-list .tab{opacity:1;transform:none}
+nav.tabs.menu-open .menu-list .tab:nth-child(1){transition-delay:.04s,.04s,0s,0s}
+nav.tabs.menu-open .menu-list .tab:nth-child(2){transition-delay:.09s,.09s,0s,0s}
+nav.tabs.menu-open .menu-list .tab:nth-child(3){transition-delay:.14s,.14s,0s,0s}
+nav.tabs.menu-open .menu-list .tab:nth-child(4){transition-delay:.19s,.19s,0s,0s}
+nav.tabs.menu-open .menu-list .tab:nth-child(5){transition-delay:.24s,.24s,0s,0s}
+nav.tabs.menu-open .menu-list .tab:nth-child(6){transition-delay:.29s,.29s,0s,0s}
+nav.tabs.menu-open .menu-list .tab:nth-child(7){transition-delay:.34s,.34s,0s,0s}
+nav.tabs.menu-open .menu-list .tab:nth-child(8){transition-delay:.39s,.39s,0s,0s}
+.menu-list .tab .g{display:inline-flex!important;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9px;background:var(--accent-soft);color:var(--accent);flex:0 0 auto;font-size:14px!important;opacity:1!important}
+.menu-list .tab .g svg{width:16px;height:16px}
+.menu-list .tab .l{display:inline!important;font-size:13px!important}
+.menu-list .tab:hover{filter:brightness(1.12);border-color:var(--accent)}
+.menu-list .tab.on{background:linear-gradient(135deg,var(--accent),var(--accent2))!important;color:#08111c!important;border-color:transparent!important;font-weight:800!important;box-shadow:0 10px 22px -12px var(--accent)!important}
+.menu-list .tab.on .g{background:rgba(8,17,28,.18);color:#08111c}
+.menu-list .tab.on .l{color:#08111c!important}
+.menu-list .tab.gift-glow{animation:none!important}
+.menu-list .tab.gift-glow .l{color:#ffd76a!important}
+.menu-list .tab.gift-glow.on .l{color:#1a1200!important}
+/* ===== v29: кнопка и меню «Агенты» ===== */
+.agent-btn{display:inline-flex;align-items:center;gap:7px;height:36px;flex:0 0 auto;padding:0 10px 0 8px;border-radius:12px;border:1px solid var(--glass-line);background:var(--glass);color:var(--text);cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;line-height:1;transition:border-color .2s ease,box-shadow .2s ease,transform .15s ease}
+.agent-btn:hover{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.agent-btn:active{transform:scale(.96)}
+.agent-btn .agent-ico{display:grid;place-items:center;width:22px;height:22px;border-radius:8px;background:var(--accent-soft);color:var(--accent);flex:0 0 auto;transition:background .2s ease,color .2s ease}
+.agent-btn .agent-ico svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.agent-btn .agent-btn-tx{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05;text-align:left;min-width:0}
+.agent-btn .agent-btn-tx b{font-size:11.5px;font-weight:800;letter-spacing:-.1px;color:var(--text)}
+.agent-btn .agent-btn-tx i{font-style:normal;font-size:9px;letter-spacing:.02em;color:var(--dim);margin-top:2px;max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.agent-btn.open{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.agent-btn.open .agent-ico{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#08111c}
+.agent-list{overflow:hidden;max-height:0;opacity:0;transform:translateY(-8px);transition:max-height .46s cubic-bezier(.2,.85,.25,1),opacity .3s ease,transform .36s cubic-bezier(.2,.85,.25,1),margin-top .3s ease;margin-top:0;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+nav.tabs.agents-open .agent-list{max-height:800px;opacity:1;transform:none;margin-top:8px;pointer-events:auto}
+.agent-group-title{font:800 9.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);padding:6px 4px 2px;opacity:0;transition:opacity .3s ease .05s}
+nav.tabs.agents-open .agent-group-title{opacity:1}
+.agent-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:14px;border:1px solid var(--glass-line);background:var(--glass);color:var(--text);cursor:pointer;text-align:left;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;opacity:0;transform:translateY(-10px);transition:opacity .3s ease,transform .36s cubic-bezier(.2,.85,.25,1),background .2s ease,border-color .2s ease,box-shadow .2s ease}
+nav.tabs.agents-open .agent-item{opacity:1;transform:none}
+nav.tabs.agents-open .agent-list > *:nth-child(1){transition-delay:.04s}
+nav.tabs.agents-open .agent-list > *:nth-child(2){transition-delay:.08s}
+nav.tabs.agents-open .agent-list > *:nth-child(3){transition-delay:.12s}
+nav.tabs.agents-open .agent-list > *:nth-child(4){transition-delay:.16s}
+nav.tabs.agents-open .agent-list > *:nth-child(5){transition-delay:.20s}
+nav.tabs.agents-open .agent-list > *:nth-child(6){transition-delay:.24s}
+nav.tabs.agents-open .agent-list > *:nth-child(7){transition-delay:.28s}
+nav.tabs.agents-open .agent-list > *:nth-child(8){transition-delay:.32s}
+nav.tabs.agents-open .agent-list > *:nth-child(9){transition-delay:.36s}
+nav.tabs.agents-open .agent-list > *:nth-child(10){transition-delay:.40s}
+.agent-item .agent-ico{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-size:14px;flex:0 0 auto}
+.agent-item .agent-tx{flex:1;min-width:0}
+.agent-item .agent-tx b{display:block;font-size:13px;font-weight:750;line-height:1.15;color:inherit}
+.agent-item .agent-tx i{display:block;font-style:normal;font-size:10.5px;color:var(--dim);margin-top:2px;line-height:1.25}
+.agent-item .agent-check{flex:0 0 auto;font-size:13px;font-weight:900;color:var(--accent);opacity:0;transform:scale(.6);transition:opacity .2s ease,transform .25s cubic-bezier(.2,.85,.25,1)}
+.agent-item:hover{border-color:var(--accent)}
+.agent-item.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#08111c;box-shadow:0 10px 22px -12px var(--accent)}
+.agent-item.on .agent-ico{background:rgba(8,17,28,.18);color:#08111c}
+.agent-item.on .agent-tx i{color:rgba(8,17,28,.72)}
+.agent-item.on .agent-check{opacity:1;transform:none;color:#08111c}
+.agent-item.locked{opacity:.45!important;filter:grayscale(.5);cursor:not-allowed}
+.agent-item.locked .agent-ico{background:rgba(255,255,255,.06);color:var(--dim)}
+.hcAgentBar{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:11px}
+.hcAgentBar .hcAgentLbl{font-family:var(--hh-mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#8a8a8a;margin-right:2px}
+.hcAgentChip{font-family:var(--hh-mono);font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#bdbdbd;background:#0d0d0d;border:1px solid rgba(255,255,255,.16);border-radius:2px;padding:5px 8px;cursor:pointer}
+.hcAgentChip:hover{border-color:#ff2a2a;color:#fff}
+.hcAgentChip.on{background:#ff2a2a;border-color:#ff2a2a;color:#070707;font-weight:800}
+@media (prefers-reduced-motion: reduce){.menu-list,.menu-list .tab,.menu-btn i,.agent-list,.agent-item,.agent-btn,.agent-group-title{transition:none!important}}
 </style>
 <style id="liteLayer">
 /* ============ v29: лёгкий слой — только ручные SVG-иконки и табло, без тяжёлой графики ============ */
@@ -753,8 +838,6 @@ section[data-page="chat"]{background:transparent!important;background-image:none
 #tbOverlay{position:fixed;inset:0;z-index:150;display:none;flex-direction:column;background:radial-gradient(900px 620px at 50% -10%,rgba(255,122,69,.30),transparent 62%),radial-gradient(700px 700px at 100% 100%,rgba(176,124,255,.25),transparent 60%),#100c18;color:#f4ede3;overflow:hidden;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 #tbOverlay.on{display:flex}
 #tbOverlay *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-.tbLocalSkip{border:1px solid rgba(255,255,255,.16);background:rgba(20,14,26,.6);color:#c7b9c9;border-radius:999px;padding:8px 14px;font-size:11.5px;font-weight:700;cursor:pointer;margin-bottom:8px}
-.tbLocalSkip:active{background:rgba(255,122,69,.25);color:#fff3e4}
 .tbStars{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .tbStars i{position:absolute;width:5px;height:5px;border-radius:50%;background:rgba(255,220,180,.55);animation:tbFloat linear infinite}
 @keyframes tbFloat{0%{transform:translateY(0) scale(1);opacity:.12}50%{opacity:.65}100%{transform:translateY(-46px) scale(1.25);opacity:.08}}
@@ -769,7 +852,14 @@ section[data-page="chat"]{background:transparent!important;background-image:none
 .tbHome.hide{display:none!important}
 .tbTitleWrap{text-align:center;margin:2px 0 10px;flex:0 0 auto}
 .tbKicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#ffb08a;font-weight:800}
-.tbTitle{margin:4px 0 5px;font-size:clamp(42px,13.5vw,66px);line-height:.95;font-weight:900;letter-spacing:.02em;color:#fff3e4;text-transform:uppercase;transform:rotate(-2deg);text-shadow:0 5px 0 #b34a22,0 10px 26px rgba(255,122,69,.35)}
+.tbTitle{margin:4px 0 5px;font-size:clamp(42px,13.5vw,66px);line-height:.95;font-weight:900;letter-spacing:.02em;color:#fff3e4;text-transform:uppercase;transform:rotate(-2deg);text-shadow:0 5px 0 #b34a22,0 10px 26px rgba(255,122,69,.35);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;display:inline-block;transition:transform .12s ease}
+.tbTitle:active{transform:rotate(-2deg) scale(.97)}
+.tbTitle.tbTapped{animation:tbTitleTap .32s ease}
+@keyframes tbTitleTap{0%{transform:rotate(-2deg) scale(1)}45%{transform:rotate(-2deg) scale(.94)}100%{transform:rotate(-2deg) scale(1)}}
+.tbSecretHint{display:none;width:100%;max-width:390px;margin:8px auto 0;text-align:center;font-size:11.5px;line-height:1.4;color:#b7a8be;flex:0 0 auto}
+.tbSecretHint.on{display:block;animation:tbHintIn .25s ease}
+@keyframes tbHintIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.tbSecretHint b{color:#ffb08a}
 .tbSub{margin:0;font-size:13px;line-height:1.4;color:#c7b9c9;max-width:320px}
 .tbTimerCard{width:100%;max-width:390px;background:rgba(31,25,39,.9);border:1px solid rgba(255,122,69,.4);border-radius:24px;padding:13px 16px 11px;box-shadow:0 18px 50px rgba(0,0,0,.45);flex:0 0 auto}
 .tbTimer{font:900 42px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;text-align:center;color:#ff9a66;text-shadow:0 0 22px rgba(255,122,69,.4)}
@@ -777,20 +867,22 @@ section[data-page="chat"]{background:transparent!important;background-image:none
 .tbProgress{height:8px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
 .tbProgress i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff7a45,#ff5c8a,#b07cff);transition:width .5s linear}
 .tbTimerHint{margin-top:8px;text-align:center;font-size:11.5px;color:#b7a8be}
-.tbCarouselHead{width:100%;max-width:390px;display:flex;justify-content:space-between;align-items:center;margin:12px 0 2px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#9d8fa6;font-weight:700;flex:0 0 auto}
-.tbRailWrap{width:100%;max-width:430px;position:relative;display:flex;align-items:center;gap:5px;flex:0 0 auto}
-.tbRail{display:flex;gap:11px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 6px 14px;flex:1;scrollbar-width:none}
-.tbRail::-webkit-scrollbar{display:none}
-.tbCard{flex:0 0 128px;scroll-snap-align:center;background:#1f1927;border:1px solid #3a3047;border-radius:20px;padding:8px 8px 10px;cursor:pointer;transition:transform .18s ease,border-color .18s ease}
-.tbCard:nth-child(odd){transform:rotate(-2deg)}
-.tbCard:nth-child(even){transform:rotate(2deg)}
-.tbCard:active{transform:scale(.96) rotate(0deg);border-color:#ff7a45}
-.tbCardArt{height:104px;border-radius:14px;display:grid;place-items:center;overflow:hidden}
-.tbCardArt svg{width:60px;height:60px;fill:none;stroke:#1a1116;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tbCardB{font-size:14px;font-weight:800;margin-top:8px;color:#f4ede3;line-height:1.15}
-.tbCardS{font-size:10.5px;color:#a496ad;margin-top:2px;line-height:1.25}
-.tbArrow{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid #3a3047;background:rgba(31,25,39,.9);color:#f4ede3;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0 0 2px}
-.tbArrow:active{background:#ff7a45;color:#1a1116}
+.tbCarouselHead{width:100%;max-width:390px;display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#c7b9c9;font-weight:700;flex:0 0 auto}
+.tbRailWrap{width:100%;max-width:390px;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px;flex:0 0 auto}
+.tbCard{position:relative;text-align:left;font-family:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:linear-gradient(180deg,rgba(40,32,50,.96),rgba(27,21,35,.96));border:1px solid rgba(255,255,255,.10);border-radius:18px;padding:11px 11px 12px;cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;box-shadow:0 8px 22px rgba(0,0,0,.28);overflow:hidden;-webkit-tap-highlight-color:transparent}
+.tbCard::before{content:"";position:absolute;left:14px;right:14px;top:0;height:2px;border-radius:0 0 3px 3px;background:var(--tb-ac,#ff9a66);opacity:.9}
+.tbCard::after{content:"";position:absolute;right:-28px;top:-28px;width:86px;height:86px;border-radius:50%;background:var(--tb-ac,#ff9a66);opacity:.13;pointer-events:none}
+.tbCard:hover{transform:translateY(-2px);border-color:rgba(255,154,102,.55);box-shadow:0 12px 28px rgba(0,0,0,.4)}
+.tbCard:active{transform:scale(.975)}
+.tbCardArt{position:relative;width:100%;height:66px;border-radius:14px;display:grid;place-items:center;overflow:hidden}
+.tbCardArt svg{width:46px;height:46px;fill:none;stroke:#1a1116;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tbCardB{font-size:14.5px;font-weight:800;color:#fff3e4;line-height:1.15;letter-spacing:.01em}
+.tbCardS{font-size:11px;color:#a99bb2;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tbCardGo{margin-top:auto;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--tb-ac,#ff9a66);display:inline-flex;align-items:center;gap:5px}
+.tbCardGo::after{content:"→"}
+.tbCardBadge{position:absolute;right:8px;bottom:7px;background:rgba(16,12,22,.82);color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.03em;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.tbCardK{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#b9aec2}
+.tbCardK::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--tb-ac,#ff9a66);box-shadow:0 0 8px var(--tb-ac,#ff9a66)}
 .tbDetail{width:100%;max-width:420px;display:none;flex-direction:column;gap:10px;padding:2px 2px 12px;flex:1}
 .tbDetail.on{display:flex}
 .tbDetailTop{display:flex;align-items:center;justify-content:space-between}
@@ -811,20 +903,17 @@ section[data-page="chat"]{background:transparent!important;background-image:none
 .tbDetailNav{display:flex;justify-content:space-between;gap:8px}
 .tbNavBtn{flex:1;border:1px solid #3a3047;background:#1f1927;color:#f4ede3;border-radius:14px;padding:10px 8px;font-size:12.5px;font-weight:700;cursor:pointer}
 .tbNavBtn:active{background:#ff7a45;color:#1a1116}
-.tbBottom{position:sticky;bottom:0;z-index:3;margin-top:auto;width:100%;max-width:390px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 0 6px;flex:0 0 auto;background:linear-gradient(180deg,rgba(18,13,24,0),rgba(18,13,24,.92) 45%)}
-.tbEnter{border:0;border-radius:999px;padding:11px 26px;font-weight:800;font-size:14px;background:linear-gradient(135deg,#ffb86b,#ff7a45);color:#2a1610;box-shadow:0 10px 24px rgba(255,122,69,.35);cursor:pointer}
-.tbEnter.hide{display:none!important}
-.tbFoot{font-size:10.5px;letter-spacing:.08em;color:#7f7288;text-transform:uppercase}
 .devinput{width:84px;background:#070c18;border:1px solid rgba(140,170,255,.22);color:#e9f0ff;border-radius:8px;padding:4px 8px;font:12px ui-monospace,Menlo,Consolas,monospace;text-align:right}
 @media (max-height:700px){
   .tbTitle{font-size:38px}
   .tbTimer{font-size:34px}
   .tbTimerCard{padding:10px 14px 9px}
-  .tbCardArt{height:86px}
-  .tbCardArt svg{width:50px;height:50px}
-  .tbCardB{font-size:12.5px}
+  .tbCardArt{height:54px}
+  .tbCardArt svg{width:38px;height:38px}
+  .tbCardB{font-size:13px}
+  .tbCardS{font-size:10.5px}
   .tbTitleWrap{margin-bottom:6px}
-  .tbCarouselHead{margin-top:8px}
+  .tbCarouselHead{margin-top:10px;margin-bottom:6px}
 }
 
 
@@ -845,8 +934,7 @@ section[data-page="chat"]{background:transparent!important;background-image:none
 
 
 #tbOverlay{z-index:155}
-.tbChipBadge{background:rgba(20,12,26,.86);color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:2px 7px;border-radius:999px;margin-top:-4px;white-space:nowrap}
-.tbTag{position:absolute;right:14px;bottom:7px;background:linear-gradient(135deg,#ff9a66,#c4501f);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:999px;text-transform:uppercase;line-height:1.3;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.tbTag{display:inline-block;background:linear-gradient(135deg,#ff9a66,#c4501f);color:#fff;font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:999px;text-transform:uppercase;line-height:1.3;box-shadow:0 4px 10px rgba(0,0,0,.3);vertical-align:middle;margin-right:7px}
 
 
 /* ===== Live Cameras ===== */
@@ -1108,7 +1196,7 @@ section[data-page="hacer"] .subchip.on{background:var(--accent)!important;border
       <i class="show-seq">◆</i>
       <div class="show-item" data-tag="СЕРДЦЕ"><svg viewBox="0 0 24 24" class="ic"><path d="M12 20s-7-4.4-7-9.7A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.3C19 15.6 12 20 12 20z"/></svg><span>СЕРДЦЕ</span></div>
       <i class="show-seq">◆</i>
-      <div class="show-item lang"><svg viewBox="0 0 24 24" class="ic"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>ЛЕРВАКСИК</span><svg viewBox="0 0 24 24" class="ic mini"><path d="M12 20s-7-4.4-7-9.7A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.3C19 15.6 12 20 12 20z"/></svg></div>
+      <div class="show-item lang"><svg viewBox="0 0 24 24" class="ic"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>LERWAXIK</span><svg viewBox="0 0 24 24" class="ic mini"><path d="M12 20s-7-4.4-7-9.7A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.3C19 15.6 12 20 12 20z"/></svg></div>
       <i class="show-seq">◆</i>
       <div class="show-item lang diana"><svg viewBox="0 0 24 24" class="ic"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>DIANA LOVIS</span><svg viewBox="0 0 24 24" class="ic mini"><path d="M12 20s-7-4.4-7-9.7A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7 3.3C19 15.6 12 20 12 20z"/></svg></div>
       <i class="show-seq">◆</i>
@@ -1121,14 +1209,54 @@ section[data-page="hacer"] .subchip.on{background:var(--accent)!important;border
     <button class="icobtn" id="btnClose" title="Закрыть">✕</button>
   </div>
 </header>
-<nav class="tabs">
-  <button class="tab on" data-go="archive"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8 10h8M8 14h5"/></svg></span><span class="l">Архив</span></button>
-  <button class="tab" data-go="commands"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7l4 5-4 5"/><path d="M12 17h7"/></svg></span><span class="l">Команды</span></button>
-  <button class="tab" data-go="modules"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span><span class="l">Модули</span></button>
-  <button class="tab" data-go="settings"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="l">Настройки</span></button>
-  <button class="tab" data-go="hacer" id="tabHacer"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M15.8 15.8L21 21"/><path d="M8.5 11h5M11 8.5v5"/></svg></span><span class="l">Hacer</span></button>
-  <button class="tab" data-go="gifts" id="tabGifts"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 13h16M12 9v11"/><path d="M12 9c-2.2-4-6.4-3.6-5.7-.9C6.7 11 8.6 11 12 9zM12 9c2.2-4 6.4-3.6 5.7-.9C17.3 11 15.4 11 12 9z"/></svg></span><span class="l">Подарки</span></button>
-  <button class="tab" data-go="deleted"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 7V5h4v2M6.5 7l1 12h9l1-12"/><path d="M10 11v5M14 11v5"/></svg></span><span class="l">Удалёнки</span></button>
+<nav class="tabs" id="navTabs">
+  <div class="menu-bar">
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="Меню разделов" aria-expanded="false" aria-controls="menuList"><i></i><i></i><i></i></button>
+    <div class="menu-title"><b id="menuTitle">Архив</b><i>разделы</i></div>
+    <button class="agent-btn" id="agentBtn" type="button" aria-label="Агенты" aria-expanded="false" aria-controls="agentList">
+      <span class="agent-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18.5 14.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/></svg></span>
+      <span class="agent-btn-tx"><b>Агенты</b><i id="agentCurrent">Diana Lovis</i></span>
+    </button>
+  </div>
+  <div class="menu-list" id="menuList" role="menu">
+    <button class="tab on" data-go="archive"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8 10h8M8 14h5"/></svg></span><span class="l">Архив</span></button>
+    <button class="tab" data-go="commands"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7l4 5-4 5"/><path d="M12 17h7"/></svg></span><span class="l">Команды</span></button>
+    <button class="tab" data-go="modules"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span><span class="l">Модули</span></button>
+    <button class="tab" data-go="settings"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="l">Настройки</span></button>
+    <button class="tab" data-go="hacer" id="tabHacer"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M15.8 15.8L21 21"/><path d="M8.5 11h5M11 8.5v5"/></svg></span><span class="l">Hacer</span></button>
+    <button class="tab" data-go="gifts" id="tabGifts"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 13h16M12 9v11"/><path d="M12 9c-2.2-4-6.4-3.6-5.7-.9C6.7 11 8.6 11 12 9zM12 9c2.2-4 6.4-3.6 5.7-.9C17.3 11 15.4 11 12 9z"/></svg></span><span class="l">Подарки</span></button>
+    <button class="tab" data-go="deleted"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 7V5h4v2M6.5 7l1 12h9l1-12"/><path d="M10 11v5M14 11v5"/></svg></span><span class="l">Удалёнки</span></button>
+
+  </div>
+  <div class="agent-list" id="agentList" role="menu">
+    <div class="agent-group-title">Основные</div>
+    <button class="agent-item" type="button" data-agent="standard">
+      <span class="agent-ico">✦</span>
+      <span class="agent-tx"><b>Стандартный</b><i id="agentStandardSub">Diana Lovis · стандартный голос</i></span>
+      <span class="agent-check">✓</span>
+    </button>
+    <div class="agent-group-title">Агенты Hacer</div>
+    <button class="agent-item" type="button" data-agent="hacker">
+      <span class="agent-ico">⌘</span>
+      <span class="agent-tx"><b>Хакер</b><i>Hacer · OSINT и инструменты</i></span>
+      <span class="agent-check">✓</span>
+    </button>
+    <button class="agent-item" type="button" data-agent="evil">
+      <span class="agent-ico">☠</span>
+      <span class="agent-tx"><b>Злой</b><i>резкий и саркастичный</i></span>
+      <span class="agent-check">✓</span>
+    </button>
+    <button class="agent-item" type="button" data-agent="scientist">
+      <span class="agent-ico">⚗</span>
+      <span class="agent-tx"><b>Учёный</b><i>факты, анализ, источники</i></span>
+      <span class="agent-check">✓</span>
+    </button>
+    <button class="agent-item" type="button" data-agent="writer">
+      <span class="agent-ico">✎</span>
+      <span class="agent-tx"><b>Литератор</b><i>тексты, письма, сценарии</i></span>
+      <span class="agent-check">✓</span>
+    </button>
+  </div>
 </nav>
 <div class="wrap">
   <div class="me">
@@ -1166,9 +1294,16 @@ section[data-page="hacer"] .subchip.on{background:var(--accent)!important;border
 
   <section data-page="hacer" class="hide">
     <div class="hcHero">
-      <div class="hcKick">// HYPHACER · RECON TERMINAL</div>
+      <div class="hcKick" id="hcKick">// HYPHACER · RECON TERMINAL</div>
       <h2>Hacer <em>terminal</em></h2>
       <p>11 инструментов: камеры, телефон, email и ник, соцсети, цифровой след, IP, домен, фото, трекер ссылок, отчёт и генератор фейк-данных.</p>
+      <div class="hcAgentBar" id="hcAgentBar">
+        <span class="hcAgentLbl">Агент Hacer</span>
+        <button class="hcAgentChip" type="button" data-agent-pick="hacker">Хакер</button>
+        <button class="hcAgentChip" type="button" data-agent-pick="evil">Злой</button>
+        <button class="hcAgentChip" type="button" data-agent-pick="scientist">Учёный</button>
+        <button class="hcAgentChip" type="button" data-agent-pick="writer">Литератор</button>
+      </div>
     </div>
     <div class="subchips hcTabs" id="hcTabs">
       <button class="subchip" type="button" data-hctab="cams">📹 Камеры</button>
@@ -1435,10 +1570,10 @@ section[data-page="hacer"] .subchip.on{background:var(--accent)!important;border
         <h3>Язык общения ИИ</h3>
         <p>На каком языке отвечает нейросеть</p>
         <div class="optgrid" id="langOpts">
-          <button class="opt" data-lang-opt="diana"><span class="dot" style="--c:#6cc7ff"></span>Диана Ловис</button>
-          <button class="opt" data-lang-opt="lerwaxik"><span class="dot" style="--c:#ff5c8a"></span>Лерваксик</button>
+          <button class="opt" data-lang-opt="diana"><span class="dot" style="--c:#6cc7ff"></span>Diana Lovis</button>
+          <button class="opt" data-lang-opt="lerwaxik"><span class="dot" style="--c:#ff5c8a"></span>Lerwaxik</button>
         </div>
-        <div class="hint" id="langHint">Лерваксик — весёлый режим с лёгким подколом, без эмодзи.</div>
+        <div class="hint" id="langHint">Lerwaxik — весёлый режим с лёгким подколом, без эмодзи.</div>
       </div>
     </div>
 
@@ -1593,8 +1728,9 @@ section[data-page="hacer"] .subchip.on{background:var(--accent)!important;border
     <div class="tbHome" id="tbHome">
       <div class="tbTitleWrap">
         <div class="tbKicker">мини-приложение обновляется</div>
-        <h1 class="tbTitle">ТЕХПЕРЕРЫВ</h1>
+        <h1 class="tbTitle" id="tbTitle">ТЕХПЕРЕРЫВ</h1>
         <p class="tbSub">A-Gamma 2 уходит на плановое обновление: чиним базу, ускоряем ответы нейросети и готовим новые фишки для «Панельки». Всё вернётся само — а пока листай карточки и узнавай интересное о проекте.</p>
+        <div class="tbSecretHint" id="tbSecretHint"></div>
       </div>
       <div class="tbTimerCard">
         <div class="tbTimer" id="tbTimer">03:45:00</div>
@@ -1604,12 +1740,8 @@ section[data-page="hacer"] .subchip.on{background:var(--accent)!important;border
         <div class="tbTimerHint" id="tbHint">Идёт технический перерыв · примерно 3 ч 45 мин</div>
       </div>
       <div class="tbFact" id="tbFact"><span class="tbFactLbl">💡 А ты знал?</span><span class="tbFactTxt" id="tbFactTxt">В слове «техперерыв» прячется целая пауза для улучшений — и она скоро закончится.</span></div>
-      <div class="tbCarouselHead"><span>Листай карточки →</span><span id="tbCardCount">10 карточек</span></div>
-      <div class="tbRailWrap">
-        <button class="tbArrow" id="tbPrevCard" type="button" aria-label="Назад">‹</button>
-        <div class="tbRail" id="tbRail"></div>
-        <button class="tbArrow" id="tbNextCard" type="button" aria-label="Вперёд">›</button>
-      </div>
+      <div class="tbCarouselHead"><span>Нажми на карточку</span><span id="tbCardCount">10 карточек</span></div>
+      <div class="tbRailWrap" id="tbRail"></div>
       <div class="tbNotes">
         <div class="tbNote"><span class="tbNoteDot"></span>Собираем обновление и чиним мелочи: база, модули, команды</div>
         <div class="tbNote"><span class="tbNoteDot"></span>Ускоряем ответы нейросети — теперь без долгих зависаний</div>
@@ -1634,11 +1766,6 @@ section[data-page="hacer"] .subchip.on{background:var(--accent)!important;border
         <button id="tbPrevDet" class="tbNavBtn" type="button">‹ Назад</button>
         <button id="tbNextDet" class="tbNavBtn" type="button">Далее ›</button>
       </div>
-    </div>
-    <div class="tbBottom">
-      <button id="tbEnter" class="tbEnter hide" type="button">🔑 Вход</button>
-      <button id="tbLocalSkip" class="tbLocalSkip" type="button">🙈 Скрыть техперерыв только у меня</button>
-      <div class="tbFoot">A-Gamma 2 · техперерыв · обновляемся для своих 💛</div>
     </div>
   </div>
   <audio id="tbAudio" src="tb.mp3" loop preload="auto"></audio>
@@ -2106,6 +2233,7 @@ function langInstallFinish(){
   devLangRender();
   try { renderDev(); } catch(e){}
   haptic(); toast('Язык lerwaxik mi(y) установлен');
+  try { window.agentRender && window.agentRender(); } catch(e){}
 }
 function devLangLoad(){
   if (LANG_PHASE === 'load' || langInstalled()) return;
@@ -2182,6 +2310,7 @@ function renderLangBlock(){
   blk.classList.remove('hide');
   const cur = (DATA.st && DATA.st.lang === 'lerwaxik') ? 'lerwaxik' : 'diana';
   document.querySelectorAll('[data-lang-opt]').forEach(b => b.classList.toggle('on', b.dataset.langOpt === cur));
+  try { window.agentRender && window.agentRender(); } catch(e){}
 }
 function setLang(opt){
   if (opt !== 'diana' && opt !== 'lerwaxik') return;
@@ -2189,8 +2318,10 @@ function setLang(opt){
   const prev = DATA.st.lang || 'diana';
   DATA.st.lang = opt;
   renderLangBlock(); haptic();
-  rpc('panel_bot_request', {p_token: currentToken(), p_kind: 'setlang', p_payload: {lang: opt}}).then(r => {
-    if (r && r.ok === true) toast(opt === 'lerwaxik' ? 'Язык: Лерваксик 💗' : 'Язык: Диана Ловис');
+  const tok = currentToken();
+  if (!tok) { try { localStorage.setItem('gamma.set.lang', opt); } catch(e){} toast(opt === 'lerwaxik' ? 'Язык: Lerwaxik 💗' : 'Язык: Diana Lovis'); return; }
+  rpc('panel_bot_request', {p_token: tok, p_kind: 'setlang', p_payload: {lang: opt}}).then(r => {
+    if (r && r.ok === true) toast(opt === 'lerwaxik' ? 'Язык: Lerwaxik 💗' : 'Язык: Diana Lovis');
     else { DATA.st.lang = prev; renderLangBlock(); toast('Не получилось сохранить'); }
   }).catch(() => { DATA.st.lang = prev; renderLangBlock(); toast('Не получилось сохранить'); });
 }
@@ -2575,6 +2706,7 @@ function openPage(page){
   $$('section[data-page]').forEach(s => s.classList.toggle('hide', s.dataset.page !== page));
   $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.go === page));
   $('#title').textContent = TITLES[page] || page;
+  try { if (window.menuSetActive) window.menuSetActive(page); } catch(e){}
   if (page === 'gifts') renderGifts();
   if (page === 'hacer') { try { window.hacerRender && window.hacerRender(); } catch(e){} }
   window.scrollTo(0,0); haptic();
@@ -3064,7 +3196,7 @@ function startLive(){
 function bind(){
   document.addEventListener('click', e => {
     const tab = e.target.closest('.tab');
-    if (tab) { openPage(tab.dataset.go); beep(); return; }
+    if (tab) { openPage(tab.dataset.go); if (tab.dataset.go !== 'archive') { try { window.menuClose && window.menuClose(); } catch(e){} } try { window.agentClose && window.agentClose(); } catch(e){} beep(); return; }
 
     const dlg = e.target.closest('[data-dlg]');
     if (dlg) {
@@ -3313,6 +3445,7 @@ function renderAll(){
   const q = document.getElementById('cmdSearch');
   renderCommands(q ? q.value : '');
   syncAdmin();
+  try { window.agentRender && window.agentRender(); } catch(e){}
 }
 
 function loadScreen(on, text){
@@ -3454,6 +3587,7 @@ function boot(){
     renderArchive(); renderDeleted();  renderGifts(); renderModules(); renderPrompts();
     updateGiftTab();
     renderCommands($('#cmdSearch').value);
+    try { window.agentRender && window.agentRender(); } catch(e){}
   });
 
   if (tg && tg.CloudStorage) {
@@ -3469,12 +3603,12 @@ boot();
   var CLOUD_PASS = '0306', CLOUD_ADMIN = '1411';
   var CLOUD = [
     { icon:'🚀', name:'Мой проект', sub:'Gamma, второй шанс, выпуск', notes:[
-      {h:'С чего всё началось', t:'Идея Gamma выросла из языка DianaLovis. Сначала это была просто полезная нейросеть в Telegram, но потом победила тяга к интересному — и я собрал то, что есть сейчас. Всё началось не с бизнес-плана, а с желания сделать что-то по-настоящему своё.'},
+      {h:'С чего всё началось', t:'Идея Gamma выросла из языка Diana Lovis. Сначала это была просто полезная нейросеть в Telegram, но потом победила тяга к интересному — и я собрал то, что есть сейчас. Всё началось не с бизнес-плана, а с желания сделать что-то по-настоящему своё.'},
       {h:'Формула проекта', t:'Диана + тяга к интересному = Gamma. Всё, что я делаю в проекте, так или иначе выросло из этой связки. Если убрать любую часть, получится уже не то.'},
       {h:'Первый шаг', t:'Первым был бот в Telegram для обычного общения. Он не задумывался как «проект мечты», просто хотелось, чтобы было полезно и интересно. Тогда я даже не думал, что это вырастет во что-то большее.'},
       {h:'Первая версия бота', t:'Первая версия была простой и сырой: минимум функций, но уже с характером. Я учился на ходу и каждый день добавлял что-то новое.'},
-      {h:'Идея языка', t:'Язык появился не из головы, а из чувства. Хотелось, чтобы у Gamma был свой голос, а не безликие ответы нейросети. Так и родилась мысль о DianaLovis.'},
-      {h:'Как появился DianaLovis', t:'Когда я рисовал Диану для проекта на Unity, в какой-то момент захотелось поговорить с ней как раньше. Тогда в голове и появилась первая мысль о языке, который стал DianaLovis.'},
+      {h:'Идея языка', t:'Язык появился не из головы, а из чувства. Хотелось, чтобы у Gamma был свой голос, а не безликие ответы нейросети. Так и родилась мысль о Diana Lovis.'},
+      {h:'Как появился Diana Lovis', t:'Когда я рисовал Диану для проекта на Unity, в какой-то момент захотелось поговорить с ней как раньше. Тогда в голове и появилась первая мысль о языке, который стал Diana Lovis.'},
       {h:'Рисовал губы', t:'Я рисовал её губы и в этот момент понял, что хочу не просто нарисовать персонажа, а услышать её голос. Именно на губах всё и сошлось: рисунок стал поводом придумать язык.'},
       {h:'Первое слово «Божi»', t:'Первое слово нового языка было похоже на «Божi». Именно тогда я точно загорелся и понял, что это не просто набор букв, а начало чего-то живого.'},
       {h:'Чувства в рисунке', t:'В рисунок я вложил то, что не мог сказать словами. Каждая линия, каждый штрих — это попытка передать то, что осталось внутри.'},
@@ -3496,7 +3630,7 @@ boot();
       {h:'Хостинг 24/7', t:'Нужен хостинг 24/7, чтобы бот не падал и не терял сообщения. Это одна из главных задач перед выпуском, без неё доверие к проекту быстро упадёт.'},
       {h:'Одноразовые СМС', t:'Одноразовые СМС работают нестабильно, их надо починить — иначе часть людей просто не сможет зайти и разочаруется на первом шаге.'},
       {h:'Меню бота', t:'Меню бота надо привести в порядок: сейчас в нём легко запутаться, а первое впечатление решает многое. Простые и понятные кнопки — залог того, что человек останется.'},
-      {h:'Плагин 18+', t:'Креаторы предлагают плагин на скачивание «оформления 18+». Я против: Gamma построена на DianaLovis, я не позволю коверкать язык и добавлять такое.'},
+      {h:'Плагин 18+', t:'Креаторы предлагают плагин на скачивание «оформления 18+». Я против: Gamma построена на Diana Lovis, я не позволю коверкать язык и добавлять такое.'},
       {h:'Почему против плагина', t:'Проект должен оставаться таким, каким я его задумал. Язык и атмосфера важнее лишней функции, которую нам навязывают со стороны.'},
       {h:'Защита репозитория', t:'Репозиторий надо закрыть. После истории с кражей звёзд я стал серьёзнее относиться к доступу и к тому, что вообще лежит в открытом виде.'},
       {h:'База под паролем', t:'База под паролем — это минимум, который надо сделать. Чем меньше людей имеют прямой доступ к данным, тем спокойнее за пользователей.'},
@@ -4200,7 +4334,7 @@ function openDevMenu(){
 (function devTenTaps(){
   var taps = [];
   document.addEventListener('click', function(e){
-    var t = e.target.closest('.tab[data-go="settings"]');
+    var t = e.target.closest('.appbar .bname');
     if (!t) return;
     var now = Date.now();
     taps = taps.filter(function(x){ return now - x < 3000; });
@@ -4270,6 +4404,158 @@ function openDevMenu(){
   document.addEventListener('visibilitychange', function(){ if (document.hidden) stop(); else start(); });
   window.addEventListener('resize', function(){ if (idx >= 0) fit(items[idx]); });
 })();
+
+
+/* ===== v29: верхнее меню «гамбургер» + меню «Агенты» ===== */
+(function menuModule(){
+  var nav, btn, list, titleEl, open = false;
+  var agentBtn, agentList, agentCurrentEl, agentOpen = false;
+  var AGENTS = {
+    standard: { name: 'Стандартный' },
+    hacker: { name: 'Хакер' },
+    evil: { name: 'Злой' },
+    scientist: { name: 'Учёный' },
+    writer: { name: 'Литератор' }
+  };
+  var HACKER_KICK = { hacker: '// HYPHACER · HACKER AGENT', evil: '// HYPHACER · EVIL AGENT', scientist: '// HYPHACER · SCIENTIST AGENT', writer: '// HYPHACER · WRITER AGENT' };
+  function q(id){ return document.getElementById(id); }
+  function safeHaptic(){ try { haptic(); } catch(e){} }
+  function langOk(){ try { return (typeof langInstalled === 'function') && langInstalled(); } catch(e){ return false; } }
+  function setActive(page){
+    if (!q('menuTitle')) return;
+    var active = null;
+    if (list) {
+      list.querySelectorAll('.tab').forEach(function(t){
+        var on = t.getAttribute('data-go') === page;
+        t.classList.toggle('on', on);
+        if (on) active = t;
+      });
+    }
+    var label = active ? active.querySelector('.l') : null;
+    var text = label ? label.textContent : (page === 'archive' ? 'Архив' : (page || 'Архив'));
+    q('menuTitle').textContent = text;
+    if (nav) nav.classList.toggle('nav-has-active', !!active);
+  }
+  function openMenu(){
+    if (open || !nav) return;
+    closeAgentMenu();
+    open = true;
+    nav.classList.add('menu-open');
+    if (btn) { btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+    if (titleEl) titleEl.style.opacity = '0.55';
+    safeHaptic();
+  }
+  function closeMenu(){
+    if (!open || !nav) return;
+    open = false;
+    nav.classList.remove('menu-open');
+    if (btn) { btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+    if (titleEl) titleEl.style.opacity = '1';
+  }
+  function toggle(){ if (open) closeMenu(); else openMenu(); }
+
+  /* ----- агенты ----- */
+  function storedAgent(){
+    var a = '';
+    try { a = (typeof DATA !== 'undefined' && DATA.st && DATA.st.agent) || ''; } catch(e){}
+    if (!a) { try { a = localStorage.getItem('gamma.agent') || ''; } catch(e){} }
+    return a || 'auto';
+  }
+  function standardPersona(){
+    try { if (langOk() && DATA.st && DATA.st.lang === 'lerwaxik') return 'Lerwaxik'; } catch(e){}
+    return 'Diana Lovis';
+  }
+  function resolveAgent(){
+    var a = storedAgent();
+    if (AGENTS[a] && a !== 'standard') return a;
+    return 'standard';
+  }
+  function renderAgents(){
+    var cur = resolveAgent();
+    var persona = standardPersona();
+    if (agentCurrentEl) agentCurrentEl.textContent = (cur === 'standard') ? persona : ((AGENTS[cur] && AGENTS[cur].name) || persona);
+    var stdSub = q('agentStandardSub');
+    if (stdSub) stdSub.textContent = persona + ' · стандартный голос';
+    if (agentList) {
+      agentList.querySelectorAll('.agent-item').forEach(function(it){
+        it.classList.remove('locked');
+        it.setAttribute('aria-disabled', 'false');
+        it.classList.toggle('on', it.getAttribute('data-agent') === cur);
+      });
+    }
+    var kick = q('hcKick');
+    if (kick) kick.textContent = HACKER_KICK[cur] || '// HYPHACER · RECON TERMINAL';
+    document.querySelectorAll('[data-agent-pick]').forEach(function(b){
+      b.classList.toggle('on', b.getAttribute('data-agent-pick') === cur);
+    });
+  }
+  function setStoredAgent(id){
+    try { if (!DATA.st) DATA.st = {}; DATA.st.agent = id; } catch(e){}
+    try { localStorage.setItem('gamma.agent', id); } catch(e){}
+    try { if (typeof saveSetting === 'function') saveSetting('agent', id); } catch(e){}
+  }
+  function saveAgentChoice(id){
+    if (id === 'standard' || id === 'hacker' || id === 'evil' || id === 'scientist' || id === 'writer') {
+      setStoredAgent(id);
+    } else {
+      return false;
+    }
+    renderAgents();
+    safeHaptic();
+    return true;
+  }
+  function openAgentMenu(){
+    if (agentOpen || !nav) return;
+    closeMenu();
+    agentOpen = true;
+    nav.classList.add('agents-open');
+    if (agentBtn) { agentBtn.classList.add('open'); agentBtn.setAttribute('aria-expanded', 'true'); }
+    safeHaptic();
+  }
+  function closeAgentMenu(){
+    if (!agentOpen || !nav) return;
+    agentOpen = false;
+    nav.classList.remove('agents-open');
+    if (agentBtn) { agentBtn.classList.remove('open'); agentBtn.setAttribute('aria-expanded', 'false'); }
+  }
+  function toggleAgents(){ if (agentOpen) closeAgentMenu(); else openAgentMenu(); }
+
+  function init(){
+    nav = q('navTabs'); btn = q('menuBtn'); list = q('menuList'); titleEl = q('menuTitle');
+    agentBtn = q('agentBtn'); agentList = q('agentList'); agentCurrentEl = q('agentCurrent');
+    if (nav && btn && list) {
+      btn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); toggle(); });
+    }
+    if (agentBtn && agentList) {
+      agentBtn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); toggleAgents(); });
+      agentList.addEventListener('click', function(e){
+        var it = e.target.closest('.agent-item'); if (!it) return;
+        e.preventDefault(); e.stopPropagation();
+        if (saveAgentChoice(it.getAttribute('data-agent'))) closeAgentMenu();
+      });
+    }
+    document.addEventListener('click', function(e){
+      if (nav) {
+        var pick = e.target.closest('[data-agent-pick]');
+        if (pick) { saveAgentChoice(pick.getAttribute('data-agent-pick')); return; }
+      }
+      if ((!open && !agentOpen) || !nav) return;
+      if (nav.contains(e.target)) return;
+      if (open) closeMenu();
+      if (agentOpen) closeAgentMenu();
+    });
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape') { if (open) closeMenu(); if (agentOpen) closeAgentMenu(); }
+    });
+    setActive((typeof state !== 'undefined' && state.page) ? state.page : 'archive');
+    renderAgents();
+  }
+  window.menuToggle = toggle; window.menuOpen = openMenu; window.menuClose = closeMenu; window.menuSetActive = setActive;
+  window.agentToggle = toggleAgents; window.agentOpen = openAgentMenu; window.agentClose = closeAgentMenu;
+  window.agentRender = renderAgents; window.agentCurrentId = resolveAgent; window.agentPick = saveAgentChoice;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
 </script>
 
 <script>
@@ -4307,11 +4593,12 @@ function openDevMenu(){
     if (!(location.hostname === '127.0.0.1' || location.hostname === 'localhost')) return null;
     var q = new URLSearchParams(location.search);
     if (!q.get('tbdebug')) return null;
+    if (!TB.debugFixed) { TB.debugFixed = Math.floor(Date.now() / 1000); }
     TB.debug = true;
     TB.debugAdmin = q.get('tbadmin') === '1';
     var mins = Math.max(1, parseInt(q.get('tbdebug'), 10) || 225);
     var now = Math.floor(Date.now() / 1000);
-    return {on:true, started: now - 120, until: now + mins * 60 - 120, mins: mins, ts: now};
+    return {on:true, started: TB.debugFixed - 120, until: TB.debugFixed + mins * 60 - 120, mins: mins, ts: TB.debugFixed};
   }
 
   var IC = {
@@ -4338,7 +4625,7 @@ function openDevMenu(){
         '<li>пересказ и разбор длинных переписок;</li>' +
         '<li>команды и модули из «Панельки».</li></ul>' +
         '<p><b>Совет:</b> после обновления ответы стали заметно быстрее — если раньше бот молчал долго, дело было в базе, а не в модели.</p>' },
-    { id:'modules', kicker:'модули', title:'Модули', sub:'11 штук в наборе',
+    { id:'modules', kicker:'модули', title:'Модули', sub:'новые команды в один тап',
       color:'linear-gradient(160deg,#3ec7ff,#5b7cff 55%,#8f6bff)', icon:IC.modules,
       body:'<p><b>Модули</b> ставятся в «Панельке» на вкладке «Модули». Пока модуль не установлен — бот не знает его команду. Поставил — открылись новые возможности, удалил — команда снова скрыта.</p>' +
         '<p><b>Сейчас в наборе 11 модулей:</b></p><ul>' +
@@ -4354,11 +4641,11 @@ function openDevMenu(){
         '<li><span class="tbMod">/chron</span> — Хроники чата за неделю;</li>' +
         '<li><span class="tbMod">/xray</span> — Рентген переписки.</li></ul>' +
         '<p><b>Совет:</b> начни с /chat500 — сразу видно, кто что писал, с юзернеймами и по порядку.</p>' },
-    { id:'lerwaxik', kicker:'язык проекта', title:'Лерваксик', sub:'язык и музыка',
+    { id:'lerwaxik', kicker:'язык проекта', title:'Lerwaxik', sub:'язык и музыка',
       color:'linear-gradient(160deg,#ff8ab5,#ff5c8a 50%,#b07cff)', icon:IC.lerwaxik,
-      body:'<p><b>Лерваксик</b> — один из двух языков A-Gamma. Второй — <b>Diana Lovis</b>.</p>' +
+      body:'<p><b>Lerwaxik</b> — один из двух языков A-Gamma. Второй — <b>Diana Lovis</b>.</p>' +
         '<p>В окне загрузки языка имена «lerwaxik mi(y) favorit 💗» и «Diana Lovis 💙» плавно сменяют друг друга под музыку, а сам язык выбирается в «Настройках» → «Язык».</p>' +
-        '<p>Лерваксик — тёплый живой голос проекта: на нём говорит загрузчик, звучит музыкальная тема и написана часть подсказок. Diana Lovis — его спокойный синий двойник.</p>' +
+        '<p>Lerwaxik — тёплый живой голос проекта: на нём говорит загрузчик, звучит музыкальная тема и написана часть подсказок. Diana Lovis — его спокойный синий двойник.</p>' +
         '<p><b>Маленький секрет:</b> в окне загрузки крутятся интересные факты — их приятно читать, пока ползёт полоска прогресса.</p>' },
     { id:'panel', kicker:'мини-апп', title:'Панелька', sub:'всё в одном месте',
       color:'linear-gradient(160deg,#ffd28a,#ffb86b 50%,#ff7a45)', icon:IC.panel,
@@ -4370,7 +4657,7 @@ function openDevMenu(){
         '<li><b>Промпты</b> — готовые промпты за звёзды;</li>' +
         '<li><b>Настройки</b> — язык, оформление, автоответчик, ИИ.</li></ul>' +
         '<p><b>Совет:</b> в настройках разделы идут по порядку: система → ИИ-ответчики → оформление → подключение.</p>' },
-    { id:'prompts', kicker:'за звёзды', title:'Промпты', sub:'250 звёзд за штуку',
+    { id:'prompts', kicker:'за звёзды', title:'Промпты', sub:'готовые подсказки для ИИ',
       color:'linear-gradient(160deg,#ffe27a,#ffb84d 50%,#ff5c8a)', icon:IC.prompts,
       body:'<p><b>Промпты за звёзды</b> — готовые подсказки для нейросети на разные случаи: тексты, разборы, идеи и не только.</p><ul>' +
         '<li>цена одного промпта — <b>250 звёзд</b>;</li>' +
@@ -4413,7 +4700,7 @@ function openDevMenu(){
         '<li><span class="tbMod">/remind</span> и <span class="tbMod">/later</span> — напоминания;</li>' +
         '<li><span class="tbMod">/chat500</span>, <span class="tbMod">/detective</span>, <span class="tbMod">/gone</span> — модули архива.</li></ul>' +
         '<p><b>Совет:</b> все команды с пояснениями собраны в «Панельке» на вкладке «Команды».</p>' },
-    { id:'tips', kicker:'памятка', title:'Советы', sub:'7 подсказок на время перерыва',
+    { id:'tips', kicker:'памятка', title:'Советы', sub:'коротко о главном',
       color:'linear-gradient(160deg,#ffd28a,#ff9a66 50%,#ff5c8a)', icon:IC.tips,
       body:'<p><b>Коротко и по делу:</b></p><ul>' +
         '<li>открой «Панельку» — там все вкладки сразу;</li>' +
@@ -4426,43 +4713,35 @@ function openDevMenu(){
         '<p><b>И главное:</b> техперерыв — это не навсегда. Мы вернёмся быстрее, чем закончится таймер.</p>' }
   ];
 
+  function tbAccent(c){
+    var m = /#([0-9a-fA-F]{6})/.exec((c && c.color) || '');
+    return m ? '#' + m[1] : '#ff9a66';
+  }
   function tbRenderCards(){
     if (TB.cardsDone) return;
     TB.cardsDone = true;
-    var rail = $t('tbRail');
-    if (!rail) return;
-    rail.innerHTML = TB_CARDS.map(function(c, i){
+    var grid = $t('tbRail');
+    if (!grid) return;
+    grid.innerHTML = TB_CARDS.map(function(c, i){
       var ch = tbChipData(c);
-      return '<div class="tbCard" data-tbi="' + i + '">' +
-        '<div class="tbCardArt" style="background:' + c.color + '">' + c.icon +
-          (ch ? '<span class="tbChipBadge">' + ch.len + ' ' + tbEsc(ch.lbl) + '</span>' : '') +
-        '</div>' +
-        '<div class="tbCardB">' + c.title + '</div><div class="tbCardS">' + c.sub + '</div></div>';
+      return '<button class="tbCard" type="button" data-tbi="' + i + '" style="--tb-ac:' + tbAccent(c) + '">' +
+        '<span class="tbCardArt" style="background:' + c.color + '">' + c.icon +
+          (ch ? '<span class="tbCardBadge">' + ch.len + ' ' + tbEsc(ch.lbl) + '</span>' : '') +
+        '</span>' +
+        '<span class="tbCardK">' + tbEsc(c.kicker) + '</span>' +
+        '<span class="tbCardB">' + tbEsc(c.title) + '</span>' +
+        '<span class="tbCardS">' + tbEsc(c.sub) + '</span>' +
+        '<span class="tbCardGo">Открыть</span>' +
+      '</button>';
     }).join('');
-    rail.addEventListener('click', function(e){
+    grid.addEventListener('click', function(e){
       var card = e.target.closest('.tbCard');
       if (card) tbOpenDetail(Number(card.dataset.tbi) || 0);
     });
-    var idx = 0;
-    function go(dir){
-      idx = (idx + dir + TB_CARDS.length) % TB_CARDS.length;
-      var cards = rail.querySelectorAll('.tbCard');
-      if (cards[idx] && cards[idx].scrollIntoView) cards[idx].scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
-    }
-    var p = $t('tbPrevCard'), n = $t('tbNextCard');
-    if (p) p.addEventListener('click', function(){ go(-1); });
-    if (n) n.addEventListener('click', function(){ go(1); });
-    var back = $t('tbBack'), pd = $t('tbPrevDet'), nd = $t('tbNextDet'), en = $t('tbEnter');
+    var back = $t('tbBack'), pd = $t('tbPrevDet'), nd = $t('tbNextDet');
     if (back) back.addEventListener('click', tbCloseDetail);
     if (pd) pd.addEventListener('click', function(){ tbOpenDetail(TB.detailIdx - 1); });
     if (nd) nd.addEventListener('click', function(){ tbOpenDetail(TB.detailIdx + 1); });
-    if (en) en.addEventListener('click', function(){
-      if (!tbIsMain()) return;
-      try { sessionStorage.setItem('gamma.tbPass', String(TB.state && TB.state.started)); } catch(e){}
-      tbSetLocalSkip(true);
-      tbHide();
-      try { toast('Вход для главного администратора'); } catch(e){}
-    });
     var snd = $t('tbSound');
     if (snd) snd.addEventListener('click', function(){
       TB.soundOn = !TB.soundOn;
@@ -4472,8 +4751,8 @@ function openDevMenu(){
   }
   function tbEsc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   var SL_CHIPS = {
-    'ai': {len:3, lbl:'нейросеть'},
-    'modules': {len:11, lbl:'модули'},
+    'ai': {len:3, lbl:'режима'},
+    'modules': {len:11, lbl:'модулей'},
     'lerwaxik': {len:2, lbl:'языка'},
     'panel': {len:8, lbl:'вкладок'},
     'prompts': {len:250, lbl:'звёзд'},
@@ -4486,7 +4765,7 @@ function openDevMenu(){
   var TB_FACTS = [
     'Слово «робот» придумал Карел Чапек в 1920 году — задолго до первых нейросетей.',
     'Первый смайлик :–) появился в 1982 году в сообщении Скотта Фалмана.',
-    'У A-Gamma 2 два языка: тёплый Лерваксик и спокойный Diana Lovis.',
+    'У A-Gamma 2 два языка: тёплый Lerwaxik и спокойный Diana Lovis.',
     'В наборе 11 модулей — от /chat500 до /xray, и все ставятся в «Панельке».',
     'Архив помнит сообщения даже после того, как их удалили или они сгорели.',
     'Промпт за звёзды живёт неделю, а после применения сгорает — один раз и навсегда.',
@@ -4535,7 +4814,7 @@ function openDevMenu(){
     var tt = $t('tbDetailTitle'); if (tt) tt.textContent = c.title;
     var chh = tbChipData(c);
     var tl = $t('tbDetailTitle');
-    if (tl && chh) tl.innerHTML = '<span class="tbTag" style="position:static;display:inline-block;font-size:10px;vertical-align:middle;margin-right:7px">' + chh.len + ' ' + tbEsc(chh.lbl) + '</span>' + tbEsc(c.title);
+    if (tl && chh) tl.innerHTML = '<span class="tbTag">' + chh.len + ' ' + tbEsc(chh.lbl) + '</span>' + tbEsc(c.title);
     var bb = $t('tbDetailBody'); if (bb) bb.innerHTML = c.body;
     var ix = $t('tbDetailIdx'); if (ix) ix.textContent = (k + 1) + ' / ' + len;
     var main = $t('tbMain'); if (main) main.scrollTop = 0;
@@ -4578,9 +4857,6 @@ function openDevMenu(){
       if (!TB.factAt) TB.factAt = now;
       if (now - TB.factAt >= 8) { TB.factAt = now; tbNextFact(); }
     }
-    var en = $t('tbEnter');
-    if (en) en.classList.toggle('hide', !tbIsMain());
-    var ls = $t('tbLocalSkip'); if (ls) ls.textContent = tbSkipped() ? '↩️ Техперерыв у меня снова показывать' : '🙈 Скрыть техперерыв только у меня';
     if (left <= 0) {
       st.on = false;
       tbHide();
@@ -4603,14 +4879,25 @@ function openDevMenu(){
         ov.addEventListener(ev, function(){ if (ov.classList.contains('on') && TB.soundOn) tbMusicPlay(); }, {passive:true});
       });
     }
-    var lsk = $t('tbLocalSkip');
-    if (lsk && !lsk._on) {
-      lsk._on = true;
-      lsk.addEventListener('click', function(){
-        if (tbSkipped()) { tbSetLocalSkip(false); TB.state = null; try { sessionStorage.removeItem('gamma.tbPass'); } catch(e){} tbFetchState(true); }
-        else { tbSetLocalSkip(true); tbApply(); }
-        tbDevLive();
-        try { document.documentElement.style.overflow=''; document.body.style.overflow=''; } catch(e){}
+    var ttl = $t('tbTitle');
+    if (ttl && !ttl._tapOn) {
+      ttl._tapOn = true;
+      ttl.addEventListener('click', function(){
+        var now = Date.now();
+        if (!TB.titleTaps || now - TB.titleTapAt > 1800) TB.titleTaps = 0;
+        TB.titleTapAt = now;
+        TB.titleTaps++;
+        ttl.classList.remove('tbTapped');
+        void ttl.offsetWidth;
+        ttl.classList.add('tbTapped');
+        var hint = $t('tbSecretHint');
+        if (TB.titleTaps >= 10) {
+          TB.titleTaps = 0;
+          if (hint) { hint.classList.remove('on'); hint.textContent = ''; }
+          tbTitleEnter();
+        } else if (TB.titleTaps >= 5) {
+          if (hint) { hint.innerHTML = 'Ещё <b>' + (10 - TB.titleTaps) + '</b> — и ты внутри'; hint.classList.add('on'); }
+        } else if (hint) hint.classList.remove('on');
       });
     }
     var br = ov ? ov.querySelector('.tbBrand') : null;
@@ -4621,7 +4908,6 @@ function openDevMenu(){
   }
   function tbShow(){
     var ov = $t('tbOverlay'); if (!ov) return;
-    var lsk0 = $t('tbLocalSkip'); if (lsk0) lsk0.textContent = tbSkipped() ? '↩️ Снова показывать техперерыв' : '🙈 Скрыть техперерыв только у меня';
     tbRenderCards();
     tbEnsureStars();
     if (TB.factIdx == null) TB.factIdx = 0;
@@ -4631,6 +4917,8 @@ function openDevMenu(){
       ov.setAttribute('aria-hidden', 'false');
       document.documentElement.style.overflow = 'hidden';
       document.body.style.overflow = 'hidden';
+      TB.titleTaps = 0;
+      var sh = $t('tbSecretHint'); if (sh) { sh.classList.remove('on'); sh.textContent = ''; }
       tbShowMain();
     }
     tbMusicPlay();
@@ -4653,6 +4941,32 @@ function openDevMenu(){
     try { if (on) localStorage.setItem('gamma.tb.skip', String((TB.state && TB.state.started) || '')); else localStorage.removeItem('gamma.tb.skip'); } catch(e){}
   }
   function tbSkipped(){ var k = tbLocalSkip(); return !!(k && TB.state && k === String(TB.state.started || '')); }
+  function tbPruneSkip(st){
+    try {
+      var k = tbLocalSkip();
+      if (!k) return;
+      if (!st || !st.on) { localStorage.removeItem('gamma.tb.skip'); return; }
+      if (k !== String(st.started || '')) {
+        localStorage.removeItem('gamma.tb.skip');
+        try { sessionStorage.removeItem('gamma.tbPass'); } catch(e){}
+      }
+    } catch(e){}
+  }
+  function tbTitleEnter(){
+    if (!tbIsActive(TB.state)) return;
+    try { document.documentElement.style.overflow=''; document.body.style.overflow=''; } catch(e){}
+    if (tbIsMain()) {
+      try { sessionStorage.setItem('gamma.tbPass', String(TB.state && TB.state.started)); } catch(e){}
+      tbSetLocalSkip(true);
+      tbHide();
+      try { toast('Вход для главного администратора'); } catch(e){}
+    } else {
+      tbSetLocalSkip(true);
+      tbHide();
+      try { toast('Техперерыв скрыт на время'); } catch(e){}
+    }
+    tbDevLive();
+  }
   function tbApply(){
     var st = TB.state;
     if (tbIsActive(st) && tbSkipped()) {
@@ -4677,6 +4991,7 @@ function openDevMenu(){
     if (st && typeof st === 'object' && ('on' in st || 'until' in st)) {
       st.on = !!st.on && Number(st.until || 0) > 0;
       TB.state = st;
+      tbPruneSkip(st);
       tbApply();
       return st;
     }
@@ -4809,7 +5124,7 @@ function openDevMenu(){
       if (!document.hidden) tbFetchState(true);
     });
   } catch(e){}
-  window.tbTechBreak = { fetch: tbFetchState, state: function(){ return TB.state; }, show: tbShow, hide: tbHide };
+  window.tbTechBreak = { fetch: tbFetchState, state: function(){ return TB.state; }, show: tbShow, hide: tbHide, taps: function(){ return TB.titleTaps || 0; }, enter: tbTitleEnter };
 })();
 </script>
 
