@@ -565,9 +565,6 @@ REVOKE ALL ON FUNCTION tracker_get(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION tracker_get(text, text) TO anon, authenticated;
 REVOKE ALL ON FUNCTION tracker_delete(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION tracker_delete(text, text) TO anon, authenticated;
--- TEMP CLEANUP (remove after run)
-DELETE FROM tracker_links WHERE user_id = 0;
-DELETE FROM panel_cache WHERE token = 'hacer_tracker_test_token_0123456789';
 '''
 
 
