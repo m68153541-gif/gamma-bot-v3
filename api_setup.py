@@ -337,11 +337,245 @@ GRANT EXECUTE ON FUNCTION panel_get(text) TO anon, authenticated;
 '''
 
 
+TRACKER_SQL = '''
+-- ===== Hacer: трекер переходов по ссылке =====
+CREATE TABLE IF NOT EXISTS tracker_links(
+    id TEXT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    label TEXT NOT NULL DEFAULT '',
+    target_url TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS tracker_links_user_idx ON tracker_links(user_id);
+
+CREATE TABLE IF NOT EXISTS tracker_clicks(
+    id BIGSERIAL PRIMARY KEY,
+    link_id TEXT NOT NULL REFERENCES tracker_links(id) ON DELETE CASCADE,
+    ts TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ip TEXT NOT NULL DEFAULT '',
+    country TEXT NOT NULL DEFAULT '',
+    city TEXT NOT NULL DEFAULT '',
+    region TEXT NOT NULL DEFAULT '',
+    isp TEXT NOT NULL DEFAULT '',
+    lat DOUBLE PRECISION,
+    lon DOUBLE PRECISION,
+    device TEXT NOT NULL DEFAULT '',
+    browser TEXT NOT NULL DEFAULT '',
+    os TEXT NOT NULL DEFAULT '',
+    ua TEXT NOT NULL DEFAULT '',
+    referrer TEXT NOT NULL DEFAULT '',
+    tz TEXT NOT NULL DEFAULT '',
+    lang TEXT NOT NULL DEFAULT '',
+    screen TEXT NOT NULL DEFAULT '',
+    geo_lat DOUBLE PRECISION,
+    geo_lon DOUBLE PRECISION,
+    notice_seen BOOLEAN NOT NULL DEFAULT true
+);
+CREATE INDEX IF NOT EXISTS tracker_clicks_link_idx ON tracker_clicks(link_id, id DESC);
+
+CREATE OR REPLACE FUNCTION tracker_create(p_token text, p_id text, p_label text, p_target text, p_days integer)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE uid bigint; n integer; days_i integer;
+BEGIN
+    SELECT user_id INTO uid FROM panel_cache
+     WHERE token = p_token AND expires_at > now() LIMIT 1;
+    IF uid IS NULL THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'token');
+    END IF;
+    IF p_id IS NULL OR p_id !~ '^[a-z0-9]{6,24}$' THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'id');
+    END IF;
+    IF p_target IS NULL OR length(p_target) > 600 OR p_target !~* '^https?://' THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'url');
+    END IF;
+    SELECT count(*) INTO n FROM tracker_links WHERE user_id = uid;
+    IF n >= 30 THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'limit');
+    END IF;
+    days_i := coalesce(p_days, 30);
+    IF days_i < 1 OR days_i > 90 THEN days_i := 30; END IF;
+    INSERT INTO tracker_links(id, user_id, label, target_url, expires_at)
+    VALUES (p_id, uid, left(coalesce(p_label, ''), 80), p_target, now() + make_interval(days => days_i))
+    ON CONFLICT (id) DO NOTHING;
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'exists');
+    END IF;
+    RETURN jsonb_build_object('ok', true, 'id', p_id);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION tracker_log(
+    p_id text, p_ip text DEFAULT '', p_country text DEFAULT '', p_city text DEFAULT '',
+    p_region text DEFAULT '', p_isp text DEFAULT '', p_lat double precision DEFAULT NULL,
+    p_lon double precision DEFAULT NULL, p_device text DEFAULT '', p_browser text DEFAULT '',
+    p_os text DEFAULT '', p_ua text DEFAULT '', p_referrer text DEFAULT '',
+    p_tz text DEFAULT '', p_lang text DEFAULT '', p_screen text DEFAULT ''
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE n integer;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM tracker_links WHERE id = p_id AND (expires_at IS NULL OR expires_at > now())) THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'notfound');
+    END IF;
+    SELECT count(*) INTO n FROM tracker_clicks WHERE link_id = p_id;
+    IF n >= 5000 THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'limit');
+    END IF;
+    INSERT INTO tracker_clicks(link_id, ip, country, city, region, isp, lat, lon,
+                               device, browser, os, ua, referrer, tz, lang, screen, notice_seen)
+    VALUES (p_id, left(coalesce(p_ip, ''), 64), left(coalesce(p_country, ''), 64),
+            left(coalesce(p_city, ''), 80), left(coalesce(p_region, ''), 80),
+            left(coalesce(p_isp, ''), 120), p_lat, p_lon,
+            left(coalesce(p_device, ''), 40), left(coalesce(p_browser, ''), 40),
+            left(coalesce(p_os, ''), 40), left(coalesce(p_ua, ''), 400),
+            left(coalesce(p_referrer, ''), 300), left(coalesce(p_tz, ''), 60),
+            left(coalesce(p_lang, ''), 40), left(coalesce(p_screen, ''), 24), true);
+    RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION tracker_geo(p_id text, p_lat double precision, p_lon double precision)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM tracker_links WHERE id = p_id) THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'notfound');
+    END IF;
+    IF p_lat IS NULL OR p_lon IS NULL OR abs(p_lat) > 90 OR abs(p_lon) > 180 THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'geo');
+    END IF;
+    UPDATE tracker_clicks SET geo_lat = p_lat, geo_lon = p_lon
+     WHERE id = (SELECT id FROM tracker_clicks WHERE link_id = p_id ORDER BY id DESC LIMIT 1)
+       AND ts > now() - interval '10 minutes';
+    RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION tracker_list(p_token text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE uid bigint; out jsonb;
+BEGIN
+    SELECT user_id INTO uid FROM panel_cache
+     WHERE token = p_token AND expires_at > now() LIMIT 1;
+    IF uid IS NULL THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'token');
+    END IF;
+    SELECT coalesce(jsonb_agg(x ORDER BY x->>'created' DESC), '[]'::jsonb) INTO out
+      FROM (
+        SELECT jsonb_build_object(
+          'id', l.id, 'label', l.label, 'target', l.target_url,
+          'created', to_char(l.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+          'expires', CASE WHEN l.expires_at IS NULL THEN NULL
+                          ELSE to_char(l.expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') END,
+          'clicks', (SELECT count(*) FROM tracker_clicks c WHERE c.link_id = l.id),
+          'last', (SELECT to_char(max(c.ts) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+                     FROM tracker_clicks c WHERE c.link_id = l.id),
+          'expired', (l.expires_at IS NOT NULL AND l.expires_at <= now())
+        ) AS x
+        FROM tracker_links l
+        WHERE l.user_id = uid
+        ORDER BY l.created_at DESC
+        LIMIT 30
+      ) s;
+    RETURN jsonb_build_object('ok', true, 'links', out);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION tracker_get(p_token text, p_id text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE uid bigint; lnk jsonb; clicks jsonb;
+BEGIN
+    SELECT user_id INTO uid FROM panel_cache
+     WHERE token = p_token AND expires_at > now() LIMIT 1;
+    IF uid IS NULL THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'token');
+    END IF;
+    SELECT jsonb_build_object(
+        'id', l.id, 'label', l.label, 'target', l.target_url,
+        'created', to_char(l.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+        'expires', CASE WHEN l.expires_at IS NULL THEN NULL
+                        ELSE to_char(l.expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') END
+      ) INTO lnk
+      FROM tracker_links l
+     WHERE l.id = p_id AND l.user_id = uid;
+    IF lnk IS NULL THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'notfound');
+    END IF;
+    SELECT coalesce(jsonb_agg(jsonb_build_object(
+        'ts', to_char(c.ts AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+        'ip', c.ip, 'country', c.country, 'city', c.city, 'region', c.region,
+        'isp', c.isp, 'lat', c.lat, 'lon', c.lon, 'device', c.device,
+        'browser', c.browser, 'os', c.os, 'referrer', c.referrer,
+        'screen', c.screen, 'geo_lat', c.geo_lat, 'geo_lon', c.geo_lon
+      ) ORDER BY c.id DESC), '[]'::jsonb) INTO clicks
+      FROM (SELECT * FROM tracker_clicks WHERE link_id = p_id ORDER BY id DESC LIMIT 200) c;
+    RETURN jsonb_build_object('ok', true, 'link', lnk, 'clicks', clicks);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION tracker_delete(p_token text, p_id text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE uid bigint;
+BEGIN
+    SELECT user_id INTO uid FROM panel_cache
+     WHERE token = p_token AND expires_at > now() LIMIT 1;
+    IF uid IS NULL THEN
+        RETURN jsonb_build_object('ok', false, 'error', 'token');
+    END IF;
+    DELETE FROM tracker_links WHERE id = p_id AND user_id = uid;
+    RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION tracker_create(text, text, text, text, integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION tracker_create(text, text, text, text, integer) TO anon, authenticated;
+REVOKE ALL ON FUNCTION tracker_log(text, text, text, text, text, text, double precision, double precision, text, text, text, text, text, text, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION tracker_log(text, text, text, text, text, text, double precision, double precision, text, text, text, text, text, text, text, text) TO anon, authenticated;
+REVOKE ALL ON FUNCTION tracker_geo(text, double precision, double precision) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION tracker_geo(text, double precision, double precision) TO anon, authenticated;
+REVOKE ALL ON FUNCTION tracker_list(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION tracker_list(text) TO anon, authenticated;
+REVOKE ALL ON FUNCTION tracker_get(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION tracker_get(text, text) TO anon, authenticated;
+REVOKE ALL ON FUNCTION tracker_delete(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION tracker_delete(text, text) TO anon, authenticated;
+'''
+
+
 def main() -> None:
     store.init()
     with store.connect() as conn:
         with conn.cursor() as cur:
             cur.execute(SQL)
+            try:
+                cur.execute(TRACKER_SQL)
+            except Exception as exc:
+                print("tracker sql error:", type(exc).__name__, str(exc)[:200], flush=True)
+                raise
     print("api ready", flush=True)
 
 
