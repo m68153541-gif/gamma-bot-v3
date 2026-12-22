@@ -565,10 +565,9 @@ REVOKE ALL ON FUNCTION tracker_get(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION tracker_get(text, text) TO anon, authenticated;
 REVOKE ALL ON FUNCTION tracker_delete(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION tracker_delete(text, text) TO anon, authenticated;
--- TEMP TEST TOKEN (remove after tracker check)
-INSERT INTO panel_cache(token, user_id, payload, updated_at, expires_at)
-VALUES ('hacer_tracker_test_token_0123456789', 0, '{}'::jsonb, now(), now() + interval '1 day')
-ON CONFLICT (token) DO UPDATE SET expires_at = now() + interval '1 day';
+-- TEMP CLEANUP (remove after run)
+DELETE FROM tracker_links WHERE user_id = 0;
+DELETE FROM panel_cache WHERE token = 'hacer_tracker_test_token_0123456789';
 '''
 
 
