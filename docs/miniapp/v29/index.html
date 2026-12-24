@@ -4304,6 +4304,13 @@ function renderDev(){
       '<div class="devsec"><h3>Логи (' + inf.logs.length + ')</h3><div class="devlog">' + logHtml + '</div>' +
         '<div class="devbtns" style="margin-top:8px"><button class="btn ghost" id="devCopyLog">Скопировать лог</button><button class="btn ghost" id="devClearLogs">Очистить лог</button></div>' +
       '</div>' +
+      '<div class="devsec"><h3>Скрытые команды</h3>' +
+        '<div class="devrow"><b>/test4 · Гадалка</b><span>будущий бот · закрыто для всех, кроме админов</span></div>' +
+        '<div class="devbtns" style="margin-top:8px">' +
+          '<button class="btn primary" id="devTest4" type="button">🔮 Открыть «Гадалку»</button>' +
+          '<button class="btn ghost" id="devTest4Copy" type="button">Скопировать /test4</button>' +
+        '</div>' +
+      '</div>' +
       '<div class="devsec"><h3>Действия</h3><div class="devbtns">' +
         '<button class="btn primary" id="devCopyAll">Скопировать всё</button>' +
         '<button class="btn ghost" id="devResetLook">Сбросить оформление</button>' +
@@ -4323,6 +4330,8 @@ function openDevMenu(){
     if (e.target.closest('#devClose')) { el.classList.remove('on'); return; }
     if (e.target.closest('[data-adm-edit]')) { var ae = e.target.closest('[data-adm-edit]'); admRequest('adminedit', {uid: Number(ae.dataset.admEdit)}); return; }
     if (e.target.closest('#devLangLoad')) { devLangLoad(); return; }
+    if (e.target.closest('#devTest4')) { try { openBot('test4'); } catch(err){ try { location.href = 'https://t.me/' + ((DATA && DATA.b) || BOT) + '?start=test4'; } catch(e2){} } return; }
+    if (e.target.closest('#devTest4Copy')) { try { copy('/test4', 'Команда /test4 скопирована'); } catch(err){} return; }
     if (e.target.closest('#devCopyLog')) { try { copy(devCollect().logs.map(function(x){ return x.t + ' [' + x.l + '] ' + x.m; }).join('\n') || 'логов нет', 'Лог скопирован'); } catch(err){} return; }
     if (e.target.closest('#devClearLogs')) { window.__devLogs = []; renderDev(); return; }
     if (e.target.closest('#devCopyAll')) { try { copy(JSON.stringify(devCollect(), null, 2), 'Данные разработчика скопированы'); } catch(err){} return; }
