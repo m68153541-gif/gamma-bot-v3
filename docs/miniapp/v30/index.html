@@ -1851,6 +1851,7 @@ body.v30-mob #archList .card .btn{padding:8px 10px!important;font-size:12px!impo
 body.v30-mob .chathead{gap:6px!important;padding:8px 9px!important;border-radius:14px!important;margin-bottom:8px!important;top:4px!important}
 body.v30-mob .chathead .circ{width:30px!important;height:30px!important;flex:0 0 auto}
 body.v30-mob .chathead .circ svg{width:15px!important;height:15px!important}
+body.v30 .chathead .circ svg{pointer-events:none}
 body.v30-mob .chathead .av{width:34px!important;height:34px!important;font-size:13px!important;border-radius:50%!important}
 body.v30-mob .chathead .nm{font-size:14px!important}
 body.v30-mob .chathead .chatmeta{font-size:10.5px!important}
@@ -8662,6 +8663,15 @@ function openDevMenu(){
 
   document.addEventListener('click', function(e){
     var t = e.target; if (!t || !t.closest) return;
+    var bk = t.closest('.chathead [data-back]');
+    if (bk && document.body.classList.contains('v30-mob')){
+      var to = bk.getAttribute('data-back') || 'archive';
+      if ((typeof state === 'undefined' || !state || state.page !== to) && typeof openPage === 'function'){
+        e.preventDefault(); e.stopPropagation();
+        openPage(to);
+      }
+      return;
+    }
     if (t.id === 'v30MobBack' || t.closest('#v30MobBack')){
       document.body.classList.remove('v30-funcs-open');
       return;
