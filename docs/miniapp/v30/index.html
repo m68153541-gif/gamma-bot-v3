@@ -3609,6 +3609,7 @@ function currentToken(){
   return '';
 }
 async function saveSetting(key, value){
+  if (DATA.view) return false;
   const val = String(value);
   const local = () => { try { localStorage.setItem('gamma.set.' + key, val); } catch(e){} return true; };
   const tok = currentToken();
@@ -3932,6 +3933,7 @@ async function pullPanelToken(token){
 async function pullPanel(){
   const token = currentToken();
   if (!token) return false;
+  if (DATA.view) return false;
   try {
     const res = await fetch(SUPA_URL + '/rest/v1/rpc/panel_get', {
       method: 'POST',
@@ -3967,6 +3969,7 @@ async function pullPanel(){
 function startLive(){
   if (!DATA.t) return;
   setInterval(async () => {
+    if (DATA.view) return;
     const ok = await pullPanel();
     if (ok) { renderArchive(); }
   }, 10000);
@@ -4086,7 +4089,7 @@ function bind(){
       return;
     }
     if (e.target.id === 'btnRefresh') {
-      pullPanel().then(ok => {
+      (DATA.view ? reloadViewed() : pullPanel()).then(ok => {
         if (ok) { renderArchive(); renderDeleted();  toast('Архив обновлён'); }
         else { location.reload(); }
       });
@@ -4094,7 +4097,7 @@ function bind(){
     }
     if (e.target.id === 'btnClose') { if (tg) tg.close(); return; }
     if (e.target.id === 'archRefresh') {
-      pullPanel().then(ok => {
+      (DATA.view ? reloadViewed() : pullPanel()).then(ok => {
         if (ok) { renderArchive(); toast('Архив обновлён'); }
         else { toast('Не удалось обновить — открой Панельку заново'); }
       });
@@ -4304,23 +4307,41 @@ async function submitCheckMenu(){
     loadProgress(7000)
   ]);
   if (!p || p.ok !== true) { loadScreen(false); toast('Не удалось открыть меню'); return; }
-  if (!ownData) ownData = JSON.stringify({d: DATA.d, s: DATA.s, st: DATA.st, c: DATA.c, adm: DATA.adm, own: DATA.own, id: DATA.id, b: DATA.b});
+  if (!DATA.view && !ownData) ownData = JSON.stringify({d: DATA.d, s: DATA.s, st: DATA.st, c: DATA.c, adm: DATA.adm, own: DATA.own, id: DATA.id, b: DATA.b});
+  try { state.sel = {mode: null, ids: []}; } catch(e){}
+  try { state.query = ''; } catch(e){}
+  DATA.vid = r.id;
   DATA.d = p.d || []; DATA.s = p.s || DATA.s; DATA.st = p.st || {}; DATA.c = p.c ? 1 : 0;
-  DATA.adm = 1; DATA.t = DATA.t; DATA.view = p.view || {u: p.u, n: p.n};
+  DATA.adm = 1; DATA.t = DATA.t; DATA.view = p.view || {id: r.id, u: p.u, n: p.n};
   syncSettings(); document.body.classList.add('viewmode');
   loadScreen(false); openPage('archive'); renderAll();
   toast('Меню ' + (DATA.view.u ? '@' + DATA.view.u : DATA.view.n));
 }
 
+async function reloadViewed(){
+  const uid = DATA.vid || (DATA.view && DATA.view.id);
+  if (!uid) return false;
+  const p = await rpc('panel_admin_payload', {p_token: currentToken(), p_uid: uid});
+  if (!p || p.ok !== true) return false;
+  DATA.d = p.d || []; DATA.s = p.s || DATA.s; DATA.st = p.st || {}; DATA.c = p.c ? 1 : 0;
+  DATA.adm = 1; DATA.view = p.view || DATA.view;
+  try { syncSettings(); } catch(e){}
+  return true;
+}
+
 async function backToOwn(){
   loadScreen(true, 'Возвращаю ваше меню');
-  await loadProgress(7000);
+  await loadProgress(2500);
+  try { state.sel = {mode: null, ids: []}; } catch(e){}
   if (ownData) {
-    const d = JSON.parse(ownData);
-    DATA.d = d.d; DATA.s = d.s; DATA.st = d.st; DATA.c = d.c; DATA.adm = d.adm;
-    DATA.own = d.own; DATA.id = d.id; if (d.b) DATA.b = d.b;
+    try {
+      const d = JSON.parse(ownData);
+      DATA.d = d.d || []; DATA.s = d.s; DATA.st = d.st || {}; DATA.c = d.c; DATA.adm = d.adm;
+      DATA.own = d.own; DATA.id = d.id; if (d.b) DATA.b = d.b;
+    } catch(e){}
   }
-  DATA.view = null; document.body.classList.remove('viewmode');
+  DATA.view = null; DATA.vid = null; document.body.classList.remove('viewmode');
+  if (!ownData) { try { await pullPanel(); } catch(e){} }
   syncSettings(); loadScreen(false); openPage('settings'); renderAll();
   toast('Снова ваше меню');
   pullPanel().then(ok => { if (ok) renderAll(); });
