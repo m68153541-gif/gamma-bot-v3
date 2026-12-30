@@ -7976,14 +7976,27 @@ async def main() -> None:
             pass
     try:
         import threading
-        threading.Timer(14400, _chain_restart).start()
-        threading.Timer(17400, _chain_restart).start()
-        threading.Timer(19800, _auto_exit).start()
+        def _timer(seconds, fn):
+            tm = threading.Timer(seconds, fn)
+            tm.daemon = True
+            tm.start()
+        _timer(14400, _chain_restart)
+        _timer(17400, _chain_restart)
+        _timer(19800, _auto_exit)
         print("[boot] таймер автоперезапуска: цепочка 240/290 мин, страховка 330 мин", flush=True)
     except Exception as exc:
         print(f"[boot] таймер не запущен: {type(exc).__name__}", flush=True)
-    store.init()
-    print("[boot] база готова", flush=True)
+    try:
+        store.init()
+        print("[boot] база готова", flush=True)
+    except Exception as exc:
+        # База может быть недоступна (сбой у хостинга) — не падаем на старте,
+        # продолжаем в polling: как только база вернётся, запросы пойдут сами.
+        print(f"[boot] база пока недоступна: {type(exc).__name__}: {str(exc)[:160]} — продолжаю без неё", flush=True)
+        try:
+            _diag_sync("db_init_err:" + type(exc).__name__)
+        except Exception:
+            pass
     try:
         _reset = store.reset_lang_installs_once()
         if _reset:
