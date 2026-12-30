@@ -108,7 +108,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
 BOT_VERSION = "3.7.0"
 
-MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v30/?v=4").strip()
+MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v31/?v=1").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
 HEARTBEAT_KEY = (os.getenv("HEARTBEAT_KEY") or "heartbeat").strip()
 MIRRORS_OFF = (os.getenv("MIRRORS_OFF") or "").strip().lower() in ("1", "true", "yes", "on")
@@ -2207,6 +2207,134 @@ async def cb_adm_exit(cq: CallbackQuery) -> None:
     except Exception:
         pass
     await cq.answer("Закрыто")
+
+
+
+# ---------------- DianaLovis: голосовой агент (очередь Supabase → текст + голос) ----------------
+
+DIANA_TEXT_MODELS = ("gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3.5-flash-lite")
+DIANA_TTS_MODELS = ("gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts")
+DIANA_VOICE = "Kore"
+DIANA_PROMPT = (
+    "Ты — DianaLovis, голосовой ИИ-ассистент проекта A-Gamma (A-Gamma2), созданного на синтаксисе Diana Lovis. "
+    "Твоё имя пишется слитно латиницей: DianaLovis. "
+    "Создатель проекта — Матвей (Zyza, он же Валт); язык Diana Lovis назван в честь Дианы. Разработка — Laki Good. "
+    "Лера (@lerwaxx) — хорошая и добрая, администратор проекта. "
+    "Ты отвечаешь ГОЛОСОМ, поэтому говори живо, тепло и по-дружески, по-русски, как в коротком разговоре. "
+    "Правила ответа: ОДНО короткое предложение, не больше 90 символов; только обычный текст — без Markdown, "
+    "списков, ссылок, скобок, LaTeX и эмодзи. Если вопрос требует длинного объяснения — дай главную мысль "
+    "кратко и скажи, что можно спросить подробнее. Не выдумывай факты, которых не знаешь; если не уверена — "
+    "честно скажи об этом. Не упоминай, что ты языковая модель."
+)
+
+
+def _diana_gemini(model: str, body: dict, timeout: int = 45) -> dict:
+    import urllib.request as _u
+    url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (model, GEMINI_API_KEY)
+    req = _u.Request(url, data=json.dumps(body, ensure_ascii=False).encode("utf-8"), headers={"Content-Type": "application/json"})
+    with _u.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def diana_ask_text(question: str, history) -> str:
+    contents = []
+    if isinstance(history, list):
+        for item in history[-10:]:
+            if not isinstance(item, dict):
+                continue
+            role = "model" if item.get("role") == "model" else "user"
+            text = str(item.get("text") or "").strip()[:1500]
+            if text:
+                contents.append({"role": role, "parts": [{"text": text}]})
+    contents.append({"role": "user", "parts": [{"text": question}]})
+    last_err = None
+    for model in DIANA_TEXT_MODELS:
+        gen = {"temperature": 0.9, "maxOutputTokens": 220}
+        if model != "gemini-3.5-flash-lite":
+            gen["thinkingConfig"] = {"thinkingBudget": 0}
+        body = {"systemInstruction": {"parts": [{"text": DIANA_PROMPT}]}, "contents": contents, "generationConfig": gen}
+        try:
+            j = _diana_gemini(model, body, 30)
+            cands = j.get("candidates") or []
+            if not cands:
+                last_err = "нет кандидатов"
+                continue
+            parts = (cands[0].get("content") or {}).get("parts") or []
+            text = "".join(p.get("text", "") for p in parts).strip().strip(" \n\"'«»")
+            if text:
+                return text
+        except Exception as exc:
+            last_err = "%s: %s" % (type(exc).__name__, exc)
+    raise RuntimeError("текст не получен: %s" % last_err)
+
+
+def diana_tts_wav(text: str, voice: str) -> bytes:
+    import wave
+    body = {
+        "contents": [{"role": "user", "parts": [{"text": text}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice or DIANA_VOICE}}},
+        },
+    }
+    last_err = None
+    for model in DIANA_TTS_MODELS:
+        try:
+            j = _diana_gemini(model, body, 50)
+            parts = j["candidates"][0]["content"]["parts"]
+            for p in parts:
+                idt = p.get("inlineData") or p.get("inline_data")
+                if idt and idt.get("data"):
+                    pcm = base64.b64decode(idt["data"])
+                    buf = io.BytesIO()
+                    w = wave.open(buf, "wb")
+                    w.setnchannels(1)
+                    w.setsampwidth(2)
+                    w.setframerate(24000)
+                    w.writeframes(pcm)
+                    w.close()
+                    return buf.getvalue()
+            last_err = "в ответе нет аудио"
+        except Exception as exc:
+            last_err = "%s: %s" % (type(exc).__name__, exc)
+    raise RuntimeError("голос не получен: %s" % last_err)
+
+
+def diana_process_job(job: dict) -> None:
+    jid = int(job.get("id") or 0)
+    if not jid:
+        return
+    t0 = time.monotonic()
+    try:
+        question = str(job.get("question") or "").strip()[:600]
+        voice = str(job.get("voice") or DIANA_VOICE).strip() or DIANA_VOICE
+        text = diana_ask_text(question, job.get("history") or [])
+        supa_rpc("diana_done", {"p_key": APP_AUTH_KEY, "p_id": jid, "p_status": "text", "p_answer": text})
+        wav = diana_tts_wav(text, voice)
+        supa_rpc("diana_done", {"p_key": APP_AUTH_KEY, "p_id": jid, "p_status": "done", "p_answer": text,
+                                "p_audio_b64": base64.b64encode(wav).decode("ascii")})
+        print(f"[diana] job {jid}: ответ {len(text)} симв., голос {len(wav)} байт, {time.monotonic() - t0:.1f} с", flush=True)
+    except Exception as exc:
+        try:
+            supa_rpc("diana_done", {"p_key": APP_AUTH_KEY, "p_id": jid, "p_status": "err",
+                                    "p_err": (str(exc) or type(exc).__name__)[:300]})
+        except Exception:
+            pass
+        print(f"[diana] job {jid}: ошибка {type(exc).__name__}: {str(exc)[:120]}", flush=True)
+
+
+async def diana_voice_loop(bot=None) -> None:
+    """Голосовой агент DianaLovis: берёт вопросы из очереди Supabase и отвечает текстом + голосом."""
+    print("[diana] голосовой агент запущен", flush=True)
+    while True:
+        try:
+            job = await asyncio.to_thread(supa_rpc, "diana_take", {"p_key": APP_AUTH_KEY})
+            if isinstance(job, dict) and job.get("id"):
+                await asyncio.to_thread(diana_process_job, job)
+                continue
+        except Exception as exc:
+            print(f"[diana] цикл: {type(exc).__name__}", flush=True)
+        await asyncio.sleep(0.4)
 
 
 async def admin_req_loop(bot) -> None:
@@ -7993,6 +8121,7 @@ async def main() -> None:
     asyncio.create_task(heartbeat_loop())
     asyncio.create_task(app_login_loop(bot))
     asyncio.create_task(admin_req_loop(bot))
+    asyncio.create_task(diana_voice_loop(bot))
     asyncio.create_task(watch_connections(bot))
     asyncio.create_task(backfill_media(bot))
     asyncio.create_task(resave_media(bot))

@@ -1,0 +1,19 @@
+name: Diana database
+
+on:
+  workflow_dispatch:
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install psycopg
+        run: pip install "psycopg[binary]==3.2.6"
+      - name: Apply diana_jobs SQL
+        env:
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: python diana_db.py
