@@ -459,6 +459,24 @@ def connected_for(user_id: int) -> bool:
 
 CONN_CACHE: dict = {}
 CONN_TTL = 300
+CONN_STATE: dict = {}
+CONN_NOTIFY_LAST: dict = {}
+CONN_NOTIFY_COOLDOWN = 900
+
+
+def conn_should_notify(cid: str, now: bool) -> bool:
+    """Одно и то же уведомление о подключении — не чаще раза в 15 минут.
+
+    Без этого при сбое базы (прежнее состояние прочитать нельзя) бот
+    присылал владельцу «Аккаунт подключён» на каждое входящее сообщение.
+    """
+    key = (cid, bool(now))
+    ts = time.monotonic()
+    last = CONN_NOTIFY_LAST.get(key)
+    if last is not None and ts - last < CONN_NOTIFY_COOLDOWN:
+        return False
+    CONN_NOTIFY_LAST[key] = ts
+    return True
 
 
 def cache_conn(cid: str, info: dict) -> None:
@@ -499,8 +517,10 @@ async def refresh_one(bot, cid: str) -> dict | None:
     """Спросить у Telegram статус одного подключения."""
     try:
         before = (await asyncio.to_thread(store.connections)).get(cid) or {}
+        before_ok = True
     except Exception:
         before = {}
+        before_ok = False
     try:
         conn = await asyncio.wait_for(
             bot.get_business_connection(business_connection_id=cid), timeout=3
@@ -532,16 +552,25 @@ async def refresh_one(bot, cid: str) -> dict | None:
     was = bool(before.get("enabled"))
     now = bool(fresh["enabled"])
     cache_conn(cid, fresh)
-    if was != now:
-        head = (
-            "🟢 «Аккаунт подключён»\n«Теперь читаю бизнес-чаты и вижу переписку»."
-            if now
-            else "🔴 «Аккаунт отключён»\n«Бизнес-чаты больше не читаю»."
-        )
-        try:
-            await bot.send_message(fresh["user_id"], head)
-        except Exception as exc:
-            print(f"[conn] не смог предупредить {fresh['user_id']}: {type(exc).__name__}", flush=True)
+    prev = CONN_STATE.get(cid)
+    CONN_STATE[cid] = now
+    if before_ok:
+        changed = was != now
+    else:
+        # База недоступна — прежнее состояние не прочитать. Сравниваем
+        # только с тем, что уже знаем в памяти: иначе ложное «было выключено».
+        changed = prev is not None and prev != now
+    if changed:
+        if conn_should_notify(cid, now):
+            head = (
+                "🟢 «Аккаунт подключён»\n«Теперь читаю бизнес-чаты и вижу переписку»."
+                if now
+                else "🔴 «Аккаунт отключён»\n«Бизнес-чаты больше не читаю»."
+            )
+            try:
+                await bot.send_message(fresh["user_id"], head)
+            except Exception as exc:
+                print(f"[conn] не смог предупредить {fresh['user_id']}: {type(exc).__name__}", flush=True)
         await update_menu_status(bot, int(fresh["user_id"]))
     try:
         await asyncio.to_thread(store.save_connection, cid, fresh)
@@ -6738,10 +6767,11 @@ async def _handle_business_message(message: Message) -> None:
             await handler(message)
             return
     print(f"[business] message cid={cid} chat={message.chat.id} media={media_kind(message)}", flush=True)
+    first_fresh = None
     if known_conn(cid) is None:
         try:
-            fresh = await refresh_one(message.bot, cid)
-            print(f"[business] новое подключение найдено: {cid} -> {bool(fresh)}", flush=True)
+            first_fresh = await refresh_one(message.bot, cid)
+            print(f"[business] новое подключение найдено: {cid} -> {bool(first_fresh)}", flush=True)
         except Exception as exc:
             print(f"[business] подключение не определилось: {type(exc).__name__}", flush=True)
     text = (message.text or message.caption or "").strip() or placeholder(message)
@@ -6752,6 +6782,8 @@ async def _handle_business_message(message: Message) -> None:
         info = (await asyncio.to_thread(store.connections)).get(cid) or {}
     except Exception:
         info = {}
+    if not info and first_fresh:
+        info = first_fresh
     if not info:
         fresh = await refresh_one(message.bot, cid)
         if fresh:
