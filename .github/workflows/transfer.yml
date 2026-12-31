@@ -1,0 +1,27 @@
+name: Transfer data
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "1 — только показать план, ничего не менять"
+        required: false
+        default: "0"
+
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install psycopg
+        run: pip install "psycopg[binary]==3.2.6"
+      - name: Transfer old -> new
+        env:
+          OLD_DATABASE_URL: ${{ secrets.OLD_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DRY_RUN: ${{ github.event.inputs.dry }}
+        run: python -u transfer.py
