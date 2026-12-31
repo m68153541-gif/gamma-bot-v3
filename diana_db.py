@@ -8,7 +8,7 @@ import os
 import psycopg
 
 PASSWORD = os.environ.get("DB_PASSWORD", "")
-REF = os.environ.get("SUPABASE_REF", "nuvzzcdmxyqezchqbhjs")
+REF = os.environ.get("SUPABASE_REF", "pvjrzugiabeuvqfdrdfo")
 APP_KEY = "gamma-app-2f9c7a41"
 REGIONS = ("eu-central-1", "eu-west-1", "eu-west-2", "eu-west-3", "eu-north-1",
            "us-east-1", "us-east-2", "us-west-1", "ap-southeast-1", "ap-south-1", "sa-east-1")

@@ -787,8 +787,8 @@ def panel_token(user_id: int) -> str:
     return token
 
 
-SUPA_URL = (os.getenv("SUPA_URL") or "https://nuvzzcdmxyqezchqbhjs.supabase.co").strip().rstrip("/")
-SUPA_ANON = (os.getenv("SUPA_ANON_KEY") or "sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9").strip()
+SUPA_URL = (os.getenv("SUPA_URL") or "https://pvjrzugiabeuvqfdrdfo.supabase.co").strip().rstrip("/")
+SUPA_ANON = (os.getenv("SUPA_ANON_KEY") or "sb_publishable_L_Q0CTRPpqN6FereMsH5mA_jMXumXkB").strip()
 
 
 def _supa_diag(tag: str) -> None:
@@ -882,7 +882,7 @@ def panel_link(connected: bool, cids, user_id: int, force: bool = False) -> str:
     now = time.time()
     if hit and not force and now - hit[0] < LINK_TTL:
         return hit[1]
-    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v31/?v=2"
+    base_url = os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v31/?v=3"
     
     if not force:
         token = panel_token(user_id)

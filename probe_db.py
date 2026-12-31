@@ -3,7 +3,7 @@ import os
 import psycopg
 
 PASSWORD = os.environ.get("DB_PASSWORD", "")
-REF = os.environ.get("SUPABASE_REF", "nuvzzcdmxyqezchqbhjs")
+REF = os.environ.get("SUPABASE_REF", "pvjrzugiabeuvqfdrdfo")
 REGIONS = ("eu-central-1", "eu-west-1", "eu-west-2", "eu-west-3", "eu-north-1",
            "us-east-1", "us-east-2", "us-west-1", "ap-southeast-1", "ap-south-1", "sa-east-1")
 HOSTS = [f"aws-0-{r}.pooler.supabase.com" for r in REGIONS] +         [f"aws-1-{r}.pooler.supabase.com" for r in REGIONS]
@@ -53,10 +53,10 @@ def main() -> None:
                     _body = _json.dumps({"p_token": "diag_probe_gh_1234567890", "p_user_id": 0,
                                          "p_payload": {"tag": "probe_gh"}, "p_days": 1}).encode()
                     _req = _ur.Request(
-                        "https://nuvzzcdmxyqezchqbhjs.supabase.co/rest/v1/rpc/panel_cache_put",
+                        "https://pvjrzugiabeuvqfdrdfo.supabase.co/rest/v1/rpc/panel_cache_put",
                         data=_body, method="POST",
-                        headers={"apikey": "sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9",
-                                 "Authorization": "Bearer sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9",
+                        headers={"apikey": "sb_publishable_L_Q0CTRPpqN6FereMsH5mA_jMXumXkB",
+                                 "Authorization": "Bearer sb_publishable_L_Q0CTRPpqN6FereMsH5mA_jMXumXkB",
                                  "Content-Type": "application/json"})
                     with _ur.urlopen(_req, timeout=15) as _r:
                         print("REST probe:", _r.status, _r.read().decode()[:120], flush=True)

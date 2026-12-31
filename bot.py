@@ -24,12 +24,12 @@ def _diag_sync(tag: str) -> None:
             "p_days": 1,
         }).encode("utf-8")
         _req = _u.Request(
-            "https://nuvzzcdmxyqezchqbhjs.supabase.co/rest/v1/rpc/panel_cache_put",
+            "https://pvjrzugiabeuvqfdrdfo.supabase.co/rest/v1/rpc/panel_cache_put",
             data=_body,
             method="POST",
             headers={
-                "apikey": "sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9",
-                "Authorization": "Bearer sb_publishable_3Z3WWeqB8NXdqkXYuG7tiw_R16MK9z9",
+                "apikey": "sb_publishable_L_Q0CTRPpqN6FereMsH5mA_jMXumXkB",
+                "Authorization": "Bearer sb_publishable_L_Q0CTRPpqN6FereMsH5mA_jMXumXkB",
                 "Content-Type": "application/json",
             },
         )
@@ -108,7 +108,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
 BOT_VERSION = "3.7.0"
 
-MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v31/?v=2").strip()
+MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v31/?v=3").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
 HEARTBEAT_KEY = (os.getenv("HEARTBEAT_KEY") or "heartbeat").strip()
 MIRRORS_OFF = (os.getenv("MIRRORS_OFF") or "").strip().lower() in ("1", "true", "yes", "on")

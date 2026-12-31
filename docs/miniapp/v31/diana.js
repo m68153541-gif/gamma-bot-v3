@@ -288,7 +288,7 @@
 
   function supaBase(){
     try { if (typeof SUPA_URL !== 'undefined' && SUPA_URL) return SUPA_URL; } catch (e) {}
-    return 'https://nuvzzcdmxyqezchqbhjs.supabase.co';
+    return 'https://pvjrzugiabeuvqfdrdfo.supabase.co';
   }
   function supaKey(){
     try { if (typeof SUPA_KEY !== 'undefined' && SUPA_KEY) return SUPA_KEY; } catch (e) {}
