@@ -51,6 +51,23 @@ async def main() -> None:
             print(f"  панель пересобрана для {uid}", flush=True)
         except Exception as exc:  # noqa: BLE001
             print(f"  панель {uid}: {type(exc).__name__}: {str(exc)[:160]}", flush=True)
+    if (os.environ.get("NOTIFY_CONN") or "").strip() in ("1", "true", "yes"):
+        notified = set()
+        for cid, info in rows.items():
+            if not info.get("enabled"):
+                continue
+            try:
+                uid = int(info.get("user_id") or 0)
+            except Exception:
+                uid = 0
+            if not uid or uid in notified:
+                continue
+            notified.add(uid)
+            try:
+                await b.send_message(uid, "🟢 «Аккаунт подключён»\n«Теперь читаю бизнес-чаты и вижу переписку».")
+                print(f"  уведомление о подключении отправлено {uid}", flush=True)
+            except Exception as exc:  # noqa: BLE001
+                print(f"  уведомление {uid} не ушло: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
     try:
         await b.session.close()
     except Exception:

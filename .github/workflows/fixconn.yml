@@ -7,6 +7,10 @@ on:
         description: "cid подключений через запятую (пусто — список по умолчанию из лога аварии)"
         required: false
         default: "ONY9aHhqmUmqHAAAnbovHF7CbVA,6i6Ayy1JkEnMFQAAIy-AXah_dWw,EgrHlTgSgElzGQAA4wtfq0vruK8"
+      notify:
+        description: "1 — разослать уведомление «Аккаунт подключён» всем владельцам активных подключений"
+        required: false
+        default: "0"
 
 jobs:
   fix:
@@ -24,4 +28,5 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           FIX_CIDS: ${{ github.event.inputs.cids }}
+          NOTIFY_CONN: ${{ github.event.inputs.notify }}
         run: python -u fixconn.py
