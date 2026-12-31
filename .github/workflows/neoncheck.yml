@@ -1,0 +1,19 @@
+name: Neon check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install psycopg
+        run: pip install "psycopg[binary]==3.2.6"
+      - name: Check old Neon data
+        env:
+          OLD_DATABASE_URL: ${{ secrets.OLD_DATABASE_URL }}
+        run: python -u neoncheck.py
