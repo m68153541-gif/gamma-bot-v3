@@ -1,0 +1,26 @@
+name: Fix connections
+
+on:
+  workflow_dispatch:
+    inputs:
+      cids:
+        description: "cid подключений через запятую (пусто — список по умолчанию из лога аварии)"
+        required: false
+        default: "ONY9aHhqmUmqHAAAnbovHF7CbVA,6i6Ayy1JkEnMFQAAIy-AXah_dWw,EgrHlTgSgElzGQAA4wtfq0vruK8"
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Refresh connections
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FIX_CIDS: ${{ github.event.inputs.cids }}
+        run: python -u fixconn.py
