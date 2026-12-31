@@ -73,12 +73,9 @@ def copy_table(old, new, table, cols):
     # считаем через COPY FROM STDIN на новой базе, данные тянем через COPY TO STDOUT из старой
     with old.cursor().copy(f"COPY (SELECT {collist} FROM public.{q(table)}) TO STDOUT") as src:
         with new.cursor().copy(f"COPY public.{q(table)} ({collist}) FROM STDIN") as dst:
-            while True:
-                chunk = src.read(1 << 20)
-                if not chunk:
-                    break
-                dst.write(chunk)
-                total += len(chunk)
+            for block in src:
+                dst.write(block)
+                total += len(block)
     return total
 
 
