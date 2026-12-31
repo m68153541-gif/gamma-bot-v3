@@ -4153,11 +4153,14 @@ async function pullPanel(){
 
 function startLive(){
   if (!DATA.t) return;
-  setInterval(async () => {
+  // Автоопрос снимка каждые 10 с отключён: он давал основной расход квоты трафика Supabase.
+  // Снимок обновляется при возврате в приложение и по кнопке «Обновить».
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) return;
     if (DATA.view) return;
     const ok = await pullPanel();
     if (ok) { renderArchive(); }
-  }, 10000);
+  });
 }
 
 function bind(){

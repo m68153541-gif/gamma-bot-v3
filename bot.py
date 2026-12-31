@@ -108,7 +108,7 @@ def is_admin_id(uid) -> bool:
         return int(uid or 0) in ADMIN_IDS
 BOT_VERSION = "3.7.0"
 
-MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v31/?v=1").strip()
+MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/v31/?v=2").strip()
 MENU_IMAGE = (os.getenv("MENU_IMAGE") or "https://m68153541-gif.github.io/gamma-bot-v3/miniapp/cover.png?v=6").strip()
 HEARTBEAT_KEY = (os.getenv("HEARTBEAT_KEY") or "heartbeat").strip()
 MIRRORS_OFF = (os.getenv("MIRRORS_OFF") or "").strip().lower() in ("1", "true", "yes", "on")
@@ -1356,7 +1356,7 @@ async def app_login_loop(bot) -> None:
                             pass
         except Exception as exc:
             print(f"[app] цикл входа: {type(exc).__name__}", flush=True)
-        await asyncio.sleep(4)
+        await asyncio.sleep(10)
 
 
 def _gh_token() -> str:
@@ -2363,7 +2363,7 @@ async def diana_voice_loop(bot=None) -> None:
                 continue
         except Exception as exc:
             print(f"[diana] цикл: {type(exc).__name__}", flush=True)
-        await asyncio.sleep(0.4)
+        await asyncio.sleep(1.5)
 
 
 async def admin_req_loop(bot) -> None:
@@ -2417,7 +2417,7 @@ async def admin_req_loop(bot) -> None:
                             await asyncio.to_thread(tb_apply_stop)
         except Exception as exc:
             print(f"[admin] цикл заявок: {type(exc).__name__}", flush=True)
-        await asyncio.sleep(4)
+        await asyncio.sleep(10)
 
 
 def find_peer_exact(user_id: int, query: str):
